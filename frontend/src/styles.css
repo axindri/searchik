@@ -162,9 +162,9 @@ select {
 
 .app-header-title {
   display: block;
-  height: 26px;
+  height: 36px;
   width: auto;
-  max-width: min(168px, 48vw);
+  max-width: min(220px, 58vw);
   object-fit: contain;
   object-position: left center;
   flex-shrink: 1;
@@ -394,13 +394,6 @@ select {
   grid-column: 2;
 }
 
-.topic-answer-date {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--tgui--hint_color, var(--tg-theme-hint-color, #8e8e93));
-}
-
 .topic-answer-fact {
   color: var(--tgui--text_color, var(--tg-theme-text-color, inherit));
 }
@@ -410,10 +403,17 @@ select {
 }
 
 .topic-answer-conclusion,
-.topic-answer-source {
+.topic-answer-source,
+.topic-answer-date {
   font-size: 14px;
   font-style: italic;
   color: var(--tgui--hint_color, var(--tg-theme-hint-color, #8e8e93));
+}
+
+.topic-answer-date {
+  font-size: 12px;
+  font-style: normal;
+  letter-spacing: 0.02em;
 }
 
 .topic-source-link {

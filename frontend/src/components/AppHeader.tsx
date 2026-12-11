@@ -23,8 +23,8 @@ export function AppHeader({ user }: Props) {
           className="app-header-title"
           src="/logo-title.webp"
           alt={copy.appName}
-          width={168}
-          height={67}
+          width={220}
+          height={88}
           draggable={false}
         />
       </button>

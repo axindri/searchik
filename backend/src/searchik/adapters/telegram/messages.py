@@ -75,8 +75,6 @@ def _format_item_source(item) -> str | None:
 def _format_item_block(item) -> str:
     lines: list[str] = []
     head = "•"
-    if item.date:
-        head += f" _{escape_md(item.date)}_"
     if item.fact:
         head += f" {format_inline_md(item.fact)}"
     lines.append(head)
@@ -85,6 +83,8 @@ def _format_item_block(item) -> str:
     source_line = _format_item_source(item)
     if source_line:
         lines.append(source_line)
+    if item.date:
+        lines.append(f"_{escape_md(item.date)}_")
     return "\n".join(lines)
 
 

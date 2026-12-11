@@ -21,7 +21,6 @@ export function TopicAnswer({ text, withSources = false }: Props) {
       <ul className="topic-answer-list">
         {parsed.items.map((item, index) => (
           <li key={`${index}-${item.fact.slice(0, 24)}`} className="topic-answer-item">
-            {item.date ? <span className="topic-answer-date">{item.date}</span> : null}
             {item.fact ? <InlineMd text={item.fact} className="topic-answer-fact" /> : null}
             {item.conclusion ? (
               <em className="topic-answer-conclusion">
@@ -41,6 +40,7 @@ export function TopicAnswer({ text, withSources = false }: Props) {
                 </a>
               </em>
             ) : null}
+            {item.date ? <span className="topic-answer-date">{item.date}</span> : null}
           </li>
         ))}
       </ul>

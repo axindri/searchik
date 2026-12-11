@@ -36,13 +36,15 @@ def test_format_body_shows_source_like_conclusion() -> None:
     )
     out = format_result_body(body)
     assert out.startswith("• ")
-    assert "_05\\.03\\.2026_" in out
     assert "*one*" in out
     assert "Extra detail" in out.replace("\\", "")
     assert "Вывод: important" in out.replace("\\", "")
     assert "Источник:" in out.replace("\\", "")
     assert "[example\\.com](https://example.com/a)" in out
     assert "[news\\.test](https://news.test/x)" in out
+    first_block = out.split("\n\n")[0]
+    assert first_block.index("• ") < first_block.index("_05\\.03\\.2026_")
+    assert first_block.rstrip().endswith("_05\\.03\\.2026_")
 
 
 def test_message_found_uses_markdownv2_heading() -> None:
