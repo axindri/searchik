@@ -283,8 +283,8 @@ export function TopicsPanel({ initData }: Props) {
                     {sendingId === topic.id
                       ? "Отправляем…"
                       : topic.last_snapshot
-                        ? "В личку"
-                        : "Пока нечего слать"}
+                        ? "Отправить в чат"
+                        : "Пока нет результата"}
                   </ButtonCell>
                   <ButtonCell mode="destructive" onClick={() => void removeTopic(topic)}>
                     Удалить
@@ -339,7 +339,7 @@ export function TopicsPanel({ initData }: Props) {
               </div>
               {preview ? (
                 <Textarea
-                  header="Пример"
+                  header="Что нашлось"
                   value={preview}
                   onChange={(event) => setPreview(event.target.value)}
                   rows={6}
@@ -355,7 +355,7 @@ export function TopicsPanel({ initData }: Props) {
                   disabled={busy}
                   onClick={() => void onPreview()}
                 >
-                  {previewing ? "Ищем…" : "Показать пример"}
+                  {previewing ? "Ищем…" : "Найти сейчас"}
                 </Button>
                 {preview ? (
                   <Button
@@ -367,7 +367,7 @@ export function TopicsPanel({ initData }: Props) {
                     disabled={busy}
                     onClick={() => void onSendPreviewNow()}
                   >
-                    В личку
+                    Отправить в чат
                   </Button>
                 ) : null}
                 <Button type="submit" size="l" stretched loading={saving} disabled={busy}>

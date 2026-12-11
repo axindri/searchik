@@ -11,7 +11,7 @@ from searchik.core.settings import Settings, get_settings
 from searchik.db import SessionLocal, init_db
 from searchik.models import Topic, TopicRun
 from searchik.services.topics import claim_due_topics
-from searchik.worker.telegram_notify import send_telegram_message
+from searchik.worker.telegram_notify import message_update, send_telegram_message
 from searchik.worker.yandex import compare_delta, search_topic
 
 logger = get_logger(__name__)
@@ -79,10 +79,7 @@ async def process_topic(db: AsyncSession, settings: Settings, topic: Topic) -> N
             run.delta_summary = delta["summary"]
             await db.commit()
 
-            message = (
-                f"Обновление по теме:\n{topic.prompt}\n\n"
-                f"{delta['summary']}"
-            )
+            message = message_update(topic.prompt, delta["summary"])
             sent = await _notify_user(settings, topic, message)
             if sent:
                 logger.info("Delta notified for topic_id=%s", topic.id)

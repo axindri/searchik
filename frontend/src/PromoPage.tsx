@@ -1,5 +1,13 @@
+import type { ReactNode } from "react";
 import { Button, Cell, List, Section } from "@telegram-apps/telegram-ui";
+import { Icon28Chat } from "@telegram-apps/telegram-ui/dist/icons/28/chat";
+import { Icon28Edit } from "@telegram-apps/telegram-ui/dist/icons/28/edit";
 import { useNavigate } from "react-router-dom";
+import { IconSearch } from "./icons";
+
+function StepIcon({ children }: { children: ReactNode }) {
+  return <span className="step-icon">{children}</span>;
+}
 
 export function PromoPage() {
   const navigate = useNavigate();
@@ -7,9 +15,36 @@ export function PromoPage() {
   return (
     <List>
       <Section header="Как это работает">
-        <Cell subtitle="Коротко опишите, за чем следить">Задайте тему</Cell>
-        <Cell subtitle="По вашему расписанию">Проверяем интернет</Cell>
-        <Cell subtitle="Только если появилось новое">Пишем в личку</Cell>
+        <Cell
+          before={
+            <StepIcon>
+              <Icon28Edit />
+            </StepIcon>
+          }
+          subtitle="Коротко опишите, за чем следить"
+        >
+          Задайте тему
+        </Cell>
+        <Cell
+          before={
+            <StepIcon>
+              <IconSearch size={28} />
+            </StepIcon>
+          }
+          subtitle="По вашему расписанию"
+        >
+          Проверяем интернет
+        </Cell>
+        <Cell
+          before={
+            <StepIcon>
+              <Icon28Chat />
+            </StepIcon>
+          }
+          subtitle="Только если появилось новое"
+        >
+          Присылаем вам
+        </Cell>
         <div className="section-action">
           <Button size="l" stretched onClick={() => navigate("/themes")}>
             Начать следить

@@ -20,7 +20,11 @@ from searchik.schemas.topics import (
 )
 from searchik.services import topics as topics_service
 from searchik.worker.runner import process_topic
-from searchik.worker.telegram_notify import send_telegram_message
+from searchik.worker.telegram_notify import (
+    message_found,
+    message_watching,
+    send_telegram_message,
+)
 from searchik.worker.yandex import search_topic
 
 logger = get_logger(__name__)
@@ -77,7 +81,7 @@ async def notify_topic_text(
     notified = await send_telegram_message(
         settings.bot_token,
         user.telegram_id,
-        f"Пример:\n{body.prompt.strip()}\n\n{body.text.strip()}",
+        message_found(body.prompt, body.text),
     )
     if not notified:
         raise HTTPException(
@@ -95,10 +99,7 @@ async def create_topic(
 ) -> TopicOut:
     topic = await topics_service.create_topic(db, user, body)
     settings = get_settings()
-    message = (
-        "Следим. Напишу, когда появится новое.\n\n"
-        f"{topic.prompt}"
-    )
+    message = message_watching(topic.prompt)
     sent = await send_telegram_message(
         settings.bot_token,
         user.telegram_id,
@@ -145,7 +146,7 @@ async def send_topic_snapshot(
     sent = await send_telegram_message(
         settings.bot_token,
         user.telegram_id,
-        f"Последнее по теме:\n{topic.prompt}\n\n{snapshot}",
+        message_found(topic.prompt, snapshot),
     )
     if not sent:
         raise HTTPException(

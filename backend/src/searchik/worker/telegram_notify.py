@@ -1,10 +1,45 @@
 from __future__ import annotations
 
+import re
+
 import httpx
 
 from searchik.core.logger import get_logger
 
 logger = get_logger(__name__)
+
+# Characters Telegram MarkdownV2 requires to be escaped outside formatting markers.
+_MARKDOWN_SPECIAL = re.compile(r"([_*\[\]()~`>#+\-=|{}.!])")
+_BODY_LIMIT = 3500
+
+
+def escape_md(value: str) -> str:
+    text = value.replace("\\", "\\\\")
+    return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
+
+
+def message_found(prompt: str, body: str) -> str:
+    return (
+        "🔎 *Вот что нашлось*\n"
+        f"_{escape_md(prompt.strip())}_\n\n"
+        f"{escape_md(body.strip()[:_BODY_LIMIT])}"
+    )
+
+
+def message_watching(prompt: str) -> str:
+    return (
+        "👀 *Следим*\n"
+        "Напишу, когда появится новое\\.\n\n"
+        f"_{escape_md(prompt.strip())}_"
+    )
+
+
+def message_update(prompt: str, summary: str) -> str:
+    return (
+        "✨ *Есть новое*\n"
+        f"_{escape_md(prompt.strip())}_\n\n"
+        f"{escape_md(summary.strip()[:_BODY_LIMIT])}"
+    )
 
 
 async def send_telegram_message(
@@ -22,7 +57,8 @@ async def send_telegram_message(
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     payload = {
         "chat_id": chat_id,
-        "text": text[:4000],
+        "text": text[:4096],
+        "parse_mode": "MarkdownV2",
         "disable_web_page_preview": True,
     }
     try:
