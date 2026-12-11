@@ -85,3 +85,63 @@ body {
   font-size: 13px;
   text-align: center;
 }
+
+.compact-profile {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.small-avatar {
+  width: 48px;
+  height: 48px;
+  align-self: auto;
+}
+
+.topics {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.topic-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+
+.topic-textarea,
+.topic-select {
+  width: 100%;
+  border: 1px solid var(--tg-theme-hint-color, #9993);
+  border-radius: 10px;
+  background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+  color: inherit;
+  font: inherit;
+  padding: 10px 12px;
+}
+
+.topic-textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.topic-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--tg-theme-hint-color, #888888);
+}
+
+.topic-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.centered.compact {
+  min-height: 80px;
+}

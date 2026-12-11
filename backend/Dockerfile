@@ -14,7 +14,9 @@ RUN pip install --no-cache-dir \
     "uvicorn[standard]>=0.32.0" \
     "sqlalchemy[asyncio]>=2.0.36" \
     "asyncpg>=0.30.0" \
-    "pydantic-settings>=2.6.0"
+    "pydantic-settings>=2.6.0" \
+    "openai>=1.60.0" \
+    "httpx>=0.28.0"
 
 EXPOSE 8000
 

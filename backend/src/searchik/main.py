@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from searchik.api.auth import router as auth_router
+from searchik.api.topics import router as topics_router
 from searchik.core.logger import get_logger, setup_logging
 from searchik.db import init_db
 
@@ -28,6 +29,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth_router)
+app.include_router(topics_router)
 
 
 @app.get("/api/health")

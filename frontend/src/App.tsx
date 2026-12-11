@@ -11,7 +11,8 @@ import {
   Title,
 } from "@telegram-apps/telegram-ui";
 import { loginLocalDebug, loginWithTelegram } from "./api";
-import { TELEGRAM_BOT_URL } from "./constants";
+import { DEBUG_INIT_DATA, TELEGRAM_BOT_URL } from "./constants";
+import { TopicsPanel } from "./TopicsPanel";
 import type { UserProfile } from "./types";
 import { initTelegram } from "./telegram";
 
@@ -33,6 +34,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [debugMode, setDebugMode] = useState(false);
+  const [initData, setInitData] = useState(DEBUG_INIT_DATA);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +47,7 @@ export function App() {
           if (cancelled) {
             return;
           }
+          setInitData(webApp.initData);
           setUser(profile);
           setStatus("ready");
           return;
@@ -54,6 +57,7 @@ export function App() {
         if (cancelled) {
           return;
         }
+        setInitData(DEBUG_INIT_DATA);
         setDebugMode(true);
         setUser(profile);
         setStatus("ready");
@@ -110,23 +114,25 @@ export function App() {
       ) : null}
 
       <Section>
-        <div className="profile-card">
+        <div className="profile-card compact-profile">
           <Avatar
-            className="avatar"
-            size={96}
+            className="avatar small-avatar"
+            size={48}
             src={user.photo_url ?? undefined}
             acronym={displayName(user).slice(0, 2).toUpperCase()}
           />
-          <Title level="2" weight="2" style={{ textAlign: "center" }}>
-            {displayName(user)}
-          </Title>
-          <Text style={{ textAlign: "center", opacity: 0.7 }}>
-            {debugMode
-              ? "Локальный debug-логин без Telegram"
-              : "Ваши данные из Telegram"}
-          </Text>
+          <div>
+            <Title level="3" weight="2">
+              {displayName(user)}
+            </Title>
+            <Text style={{ opacity: 0.7 }}>
+              {debugMode ? "Локальный debug" : "Telegram"}
+            </Text>
+          </div>
         </div>
       </Section>
+
+      <TopicsPanel initData={initData} />
 
       <List>
         <Section header="Профиль">
@@ -134,10 +140,6 @@ export function App() {
           <Cell subtitle="Username">
             {user.username ? `@${user.username}` : "—"}
           </Cell>
-          <Cell subtitle="Имя">{user.first_name || "—"}</Cell>
-          <Cell subtitle="Фамилия">{user.last_name || "—"}</Cell>
-          <Cell subtitle="Язык">{user.language_code || "—"}</Cell>
-          <Cell subtitle="Premium">{user.is_premium ? "Да" : "Нет"}</Cell>
         </Section>
       </List>
     </div>

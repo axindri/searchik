@@ -17,6 +17,14 @@ class Settings(BaseSettings):
     postgres_host: str = "postgres"
     postgres_port: int = 5432
 
+    yandex_api_key: str = ""
+    yandex_folder_id: str = ""
+    yandex_ai_endpoint: str = "https://ai.api.cloud.yandex.net"
+    yandex_model: str = "aliceai-llm-flash"
+    yandex_search_region: str = "213"
+
+    worker_tick_seconds: int = 60
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def database_url(self) -> str:
@@ -26,6 +34,11 @@ class Settings(BaseSettings):
             f"postgresql+asyncpg://{user}:{password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def yandex_model_uri(self) -> str:
+        return f"gpt://{self.yandex_folder_id}/{self.yandex_model}"
 
 
 @lru_cache

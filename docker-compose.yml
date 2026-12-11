@@ -4,6 +4,21 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
+x-backend-env: &backend-env
+  BOT_TOKEN: ${BOT_TOKEN:-debug-token}
+  DEBUG: ${DEBUG:-false}
+  POSTGRES_USER: ${POSTGRES_USER:-searchik}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-searchik}
+  POSTGRES_DB: ${POSTGRES_DB:-searchik}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  YANDEX_API_KEY: ${YANDEX_API_KEY:-}
+  YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID:-}
+  YANDEX_AI_ENDPOINT: ${YANDEX_AI_ENDPOINT:-https://ai.api.cloud.yandex.net}
+  YANDEX_MODEL: ${YANDEX_MODEL:-aliceai-llm-flash}
+  YANDEX_SEARCH_REGION: ${YANDEX_SEARCH_REGION:-213}
+  WORKER_TICK_SECONDS: ${WORKER_TICK_SECONDS:-60}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -25,13 +40,7 @@ services:
     build: ./backend
     restart: unless-stopped
     environment:
-      BOT_TOKEN: ${BOT_TOKEN:-debug-token}
-      DEBUG: ${DEBUG:-false}
-      POSTGRES_USER: ${POSTGRES_USER:-searchik}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-searchik}
-      POSTGRES_DB: ${POSTGRES_DB:-searchik}
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
+      <<: *backend-env
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,6 +56,18 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+    logging: *default-logging
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
     logging: *default-logging
 
   frontend:

@@ -1,10 +1,25 @@
 import { API_PATHS, DEBUG_INIT_DATA, TELEGRAM_INIT_DATA_HEADER } from "./constants";
 import { apiUrl } from "./settings";
-import type { HealthResponse, UserProfile } from "./types";
+import type {
+  HealthResponse,
+  Topic,
+  TopicCreatePayload,
+  TopicRun,
+  TopicUpdatePayload,
+  UserProfile,
+} from "./types";
 
 async function readError(response: Response, fallback: string): Promise<string> {
   const detail = await response.text();
   return detail || fallback;
+}
+
+function authHeaders(initData?: string): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (initData) {
+    headers[TELEGRAM_INIT_DATA_HEADER] = initData;
+  }
+  return headers;
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {
@@ -36,17 +51,83 @@ export async function loginLocalDebug(): Promise<UserProfile> {
 }
 
 export async function fetchMe(initData?: string): Promise<UserProfile> {
-  const headers: Record<string, string> = {};
-  if (initData) {
-    headers[TELEGRAM_INIT_DATA_HEADER] = initData;
-  }
-
-  const response = await fetch(apiUrl(API_PATHS.me), { headers });
+  const response = await fetch(apiUrl(API_PATHS.me), {
+    headers: authHeaders(initData),
+  });
   if (!response.ok) {
     throw new Error(
       await readError(response, `Failed to load profile (${response.status})`),
     );
   }
-
   return (await response.json()) as UserProfile;
+}
+
+export async function listTopics(initData?: string): Promise<Topic[]> {
+  const response = await fetch(apiUrl(API_PATHS.topics), {
+    headers: authHeaders(initData),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Topics failed (${response.status})`));
+  }
+  return (await response.json()) as Topic[];
+}
+
+export async function createTopic(
+  payload: TopicCreatePayload,
+  initData?: string,
+): Promise<Topic> {
+  const response = await fetch(apiUrl(API_PATHS.topics), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders(initData),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Create topic failed (${response.status})`));
+  }
+  return (await response.json()) as Topic;
+}
+
+export async function updateTopic(
+  topicId: number,
+  payload: TopicUpdatePayload,
+  initData?: string,
+): Promise<Topic> {
+  const response = await fetch(apiUrl(`${API_PATHS.topics}/${topicId}`), {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders(initData),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Update topic failed (${response.status})`));
+  }
+  return (await response.json()) as Topic;
+}
+
+export async function deleteTopic(topicId: number, initData?: string): Promise<void> {
+  const response = await fetch(apiUrl(`${API_PATHS.topics}/${topicId}`), {
+    method: "DELETE",
+    headers: authHeaders(initData),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Delete topic failed (${response.status})`));
+  }
+}
+
+export async function listTopicRuns(
+  topicId: number,
+  initData?: string,
+): Promise<TopicRun[]> {
+  const response = await fetch(apiUrl(`${API_PATHS.topics}/${topicId}/runs`), {
+    headers: authHeaders(initData),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Topic runs failed (${response.status})`));
+  }
+  return (await response.json()) as TopicRun[];
 }
