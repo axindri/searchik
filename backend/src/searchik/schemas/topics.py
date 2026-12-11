@@ -12,6 +12,25 @@ class TopicCreate(BaseModel):
         ge=MIN_TOPIC_INTERVAL_HOURS,
         le=MAX_TOPIC_INTERVAL_HOURS,
     )
+    initial_snapshot: str | None = Field(default=None, max_length=20000)
+
+
+class TopicPreviewRequest(BaseModel):
+    prompt: str = Field(min_length=3, max_length=4000)
+
+
+class TopicPreviewOut(BaseModel):
+    snapshot: str
+    notified: bool = False
+
+
+class TopicNotifyRequest(BaseModel):
+    prompt: str = Field(min_length=3, max_length=4000)
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class TopicNotifyOut(BaseModel):
+    notified: bool
 
 
 class TopicUpdate(BaseModel):

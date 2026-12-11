@@ -34,14 +34,44 @@ async def list_topics(db: AsyncSession, user: User) -> list[Topic]:
 
 async def create_topic(db: AsyncSession, user: User, data: TopicCreate) -> Topic:
     now = _utcnow()
+    snapshot = (data.initial_snapshot or "").strip() or None
     topic = Topic(
         user_id=user.id,
         prompt=data.prompt.strip(),
         interval_hours=int(data.interval_hours),
         is_active=True,
-        next_run_at=now,
+        last_snapshot=snapshot,
+        last_run_at=now if snapshot else None,
+        next_run_at=compute_next_run_at(int(data.interval_hours), from_time=now)
+        if snapshot
+        else now,
     )
     db.add(topic)
+    await db.commit()
+    await db.refresh(topic)
+    return topic
+
+
+async def get_user_topic_with_user(
+    db: AsyncSession,
+    user: User,
+    topic_id: int,
+) -> Topic:
+    result = await db.execute(
+        select(Topic)
+        .options(selectinload(Topic.user))
+        .where(Topic.id == topic_id, Topic.user_id == user.id)
+    )
+    topic = result.scalar_one_or_none()
+    if topic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    return topic
+
+
+async def schedule_topic_now(db: AsyncSession, topic: Topic) -> Topic:
+    topic.next_run_at = _utcnow()
+    if not topic.is_active:
+        topic.is_active = True
     await db.commit()
     await db.refresh(topic)
     return topic

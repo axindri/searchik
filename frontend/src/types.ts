@@ -44,6 +44,21 @@ export type TopicRun = {
 export type TopicCreatePayload = {
   prompt: string;
   interval_hours: number;
+  initial_snapshot?: string;
+};
+
+export type TopicPreviewPayload = {
+  prompt: string;
+};
+
+export type TopicPreviewResult = {
+  snapshot: string;
+  notified: boolean;
+};
+
+export type TopicNotifyPayload = {
+  prompt: string;
+  text: string;
 };
 
 export type TopicUpdatePayload = {

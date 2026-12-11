@@ -4,6 +4,9 @@ import type {
   HealthResponse,
   Topic,
   TopicCreatePayload,
+  TopicNotifyPayload,
+  TopicPreviewPayload,
+  TopicPreviewResult,
   TopicRun,
   TopicUpdatePayload,
   UserProfile,
@@ -97,6 +100,66 @@ export async function createTopic(
   });
   if (!response.ok) {
     throw new Error(await readError(response, `Create topic failed (${response.status})`));
+  }
+  return (await response.json()) as Topic;
+}
+
+export async function previewTopic(
+  payload: TopicPreviewPayload,
+  initData?: string,
+): Promise<TopicPreviewResult> {
+  const response = await fetch(apiUrl(`${API_PATHS.topics}/preview`), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders(initData),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Preview failed (${response.status})`));
+  }
+  return (await response.json()) as TopicPreviewResult;
+}
+
+export async function notifyTopicText(
+  payload: TopicNotifyPayload,
+  initData?: string,
+): Promise<void> {
+  const response = await fetch(apiUrl(`${API_PATHS.topics}/notify`), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders(initData),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Notify failed (${response.status})`));
+  }
+}
+
+export async function runTopicNow(topicId: number, initData?: string): Promise<Topic> {
+  const response = await fetch(apiUrl(`${API_PATHS.topics}/${topicId}/run-now`), {
+    method: "POST",
+    headers: authHeaders(initData),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Run now failed (${response.status})`));
+  }
+  return (await response.json()) as Topic;
+}
+
+export async function sendTopicSnapshot(
+  topicId: number,
+  initData?: string,
+): Promise<Topic> {
+  const response = await fetch(apiUrl(`${API_PATHS.topics}/${topicId}/send-snapshot`), {
+    method: "POST",
+    headers: authHeaders(initData),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response, `Send snapshot failed (${response.status})`));
   }
   return (await response.json()) as Topic;
 }

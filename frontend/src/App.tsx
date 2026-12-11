@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar, Button, Placeholder, Spinner, Text } from "@telegram-apps/telegram-ui";
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { loginLocalDebug, loginWithTelegram } from "./api";
+import { BrandMark } from "./BrandMark";
 import { DEBUG_INIT_DATA, TELEGRAM_BOT_URL } from "./constants";
 import { PromoPage } from "./PromoPage";
 import { TopicsPanel } from "./TopicsPanel";
@@ -23,6 +31,7 @@ function displayName(user: UserProfile): string {
 
 export function App() {
   const navigate = useNavigate();
+  const location = useLocation();
   const redirectedRef = useRef(false);
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -95,23 +104,22 @@ export function App() {
     );
   }
 
+  const onThemes = location.pathname.startsWith("/themes");
+
   return (
-    <div className="app">
+    <div className={`app ${onThemes ? "app-with-nav" : "app-promo"}`}>
       <header className="app-header">
-        <Link to="/" className="brand-link">
+        <Link to="/" className="brand-link" aria-label="Поисковичок">
+          <BrandMark size={28} className="brand-mark" />
           <Text weight="2" className="brand-title">
-            ПОИСКОВИЧËК
+            Поисковичок
           </Text>
         </Link>
-        <div className="account-chip">
-          <div className="account-chip-text">
-            <Text weight="2" className="account-chip-name">
-              {displayName(user)}
-            </Text>
-            <Text className="account-chip-sub">{user.username ? `@${user.username}` : `id ${user.telegram_id}`}</Text>
-          </div>
-          <Avatar size={40} src={user.photo_url ?? undefined} acronym={displayName(user).slice(0, 2).toUpperCase()} />
-        </div>
+        <Avatar
+          size={40}
+          src={user.photo_url ?? undefined}
+          acronym={displayName(user).slice(0, 2).toUpperCase()}
+        />
       </header>
 
       <Routes>

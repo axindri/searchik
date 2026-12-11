@@ -1,4 +1,6 @@
-DEBUG_TELEGRAM_ID = 1
+import os
+
+DEBUG_TELEGRAM_ID = int(os.getenv("DEBUG_TELEGRAM_ID", "1"))
 
 DEBUG_TG_USER: dict = {
     "id": DEBUG_TELEGRAM_ID,

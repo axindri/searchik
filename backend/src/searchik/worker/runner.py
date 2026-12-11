@@ -21,6 +21,17 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+async def _notify_user(settings: Settings, topic: Topic, text: str) -> bool:
+    if topic.user is None:
+        logger.error("No user loaded for topic_id=%s", topic.id)
+        return False
+    return await send_telegram_message(
+        settings.bot_token,
+        topic.user.telegram_id,
+        text,
+    )
+
+
 async def process_topic(db: AsyncSession, settings: Settings, topic: Topic) -> None:
     started = _utcnow()
     run = TopicRun(
@@ -68,17 +79,19 @@ async def process_topic(db: AsyncSession, settings: Settings, topic: Topic) -> N
             run.delta_summary = delta["summary"]
             await db.commit()
 
-            if topic.user is not None:
-                message = (
-                    f"Обновление по теме:\n{topic.prompt}\n\n"
-                    f"{delta['summary']}"
+            message = (
+                f"Обновление по теме:\n{topic.prompt}\n\n"
+                f"{delta['summary']}"
+            )
+            sent = await _notify_user(settings, topic, message)
+            if sent:
+                logger.info("Delta notified for topic_id=%s", topic.id)
+            else:
+                logger.error(
+                    "Delta saved but Telegram notify failed topic_id=%s chat_id=%s",
+                    topic.id,
+                    topic.user.telegram_id if topic.user else None,
                 )
-                await send_telegram_message(
-                    settings.bot_token,
-                    topic.user.telegram_id,
-                    message,
-                )
-            logger.info("Delta notified for topic_id=%s", topic.id)
         else:
             run.status = TopicRunStatus.NO_DELTA.value
             run.delta_summary = None

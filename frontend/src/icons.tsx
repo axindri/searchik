@@ -79,6 +79,25 @@ export function IconSearch({ size = 20, className }: IconProps) {
   );
 }
 
+export function IconSend({ size = 20, className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+    >
+      <path
+        d="M4.2 11.15 19.4 4.4a.9.9 0 0 1 1.25 1.1L14.2 20.4a.95.95 0 0 1-1.74.05l-2.5-5.7-5.7-2.5a.95.95 0 0 1-.06-1.75l.01-.35Zm3.4.55 3.85 1.69c.2.09.36.25.45.45l1.7 3.88 4.55-11.7-10.55 5.68Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 export function IconTopicsEmpty({ size = 56, className }: IconProps) {
   return (
     <svg

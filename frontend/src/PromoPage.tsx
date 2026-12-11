@@ -1,23 +1,11 @@
 import { Button, Text } from "@telegram-apps/telegram-ui";
 import { useNavigate } from "react-router-dom";
-import { PromoArrow, PromoHeroArt, PromoStepNotifyArt, PromoStepTopicArt, PromoStepWatchArt } from "./promoArt";
+import { BrandMark } from "./BrandMark";
 
 const STEPS = [
-  {
-    title: "Задайте тему",
-    text: "Коротко опишите, за чем следить",
-    Art: PromoStepTopicArt,
-  },
-  {
-    title: "Searchik проверяет",
-    text: "По вашему расписанию смотрит обновления",
-    Art: PromoStepWatchArt,
-  },
-  {
-    title: "Приходит сигнал",
-    text: "Пишем только если появилось новое",
-    Art: PromoStepNotifyArt,
-  },
+  { n: "1", title: "Задайте тему", text: "Коротко — за чем следить" },
+  { n: "2", title: "Поисковичок проверяет", text: "По вашему расписанию" },
+  { n: "3", title: "Пишет в личку", text: "Только если появилось новое" },
 ] as const;
 
 export function PromoPage() {
@@ -25,37 +13,31 @@ export function PromoPage() {
 
   return (
     <div className="promo-page">
-      <div className="promo-hero">
-        <PromoHeroArt className="promo-hero-art" />
+      <section className="promo-hero">
+        <BrandMark size={64} className="promo-brand-mark" />
         <Text weight="2" className="promo-title">
-          Searchik
+          Привет, я Поисковичок
         </Text>
-        <Text className="promo-lead">Следит за темами в интернете и пишет, когда появилось что-то новое.</Text>
-      </div>
+        <Text className="promo-lead">
+          Слежу за темами в интернете и пишу вам, когда появляется что-то новое.
+        </Text>
+      </section>
 
-      <div className="promo-flow">
-        {STEPS.map((step, index) => {
-          const Art = step.Art;
-          return (
-            <div key={step.title} className="promo-flow-item">
-              {index > 0 ? <PromoArrow className="promo-flow-arrow" /> : null}
-              <div className="promo-flow-card">
-                <Art className="promo-flow-art" />
-                <div className="promo-flow-copy">
-                  <Text weight="2" className="promo-flow-title">
-                    {step.title}
-                  </Text>
-                  <Text className="promo-flow-text">{step.text}</Text>
-                </div>
-              </div>
+      <section className="promo-steps">
+        {STEPS.map((step) => (
+          <div key={step.n} className="promo-step">
+            <span className="promo-step-n">{step.n}</span>
+            <div className="promo-step-copy">
+              <Text weight="2">{step.title}</Text>
+              <Text className="promo-step-text">{step.text}</Text>
             </div>
-          );
-        })}
-      </div>
+          </div>
+        ))}
+      </section>
 
       <div className="promo-actions">
         <Button size="l" stretched onClick={() => navigate("/themes")}>
-          Задать тему
+          Начать следить
         </Button>
       </div>
     </div>
