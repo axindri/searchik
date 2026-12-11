@@ -1,4 +1,4 @@
-from enum import Enum, IntEnum
+from enum import Enum
 
 
 class DebugInitData(str, Enum):
@@ -14,14 +14,12 @@ class LogLevel(str, Enum):
     CRITICAL = "CRITICAL"
 
 
-class TopicIntervalHours(IntEnum):
-    HOUR_1 = 1
-    HOUR_2 = 2
-    HOUR_24 = 24
-
-
 class TopicRunStatus(str, Enum):
     OK = "ok"
     NO_DELTA = "no_delta"
     ERROR = "error"
     BASELINE = "baseline"
+
+
+MIN_TOPIC_INTERVAL_HOURS = 1
+MAX_TOPIC_INTERVAL_HOURS = 30 * 24

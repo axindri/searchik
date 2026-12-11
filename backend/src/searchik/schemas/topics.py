@@ -2,17 +2,25 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from searchik.core.enums import TopicIntervalHours
+from searchik.core.enums import MAX_TOPIC_INTERVAL_HOURS, MIN_TOPIC_INTERVAL_HOURS
 
 
 class TopicCreate(BaseModel):
     prompt: str = Field(min_length=3, max_length=4000)
-    interval_hours: TopicIntervalHours = TopicIntervalHours.HOUR_24
+    interval_hours: int = Field(
+        default=24,
+        ge=MIN_TOPIC_INTERVAL_HOURS,
+        le=MAX_TOPIC_INTERVAL_HOURS,
+    )
 
 
 class TopicUpdate(BaseModel):
     prompt: str | None = Field(default=None, min_length=3, max_length=4000)
-    interval_hours: TopicIntervalHours | None = None
+    interval_hours: int | None = Field(
+        default=None,
+        ge=MIN_TOPIC_INTERVAL_HOURS,
+        le=MAX_TOPIC_INTERVAL_HOURS,
+    )
     is_active: bool | None = None
 
 

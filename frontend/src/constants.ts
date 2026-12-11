@@ -13,8 +13,14 @@ export const TELEGRAM_BOT_USERNAME = "searc4ik_bot";
 
 export const TELEGRAM_BOT_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp`;
 
-export const TOPIC_INTERVAL_OPTIONS = [
-  { value: 1 as const, label: "Раз в час" },
-  { value: 2 as const, label: "Раз в 2 часа" },
-  { value: 24 as const, label: "Раз в сутки" },
-];
+export const HOUR_INTERVAL = {
+  min: 1,
+  max: 24,
+  step: 1,
+} as const;
+
+export const DAY_INTERVAL = {
+  min: 1,
+  max: 30,
+  step: 1,
+} as const;

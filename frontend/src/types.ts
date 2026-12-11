@@ -15,12 +15,12 @@ export type HealthResponse = {
   status: string;
 };
 
-export type TopicIntervalHours = 1 | 2 | 24;
+export type IntervalUnit = "hours" | "days";
 
 export type Topic = {
   id: number;
   prompt: string;
-  interval_hours: TopicIntervalHours | number;
+  interval_hours: number;
   is_active: boolean;
   last_run_at: string | null;
   next_run_at: string | null;
@@ -42,11 +42,11 @@ export type TopicRun = {
 
 export type TopicCreatePayload = {
   prompt: string;
-  interval_hours: TopicIntervalHours;
+  interval_hours: number;
 };
 
 export type TopicUpdatePayload = {
   prompt?: string;
-  interval_hours?: TopicIntervalHours;
+  interval_hours?: number;
   is_active?: boolean;
 };

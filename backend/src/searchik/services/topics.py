@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from searchik.core.enums import TopicIntervalHours
+from searchik.core.enums import MAX_TOPIC_INTERVAL_HOURS, MIN_TOPIC_INTERVAL_HOURS
 from searchik.models import Topic, TopicRun, User
 from searchik.schemas.topics import TopicCreate, TopicUpdate
 
@@ -71,10 +71,13 @@ async def update_topic(
 
     if "interval_hours" in payload and payload["interval_hours"] is not None:
         interval = int(payload["interval_hours"])
-        if interval not in {i.value for i in TopicIntervalHours}:
+        if not (MIN_TOPIC_INTERVAL_HOURS <= interval <= MAX_TOPIC_INTERVAL_HOURS):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Invalid interval_hours",
+                detail=(
+                    f"interval_hours must be between "
+                    f"{MIN_TOPIC_INTERVAL_HOURS} and {MAX_TOPIC_INTERVAL_HOURS}"
+                ),
             )
         topic.interval_hours = interval
         if topic.last_run_at is not None:

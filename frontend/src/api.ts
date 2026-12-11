@@ -11,7 +11,18 @@ import type {
 
 async function readError(response: Response, fallback: string): Promise<string> {
   const detail = await response.text();
-  return detail || fallback;
+  if (!detail) {
+    return fallback;
+  }
+  try {
+    const parsed = JSON.parse(detail) as { detail?: unknown };
+    if (typeof parsed.detail === "string") {
+      return parsed.detail;
+    }
+  } catch {
+    // keep raw text below
+  }
+  return detail;
 }
 
 function authHeaders(initData?: string): Record<string, string> {

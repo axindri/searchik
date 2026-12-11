@@ -2,11 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Button,
+  ButtonCell,
   Cell,
   List,
+  Placeholder,
+  Progress,
   Section,
+  SegmentedControl,
+  Slider,
   Spinner,
+  Switch,
   Text,
+  Textarea,
 } from "@telegram-apps/telegram-ui";
 import {
   createTopic,
@@ -14,40 +21,57 @@ import {
   listTopics,
   updateTopic,
 } from "./api";
-import { DEBUG_INIT_DATA, TOPIC_INTERVAL_OPTIONS } from "./constants";
-import type { Topic, TopicIntervalHours } from "./types";
+import { DEBUG_INIT_DATA } from "./constants";
+import {
+  formatIntervalHours,
+  formatUnitValue,
+  sliderBounds,
+  toIntervalHours,
+} from "./interval";
+import { getTopicProgress } from "./topicProgress";
+import { toastFromError, useToast } from "./toast";
+import type { IntervalUnit, Topic } from "./types";
 
 type Props = {
   initData: string;
 };
 
-function intervalLabel(hours: number): string {
-  const found = TOPIC_INTERVAL_OPTIONS.find((item) => item.value === hours);
-  return found?.label ?? `Раз в ${hours} ч.`;
-}
-
 export function TopicsPanel({ initData }: Props) {
+  const toast = useToast();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
-  const [intervalHours, setIntervalHours] = useState<TopicIntervalHours>(24);
+  const [unit, setUnit] = useState<IntervalUnit>("hours");
+  const [unitValue, setUnitValue] = useState(1);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const authInitData = initData || DEBUG_INIT_DATA;
+  const bounds = sliderBounds(unit);
+  const intervalHours = toIntervalHours(unit, unitValue);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function switchUnit(next: IntervalUnit) {
+    setUnit(next);
+    const nextBounds = sliderBounds(next);
+    setUnitValue((prev) => Math.min(Math.max(prev, nextBounds.min), nextBounds.max));
+  }
 
   const reload = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
       const items = await listTopics(authInitData);
       setTopics(items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить темы");
+      toast.error("Не удалось загрузить темы", toastFromError(err));
     } finally {
       setLoading(false);
     }
-  }, [authInitData]);
+  }, [authInitData, toast]);
 
   useEffect(() => {
     void reload();
@@ -57,11 +81,10 @@ export function TopicsPanel({ initData }: Props) {
     event.preventDefault();
     const trimmed = prompt.trim();
     if (trimmed.length < 3) {
-      setError("Опишите тему подробнее (минимум 3 символа)");
+      toast.error("Опишите тему подробнее");
       return;
     }
     setSaving(true);
-    setError(null);
     try {
       const created = await createTopic(
         { prompt: trimmed, interval_hours: intervalHours },
@@ -69,15 +92,15 @@ export function TopicsPanel({ initData }: Props) {
       );
       setTopics((prev) => [created, ...prev]);
       setPrompt("");
+      toast.success("Тема добавлена", "Первая проверка скоро");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать тему");
+      toast.error("Не удалось создать тему", toastFromError(err));
     } finally {
       setSaving(false);
     }
   }
 
   async function toggleActive(topic: Topic) {
-    setError(null);
     try {
       const updated = await updateTopic(
         topic.id,
@@ -85,92 +108,123 @@ export function TopicsPanel({ initData }: Props) {
         authInitData,
       );
       setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      toast.info(updated.is_active ? "Тема снова активна" : "Тема на паузе");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось обновить тему");
+      toast.error("Не удалось обновить тему", toastFromError(err));
     }
   }
 
   async function removeTopic(topic: Topic) {
-    setError(null);
     try {
       await deleteTopic(topic.id, authInitData);
       setTopics((prev) => prev.filter((item) => item.id !== topic.id));
+      toast.success("Тема удалена");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить тему");
+      toast.error("Не удалось удалить тему", toastFromError(err));
     }
   }
 
   return (
-    <div className="topics">
-      <Section header="Новая тема">
-        <form className="topic-form" onSubmit={onSubmit}>
-          <textarea
-            className="topic-textarea"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Например: свежие слухи про выход новой серии ..."
-            rows={4}
-          />
-          <label className="topic-label">
-            Частота проверки
-            <select
-              className="topic-select"
-              value={intervalHours}
-              onChange={(event) =>
-                setIntervalHours(Number(event.target.value) as TopicIntervalHours)
-              }
-            >
-              {TOPIC_INTERVAL_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button type="submit" size="l" stretched disabled={saving}>
-            {saving ? "Создаём…" : "Следить за темой"}
-          </Button>
-        </form>
-      </Section>
-
-      {error ? <Text className="error">{error}</Text> : null}
+    <>
+      <form onSubmit={onSubmit}>
+        <List>
+          <Section
+            header="Новая тема"
+            footer="Проверяем интернет по расписанию и пишем только при реальных обновлениях"
+          >
+            <Textarea
+              header="Что отслеживать"
+              placeholder="Например: выход новой серии сериала или свежие слухи про персонажа"
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+              rows={4}
+            />
+            <Cell subtitle={formatUnitValue(unit, unitValue)}>
+              Частота проверки
+            </Cell>
+            <div className="interval-unit">
+              <SegmentedControl>
+                <SegmentedControl.Item
+                  type="button"
+                  selected={unit === "hours"}
+                  onClick={() => switchUnit("hours")}
+                >
+                  Часы
+                </SegmentedControl.Item>
+                <SegmentedControl.Item
+                  type="button"
+                  selected={unit === "days"}
+                  onClick={() => switchUnit("days")}
+                >
+                  Дни
+                </SegmentedControl.Item>
+              </SegmentedControl>
+            </div>
+            <div className="slider-row">
+              <Slider
+                min={bounds.min}
+                max={bounds.max}
+                step={bounds.step}
+                value={unitValue}
+                onChange={(value) => setUnitValue(value)}
+                before={<Text>{unit === "hours" ? "1ч" : "1д"}</Text>}
+                after={<Text>{unit === "hours" ? "24ч" : "30д"}</Text>}
+              />
+            </div>
+            <div className="form-actions">
+              <Button type="submit" size="l" stretched loading={saving} disabled={saving}>
+                Следить за темой
+              </Button>
+            </div>
+          </Section>
+        </List>
+      </form>
 
       <List>
         <Section header="Мои темы">
           {loading ? (
-            <div className="centered compact">
+            <div className="app-loading" style={{ minHeight: 120 }}>
               <Spinner size="m" />
             </div>
           ) : null}
+
           {!loading && topics.length === 0 ? (
-            <Cell subtitle="Пока пусто">Добавьте первую тему для мониторинга</Cell>
+            <Placeholder
+              header="Пока нет тем"
+              description="Добавьте узкий запрос выше — бот будет следить и присылать только дельты"
+            />
           ) : null}
-          {topics.map((topic) => (
-            <Cell
-              key={topic.id}
-              subtitle={`${intervalLabel(topic.interval_hours)} · ${
-                topic.is_active ? "активна" : "пауза"
-              } · ${
-                topic.last_run_at
-                  ? new Date(topic.last_run_at).toLocaleString()
-                  : "ожидает первый прогон"
-              }`}
-              after={
-                <div className="topic-actions">
-                  <Button size="s" mode="outline" onClick={() => void toggleActive(topic)}>
-                    {topic.is_active ? "Пауза" : "Вкл"}
-                  </Button>
-                  <Button size="s" mode="outline" onClick={() => void removeTopic(topic)}>
-                    Удалить
-                  </Button>
-                </div>
-              }
-            >
-              {topic.prompt}
-            </Cell>
-          ))}
         </Section>
+
+        {!loading &&
+          topics.map((topic) => {
+            const progress = getTopicProgress(topic, nowMs);
+            return (
+              <Section key={topic.id}>
+                <Cell
+                  multiline
+                  subtitle={`${formatIntervalHours(topic.interval_hours)} · ${progress.nextLabel}`}
+                  description={progress.label}
+                  after={
+                    <Switch
+                      className="topic-switch"
+                      checked={topic.is_active}
+                      onChange={() => void toggleActive(topic)}
+                    />
+                  }
+                >
+                  {topic.prompt}
+                </Cell>
+                <div className="topic-progress">
+                  <Progress value={progress.value} />
+                </div>
+                <ButtonCell mode="destructive" onClick={() => void removeTopic(topic)}>
+                  Удалить тему
+                </ButtonCell>
+              </Section>
+            );
+          })}
       </List>
-    </div>
+    </>
   );
 }

@@ -2,13 +2,9 @@ import { useEffect, useState } from "react";
 import {
   Avatar,
   Button,
-  Cell,
-  List,
   Placeholder,
-  Section,
   Spinner,
   Text,
-  Title,
 } from "@telegram-apps/telegram-ui";
 import { loginLocalDebug, loginWithTelegram } from "./api";
 import { DEBUG_INIT_DATA, TELEGRAM_BOT_URL } from "./constants";
@@ -31,9 +27,7 @@ function displayName(user: UserProfile): string {
 
 export function App() {
   const [status, setStatus] = useState<Status>("loading");
-  const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [debugMode, setDebugMode] = useState(false);
   const [initData, setInitData] = useState(DEBUG_INIT_DATA);
 
   useEffect(() => {
@@ -58,14 +52,12 @@ export function App() {
           return;
         }
         setInitData(DEBUG_INIT_DATA);
-        setDebugMode(true);
         setUser(profile);
         setStatus("ready");
-      } catch (err) {
+      } catch {
         if (cancelled) {
           return;
         }
-        setError(err instanceof Error ? err.message : null);
         setStatus("error");
       }
     }
@@ -78,7 +70,7 @@ export function App() {
 
   if (status === "loading") {
     return (
-      <div className="app centered">
+      <div className="app app-loading">
         <Spinner size="l" />
         <Text>Вход…</Text>
       </div>
@@ -87,10 +79,10 @@ export function App() {
 
   if (status === "error" || !user) {
     return (
-      <div className="app centered">
+      <div className="app">
         <Placeholder
-          header="Не удалось войти"
-          description="Откройте приложение через Telegram-бота"
+          header="Откройте в Telegram"
+          description="Mini App работает внутри бота — там появится ваш профиль и темы мониторинга"
         >
           <Button
             Component="a"
@@ -99,49 +91,35 @@ export function App() {
             rel="noopener noreferrer"
             size="l"
           >
-            Открыть в Telegram
+            Открыть бота
           </Button>
         </Placeholder>
-        {error ? <Text className="error">{error}</Text> : null}
       </div>
     );
   }
 
   return (
     <div className="app">
-      {debugMode ? (
-        <div className="debug-banner">DEBUG: тестовый пользователь</div>
-      ) : null}
-
-      <Section>
-        <div className="profile-card compact-profile">
+      <header className="app-header">
+        <div className="app-header-spacer" />
+        <div className="account-chip">
+          <div className="account-chip-text">
+            <Text weight="2" className="account-chip-name">
+              {displayName(user)}
+            </Text>
+            <Text className="account-chip-sub">
+              {user.username ? `@${user.username}` : `id ${user.telegram_id}`}
+            </Text>
+          </div>
           <Avatar
-            className="avatar small-avatar"
-            size={48}
+            size={40}
             src={user.photo_url ?? undefined}
             acronym={displayName(user).slice(0, 2).toUpperCase()}
           />
-          <div>
-            <Title level="3" weight="2">
-              {displayName(user)}
-            </Title>
-            <Text style={{ opacity: 0.7 }}>
-              {debugMode ? "Локальный debug" : "Telegram"}
-            </Text>
-          </div>
         </div>
-      </Section>
+      </header>
 
       <TopicsPanel initData={initData} />
-
-      <List>
-        <Section header="Профиль">
-          <Cell subtitle="Telegram ID">{user.telegram_id}</Cell>
-          <Cell subtitle="Username">
-            {user.username ? `@${user.username}` : "—"}
-          </Cell>
-        </Section>
-      </List>
     </div>
   );
 }
