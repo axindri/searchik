@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Button,
@@ -63,6 +63,7 @@ export function TopicsPanel({ initData }: Props) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const authInitData = initData || DEBUG_INIT_DATA;
+  const actionLock = useRef(false);
   const bounds = sliderBounds(unit);
   const intervalHours = toIntervalHours(unit, unitValue);
   const busy = saving || previewing || sendingPreview;
@@ -100,16 +101,18 @@ export function TopicsPanel({ initData }: Props) {
       toast.error("Напишите тему подробнее");
       return;
     }
+    if (actionLock.current) {
+      return;
+    }
+    actionLock.current = true;
     setPreviewing(true);
     try {
       const result = await previewTopic({ prompt: trimmed }, authInitData);
       setPreview(result.snapshot);
-      if (!result.notified) {
-        toast.error("В чат не ушло");
-      }
     } catch {
       toast.error("Не получилось найти");
     } finally {
+      actionLock.current = false;
       setPreviewing(false);
     }
   }
@@ -121,6 +124,10 @@ export function TopicsPanel({ initData }: Props) {
       toast.error("Нечего отправлять");
       return;
     }
+    if (actionLock.current) {
+      return;
+    }
+    actionLock.current = true;
     setSendingPreview(true);
     try {
       await notifyTopicText({ prompt: trimmed, text }, authInitData);
@@ -128,6 +135,7 @@ export function TopicsPanel({ initData }: Props) {
     } catch {
       toast.error("Не отправилось");
     } finally {
+      actionLock.current = false;
       setSendingPreview(false);
     }
   }
@@ -139,6 +147,10 @@ export function TopicsPanel({ initData }: Props) {
       toast.error("Напишите тему подробнее");
       return;
     }
+    if (actionLock.current) {
+      return;
+    }
+    actionLock.current = true;
     setSaving(true);
     try {
       const created = await createTopic(
@@ -157,6 +169,7 @@ export function TopicsPanel({ initData }: Props) {
     } catch {
       toast.error("Не сохранилось");
     } finally {
+      actionLock.current = false;
       setSaving(false);
     }
   }
@@ -185,6 +198,10 @@ export function TopicsPanel({ initData }: Props) {
   }
 
   async function onRunNow(topic: Topic) {
+    if (actionLock.current) {
+      return;
+    }
+    actionLock.current = true;
     setRunningId(topic.id);
     try {
       const updated = await runTopicNow(topic.id, authInitData);
@@ -193,11 +210,16 @@ export function TopicsPanel({ initData }: Props) {
     } catch {
       toast.error("Не получилось проверить");
     } finally {
+      actionLock.current = false;
       setRunningId(null);
     }
   }
 
   async function onSendSnapshot(topic: Topic) {
+    if (actionLock.current || !topic.last_snapshot) {
+      return;
+    }
+    actionLock.current = true;
     setSendingId(topic.id);
     try {
       await sendTopicSnapshot(topic.id, authInitData);
@@ -205,6 +227,7 @@ export function TopicsPanel({ initData }: Props) {
     } catch {
       toast.error("Не отправилось");
     } finally {
+      actionLock.current = false;
       setSendingId(null);
     }
   }
@@ -356,7 +379,7 @@ export function TopicsPanel({ initData }: Props) {
         </form>
       )}
 
-      <Tabbar>
+      <Tabbar className="app-tabbar">
         <Tabbar.Item
           text={loading ? "Темы" : `Темы ${topics.length}`}
           selected={tab === "list"}

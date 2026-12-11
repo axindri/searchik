@@ -35,8 +35,18 @@ body,
 }
 
 /* iOS grouped sections: card fill is section_bg, page is secondary_bg */
+.theme-root div:has(> section) {
+  padding-left: 0;
+  padding-right: 0;
+}
+
 .theme-root section {
-  margin: 0 16px 12px;
+  margin: 0 8px 12px;
+}
+
+.theme-root.theme-root section > div > div > * {
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
 .theme-root section > div > div {
@@ -52,7 +62,11 @@ select {
 }
 
 .app-with-tabbar {
-  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+.app-tabbar {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-loading,

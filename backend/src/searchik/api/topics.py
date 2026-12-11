@@ -65,12 +65,7 @@ async def preview_topic(
             detail="Empty search result",
         )
 
-    notified = await send_telegram_message(
-        settings.bot_token,
-        user.telegram_id,
-        f"Пример:\n{prompt}\n\n{snapshot}",
-    )
-    return TopicPreviewOut(snapshot=snapshot, notified=notified)
+    return TopicPreviewOut(snapshot=snapshot, notified=False)
 
 
 @router.post("/notify", response_model=TopicNotifyOut)
@@ -100,16 +95,10 @@ async def create_topic(
 ) -> TopicOut:
     topic = await topics_service.create_topic(db, user, body)
     settings = get_settings()
-    if body.initial_snapshot and body.initial_snapshot.strip():
-        message = (
-            "Следим за темой:\n"
-            f"{topic.prompt}\n\n{body.initial_snapshot.strip()}"
-        )
-    else:
-        message = (
-            "Следим. Напишу, когда появится новое.\n\n"
-            f"{topic.prompt}"
-        )
+    message = (
+        "Следим. Напишу, когда появится новое.\n\n"
+        f"{topic.prompt}"
+    )
     sent = await send_telegram_message(
         settings.bot_token,
         user.telegram_id,
