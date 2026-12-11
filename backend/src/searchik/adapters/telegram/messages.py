@@ -5,12 +5,13 @@ import re
 import httpx
 
 from searchik.core.logger import get_logger
+from searchik.core.settings import get_settings
 
 logger = get_logger(__name__)
 
 # Characters Telegram MarkdownV2 requires to be escaped outside formatting markers.
 _MARKDOWN_SPECIAL = re.compile(r"([_*\[\]()~`>#+\-=|{}.!])")
-_BODY_LIMIT = 3500
+_BODY_LIMIT = 3400
 
 
 def escape_md(value: str) -> str:
@@ -18,27 +19,52 @@ def escape_md(value: str) -> str:
     return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
 
 
-def message_found(prompt: str, body: str) -> str:
+def _bot_tag(bot_username: str | None = None) -> str:
+    username = (bot_username or get_settings().bot_username).lstrip("@").strip()
+    if not username:
+        return ""
+    # Mentions stay tappable in MarkdownV2 when special chars are escaped.
+    return f"\n\n@{escape_md(username)}"
+
+
+def message_found(
+    prompt: str,
+    body: str,
+    *,
+    bot_username: str | None = None,
+) -> str:
     return (
         "🔎 *Вот что нашлось*\n"
         f"_{escape_md(prompt.strip())}_\n\n"
         f"{escape_md(body.strip()[:_BODY_LIMIT])}"
+        f"{_bot_tag(bot_username)}"
     )
 
 
-def message_watching(prompt: str) -> str:
+def message_watching(
+    prompt: str,
+    *,
+    bot_username: str | None = None,
+) -> str:
     return (
         "👀 *Следим*\n"
         "Напишу, когда появится новое\\.\n\n"
         f"_{escape_md(prompt.strip())}_"
+        f"{_bot_tag(bot_username)}"
     )
 
 
-def message_update(prompt: str, summary: str) -> str:
+def message_update(
+    prompt: str,
+    summary: str,
+    *,
+    bot_username: str | None = None,
+) -> str:
     return (
         "✨ *Есть новое*\n"
         f"_{escape_md(prompt.strip())}_\n\n"
         f"{escape_md(summary.strip()[:_BODY_LIMIT])}"
+        f"{_bot_tag(bot_username)}"
     )
 
 

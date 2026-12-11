@@ -1,9 +1,30 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 
 from searchik.domain.enums import MAX_TOPIC_INTERVAL_HOURS, MIN_TOPIC_INTERVAL_HOURS
 from searchik.domain.errors import ValidationError
+
+TOPIC_FORBIDDEN_MESSAGE = (
+    "Эта тема недоступна: нельзя следить за запрещённым контентом."
+)
+
+# Heuristic blocklist (RU/EN). LLM prompts add a second hard guard.
+_FORBIDDEN_TOPIC_RE = re.compile(
+    r"("
+    r"порно|porn|nsfw|onlyfans|эрот|секс(?!уал\w*\s+просвет)|интим|"
+    r"18\+|xxx|nude|naked|минет|оральн|анальн|фетиш|бдсм|bdsm|"
+    r"оружи|пистолет|автомат|винтовк|боеприпас|патрон|взрывчат|бомб|"
+    r"гранат|коктейль\s*молотова|weapon|firearm|ammo|explosive|\bbomb\b|"
+    r"наркот|героин|кокаин|амфетамин|метамфетамин|спайс|мефедрон|"
+    r"mdma|lsd|fentanyl|drugs?|"
+    r"уби(ть|йств)|расчлен|пытк|суицид|самоубий|self[\s-]?harm|"
+    r"террор|экстремизм|doxx?ing|доксинг|"
+    r"взлом|хак(ер|нуть)|кардинг|фишинг"
+    r")",
+    re.IGNORECASE,
+)
 
 
 def validate_interval_hours(interval_hours: int) -> int:
@@ -14,6 +35,19 @@ def validate_interval_hours(interval_hours: int) -> int:
             f"{MIN_TOPIC_INTERVAL_HOURS} and {MAX_TOPIC_INTERVAL_HOURS}"
         )
     return value
+
+
+def validate_topic_prompt(prompt: str) -> str:
+    trimmed = prompt.strip()
+    if len(trimmed) < 3:
+        raise ValidationError("Тема слишком короткая")
+    if _FORBIDDEN_TOPIC_RE.search(trimmed):
+        raise ValidationError(TOPIC_FORBIDDEN_MESSAGE)
+    return trimmed
+
+
+def is_moderation_refusal(text: str) -> bool:
+    return TOPIC_FORBIDDEN_MESSAGE in (text or "")
 
 
 def compute_next_run_at(

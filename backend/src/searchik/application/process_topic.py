@@ -2,7 +2,13 @@ from __future__ import annotations
 
 from searchik.domain.entities import Topic
 from searchik.domain.enums import TopicRunStatus
-from searchik.domain.rules import compute_next_run_at
+from searchik.domain.errors import ValidationError
+from searchik.domain.rules import (
+    TOPIC_FORBIDDEN_MESSAGE,
+    compute_next_run_at,
+    is_moderation_refusal,
+    validate_topic_prompt,
+)
 from searchik.ports.clock import Clock
 from searchik.ports.notifier import NotifierPort
 from searchik.ports.repositories import TopicRepository
@@ -26,7 +32,33 @@ async def process_topic(
     )
 
     try:
+        try:
+            validate_topic_prompt(topic.prompt)
+        except ValidationError as exc:
+            now = clock.now()
+            topic.last_run_at = now
+            await topic_repo.save(topic)
+            await topic_repo.update_run(
+                run.id,
+                status=TopicRunStatus.ERROR.value,
+                finished_at=now,
+                error=str(exc)[:2000],
+            )
+            return topic
+
         new_snapshot = await search.search(topic.prompt)
+        if is_moderation_refusal(new_snapshot):
+            now = clock.now()
+            topic.last_run_at = now
+            await topic_repo.save(topic)
+            await topic_repo.update_run(
+                run.id,
+                status=TopicRunStatus.ERROR.value,
+                finished_at=now,
+                error=TOPIC_FORBIDDEN_MESSAGE,
+            )
+            return topic
+
         previous = topic.last_snapshot
         is_baseline = not previous or not previous.strip()
         now = clock.now()

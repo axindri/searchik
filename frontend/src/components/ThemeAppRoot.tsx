@@ -23,6 +23,7 @@ export function ThemeAppRoot({ children }: Props) {
     if (webApp) {
       const syncFromTelegram = () => {
         setAppearance(webApp.colorScheme);
+        applyDocumentAppearance(webApp.colorScheme);
       };
       syncFromTelegram();
       webApp.onEvent("themeChanged", syncFromTelegram);

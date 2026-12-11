@@ -3,8 +3,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from searchik.domain.entities import Topic, TopicRun, User
-from searchik.domain.errors import ConflictError, NotFoundError, NotifyError, SearchError
-from searchik.domain.rules import compute_next_run_at, validate_interval_hours
+from searchik.domain.errors import (
+    ConflictError,
+    NotFoundError,
+    NotifyError,
+    SearchError,
+    ValidationError,
+)
+from searchik.domain.rules import (
+    compute_next_run_at,
+    is_moderation_refusal,
+    validate_interval_hours,
+    validate_topic_prompt,
+)
 from searchik.ports.clock import Clock
 from searchik.ports.notifier import NotifierPort
 from searchik.ports.repositories import TopicRepository
@@ -34,7 +45,7 @@ async def create_topic(
     format_found,
 ) -> Topic:
     interval = validate_interval_hours(interval_hours)
-    trimmed = prompt.strip()
+    trimmed = validate_topic_prompt(prompt)
     snapshot = (initial_snapshot or "").strip()
     if not snapshot:
         try:
@@ -43,6 +54,8 @@ async def create_topic(
             raise SearchError(str(exc)) from exc
     if not snapshot:
         raise SearchError("Empty search result")
+    if is_moderation_refusal(snapshot):
+        raise ValidationError(snapshot)
 
     now = clock.now()
     topic = await topic_repo.create(
@@ -71,7 +84,7 @@ async def update_topic(
         raise NotFoundError("Topic not found")
 
     if prompt is not None:
-        topic.prompt = prompt.strip()
+        topic.prompt = validate_topic_prompt(prompt)
 
     if interval_hours is not None:
         interval = validate_interval_hours(interval_hours)
@@ -108,13 +121,15 @@ async def list_topic_runs(
 
 
 async def find_now(*, search: SearchPort, prompt: str) -> PreviewResult:
-    trimmed = prompt.strip()
+    trimmed = validate_topic_prompt(prompt)
     try:
         snapshot = await search.search(trimmed)
     except Exception as exc:
         raise SearchError(str(exc)) from exc
     if not snapshot:
         raise SearchError("Empty search result")
+    if is_moderation_refusal(snapshot):
+        raise ValidationError(snapshot)
     return PreviewResult(snapshot=snapshot, notified=False)
 
 

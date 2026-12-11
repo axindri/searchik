@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     bot_token: str = "debug-token"
+    bot_username: str = "searc4ik_bot"
     debug: bool = False
 
     postgres_user: str = "searchik"

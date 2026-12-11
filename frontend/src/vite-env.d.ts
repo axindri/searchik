@@ -10,6 +10,17 @@ interface TelegramWebAppUser {
   photo_url?: string;
 }
 
+interface TelegramThemeParams {
+  bg_color?: string;
+  secondary_bg_color?: string;
+  section_bg_color?: string;
+  text_color?: string;
+  hint_color?: string;
+  link_color?: string;
+  button_color?: string;
+  button_text_color?: string;
+}
+
 interface TelegramWebApp {
   initData: string;
   initDataUnsafe: {
@@ -17,7 +28,7 @@ interface TelegramWebApp {
   };
   ready: () => void;
   expand: () => void;
-  themeParams: Record<string, string>;
+  themeParams: TelegramThemeParams;
   colorScheme: "light" | "dark";
   onEvent: (eventType: string, callback: () => void) => void;
   offEvent: (eventType: string, callback: () => void) => void;

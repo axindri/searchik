@@ -34,6 +34,36 @@ body,
   font-family: var(--app-font);
 }
 
+/*
+  Nested form fields (Textarea, SegmentedControl) use --tgui--bg_color /
+  --tgui--tertiary_bg_color, which in Telegram dark theme are near-black
+  "windows" on charcoal cards. Inside sections remap them to section fill.
+*/
+.theme-root section {
+  --tgui--bg_color: var(
+    --tg-theme-section-bg-color,
+    var(--tgui--section_bg_color, var(--tg-theme-bg-color, #fff))
+  );
+  --tgui--tertiary_bg_color: color-mix(
+    in srgb,
+    var(
+      --tg-theme-section-bg-color,
+      var(--tgui--section_bg_color, var(--tg-theme-bg-color, #fff))
+    )
+      88%,
+    var(--tgui--hint_color, #8e8e93)
+  );
+  --tgui--quartenary_bg_color: color-mix(
+    in srgb,
+    var(
+      --tg-theme-section-bg-color,
+      var(--tgui--section_bg_color, var(--tg-theme-bg-color, #fff))
+    )
+      82%,
+    var(--tgui--hint_color, #8e8e93)
+  );
+}
+
 /* iOS grouped sections: card fill is section_bg, page is secondary_bg */
 .theme-root div:has(> section) {
   padding-left: 0;
@@ -50,8 +80,20 @@ body,
 }
 
 .theme-root section > div > div {
-  border: 1px solid var(--tgui--outline, rgba(0, 0, 0, 0.12));
+  border: 1px solid
+    color-mix(in srgb, var(--tgui--outline, rgba(127, 127, 127, 0.35)) 55%, transparent);
   overflow: hidden;
+  background: var(
+    --tg-theme-section-bg-color,
+    var(--tgui--section_bg_color, var(--tg-theme-bg-color, #fff))
+  );
+}
+
+.theme-root textarea,
+.theme-root input:not([type="checkbox"]):not([type="range"]):not([type="radio"]) {
+  background: transparent !important;
+  color: inherit;
+  box-shadow: none !important;
 }
 
 button,
