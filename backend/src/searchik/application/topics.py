@@ -42,14 +42,24 @@ async def create_topic(
     prompt: str,
     interval_hours: int,
     initial_snapshot: str | None = None,
+    with_conclusions: bool = False,
+    with_sources: bool = False,
     format_found,
 ) -> Topic:
     interval = validate_interval_hours(interval_hours)
     trimmed = validate_topic_prompt(prompt)
+    conclusions = bool(with_conclusions)
+    sources = bool(with_sources)
     snapshot = (initial_snapshot or "").strip()
     if not snapshot:
         try:
-            snapshot = (await search.search(trimmed)).strip()
+            snapshot = (
+                await search.search(
+                    trimmed,
+                    with_conclusions=conclusions,
+                    with_sources=sources,
+                )
+            ).strip()
         except Exception as exc:
             raise SearchError(str(exc)) from exc
     if not snapshot:
@@ -64,6 +74,8 @@ async def create_topic(
         interval_hours=interval,
         initial_snapshot=snapshot,
         now=now,
+        with_conclusions=conclusions,
+        with_sources=sources,
     )
     await notifier.send(user.telegram_id, format_found(topic.prompt, snapshot))
     return topic
@@ -78,6 +90,8 @@ async def update_topic(
     prompt: str | None = None,
     interval_hours: int | None = None,
     is_active: bool | None = None,
+    with_conclusions: bool | None = None,
+    with_sources: bool | None = None,
 ) -> Topic:
     topic = await topic_repo.get_for_user(user.id, topic_id)
     if topic is None:
@@ -98,6 +112,12 @@ async def update_topic(
         topic.is_active = is_active
         if topic.is_active and topic.next_run_at is None:
             topic.next_run_at = clock.now()
+
+    if with_conclusions is not None:
+        topic.with_conclusions = bool(with_conclusions)
+
+    if with_sources is not None:
+        topic.with_sources = bool(with_sources)
 
     return await topic_repo.save(topic)
 
@@ -120,10 +140,20 @@ async def list_topic_runs(
     return await topic_repo.list_runs(user.id, topic_id, limit=limit)
 
 
-async def find_now(*, search: SearchPort, prompt: str) -> PreviewResult:
+async def find_now(
+    *,
+    search: SearchPort,
+    prompt: str,
+    with_conclusions: bool = False,
+    with_sources: bool = False,
+) -> PreviewResult:
     trimmed = validate_topic_prompt(prompt)
     try:
-        snapshot = await search.search(trimmed)
+        snapshot = await search.search(
+            trimmed,
+            with_conclusions=bool(with_conclusions),
+            with_sources=bool(with_sources),
+        )
     except Exception as exc:
         raise SearchError(str(exc)) from exc
     if not snapshot:

@@ -46,7 +46,13 @@ async def process_topic(
             )
             return topic
 
-        new_snapshot = await search.search(topic.prompt)
+        conclusions = bool(topic.with_conclusions)
+        sources = bool(topic.with_sources)
+        new_snapshot = await search.search(
+            topic.prompt,
+            with_conclusions=conclusions,
+            with_sources=sources,
+        )
         if is_moderation_refusal(new_snapshot):
             now = clock.now()
             topic.last_run_at = now
@@ -80,6 +86,8 @@ async def process_topic(
             user_prompt=topic.prompt,
             previous_snapshot=previous,
             new_snapshot=new_snapshot,
+            with_conclusions=conclusions,
+            with_sources=sources,
         )
 
         topic.last_snapshot = new_snapshot

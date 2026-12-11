@@ -1,0 +1,48 @@
+from datetime import date
+
+from searchik.adapters.yandex.prompts import (
+    delta_system_prompt,
+    search_system_prompt,
+    search_user_message,
+)
+
+
+def test_search_prompt_with_conclusions_includes_vyvod() -> None:
+    plain = search_system_prompt(with_conclusions=False)
+    with_c = search_system_prompt(with_conclusions=True)
+    assert "НЕ пиши блок «Вывод:»" in plain
+    assert "Вывод:" in with_c
+
+
+def test_delta_prompt_with_conclusions_includes_vyvod() -> None:
+    plain = delta_system_prompt(with_conclusions=False)
+    with_c = delta_system_prompt(with_conclusions=True)
+    assert "НЕ пиши блок «Вывод:»" in plain
+    assert "Вывод:" in with_c
+
+
+def test_search_prompt_sources_toggle() -> None:
+    off = search_system_prompt(with_sources=False)
+    on = search_system_prompt(with_sources=True)
+    assert "НЕ указывай источники" in off
+    assert "https://" in on
+    assert "НЕ пиши только название издания" in on
+    assert "НЕ указывай источники" not in on
+
+
+def test_search_prompt_highlights_terms_not_whole_sentence() -> None:
+    prompt = search_system_prompt()
+    assert "ключевые слова" in prompt
+    assert "НЕ делай жирным целое предложение" in prompt
+
+
+def test_search_prompt_includes_request_date() -> None:
+    prompt = search_system_prompt(as_of=date(2026, 12, 11))
+    assert "11.12.2026" in prompt
+    assert "АКТУАЛЬНОСТЬ" in prompt
+
+
+def test_search_user_message_pins_date() -> None:
+    msg = search_user_message("Эмили в Париже", as_of=date(2026, 12, 11))
+    assert "Дата запроса: 11.12.2026" in msg
+    assert "Тема: Эмили в Париже" in msg

@@ -13,16 +13,21 @@ import { IconBell } from "../../components/icons";
 import { copy } from "../../copy";
 import { formatUnitValue, sliderBounds } from "../../lib/interval";
 import type { IntervalUnit } from "../../types";
+import { TopicAdvancedSettings } from "./TopicAdvancedSettings";
 
 type Props = {
   prompt: string;
   unit: IntervalUnit;
   unitValue: number;
+  withConclusions: boolean;
+  withSources: boolean;
   busy: boolean;
   saving: boolean;
   onPromptChange: (value: string) => void;
   onSwitchUnit: (unit: IntervalUnit) => void;
   onUnitValueChange: (value: number) => void;
+  onWithConclusionsChange: (value: boolean) => void;
+  onWithSourcesChange: (value: boolean) => void;
   onSubmit: (event: FormEvent) => void;
 };
 
@@ -30,11 +35,15 @@ export function TopicCreateForm({
   prompt,
   unit,
   unitValue,
+  withConclusions,
+  withSources,
   busy,
   saving,
   onPromptChange,
   onSwitchUnit,
   onUnitValueChange,
+  onWithConclusionsChange,
+  onWithSourcesChange,
   onSubmit,
 }: Props) {
   const bounds = sliderBounds(unit);
@@ -82,6 +91,12 @@ export function TopicCreateForm({
               after={<Text>{unit === "hours" ? "24ч" : "30д"}</Text>}
             />
           </div>
+          <TopicAdvancedSettings
+            withConclusions={withConclusions}
+            withSources={withSources}
+            onWithConclusionsChange={onWithConclusionsChange}
+            onWithSourcesChange={onWithSourcesChange}
+          />
           <div className="section-action">
             <Button
               type="submit"

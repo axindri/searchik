@@ -8,9 +8,10 @@ from openai import OpenAI
 
 from searchik.core.settings import Settings
 from searchik.adapters.yandex.prompts import (
-    DELTA_SYSTEM_PROMPT,
-    SEARCH_SYSTEM_PROMPT,
     SNAPSHOT_MAX_CHARS,
+    delta_system_prompt,
+    search_system_prompt,
+    search_user_message,
 )
 
 
@@ -29,18 +30,33 @@ def _clip(text: str, limit: int = SNAPSHOT_MAX_CHARS) -> str:
     return trimmed[: limit - 1].rstrip() + "…"
 
 
-def search_topic(settings: Settings, user_prompt: str) -> str:
+def search_topic(
+    settings: Settings,
+    user_prompt: str,
+    *,
+    with_conclusions: bool = False,
+    with_sources: bool = False,
+) -> str:
     client = _client(settings)
     response = client.responses.create(
         model=settings.yandex_model_uri,
         input=[
-            {"role": "system", "content": SEARCH_SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
+            {
+                "role": "system",
+                "content": search_system_prompt(
+                    with_conclusions=with_conclusions,
+                    with_sources=with_sources,
+                ),
+            },
+            {
+                "role": "user",
+                "content": search_user_message(user_prompt),
+            },
         ],
         tools=[
             {
                 "type": "web_search",
-                "search_context_size": "low",
+                "search_context_size": "medium",
                 "user_location": {"region": settings.yandex_search_region},
             }
         ],
@@ -68,6 +84,8 @@ def compare_delta(
     user_prompt: str,
     previous_snapshot: str | None,
     new_snapshot: str,
+    with_conclusions: bool = False,
+    with_sources: bool = False,
 ) -> dict[str, Any]:
     if not previous_snapshot or not previous_snapshot.strip():
         return {"has_delta": False, "summary": ""}
@@ -79,7 +97,13 @@ def compare_delta(
     response = client.responses.create(
         model=settings.yandex_model_uri,
         input=[
-            {"role": "system", "content": DELTA_SYSTEM_PROMPT},
+            {
+                "role": "system",
+                "content": delta_system_prompt(
+                    with_conclusions=with_conclusions,
+                    with_sources=with_sources,
+                ),
+            },
             {
                 "role": "user",
                 "content": (

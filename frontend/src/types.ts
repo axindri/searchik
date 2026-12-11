@@ -23,6 +23,8 @@ export type Topic = {
   prompt: string;
   interval_hours: number;
   is_active: boolean;
+  with_conclusions: boolean;
+  with_sources: boolean;
   last_run_at: string | null;
   next_run_at: string | null;
   last_snapshot: string | null;
@@ -44,11 +46,15 @@ export type TopicRun = {
 export type TopicCreatePayload = {
   prompt: string;
   interval_hours: number;
+  with_conclusions?: boolean;
+  with_sources?: boolean;
   initial_snapshot?: string;
 };
 
 export type TopicPreviewPayload = {
   prompt: string;
+  with_conclusions?: boolean;
+  with_sources?: boolean;
 };
 
 export type TopicPreviewResult = {
@@ -65,4 +71,6 @@ export type TopicUpdatePayload = {
   prompt?: string;
   interval_hours?: number;
   is_active?: boolean;
+  with_conclusions?: boolean;
+  with_sources?: boolean;
 };

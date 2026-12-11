@@ -32,8 +32,17 @@ class FakeSearch:
     def __init__(self) -> None:
         self.snapshot = "found text"
         self.delta = DeltaResult(has_delta=False, summary="")
+        self.search_calls: list[tuple[str, bool, bool]] = []
+        self.delta_calls: list[tuple[bool, bool]] = []
 
-    async def search(self, prompt: str) -> str:
+    async def search(
+        self,
+        prompt: str,
+        *,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
+    ) -> str:
+        self.search_calls.append((prompt, with_conclusions, with_sources))
         return self.snapshot
 
     async def compare_delta(
@@ -42,7 +51,10 @@ class FakeSearch:
         user_prompt: str,
         previous_snapshot: str | None,
         new_snapshot: str,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
     ) -> DeltaResult:
+        self.delta_calls.append((with_conclusions, with_sources))
         return self.delta
 
 
@@ -93,6 +105,8 @@ class FakeTopicRepo:
         interval_hours: int,
         initial_snapshot: str | None,
         now: datetime,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
         topic = Topic(
@@ -101,6 +115,8 @@ class FakeTopicRepo:
             prompt=prompt,
             interval_hours=interval_hours,
             is_active=True,
+            with_conclusions=with_conclusions,
+            with_sources=with_sources,
             last_snapshot=snapshot,
             last_run_at=now if snapshot else None,
             next_run_at=compute_next_run_at(interval_hours, from_time=now)

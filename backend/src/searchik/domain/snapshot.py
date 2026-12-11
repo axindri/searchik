@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+
+_BULLET_PREFIX_RE = re.compile(r"^(?:•|\*(?!\*)|[+\-–—]|\d+[.)])\s+")
+_DATE_BRACKET_RE = re.compile(r"^\[([^\]]+)\]\s*")
+_SOURCE_RE = re.compile(
+    r"\s+[—\-–]\s*источник\s*:\s*(.+)$",
+    re.IGNORECASE,
+)
+_URL_RE = re.compile(r"https?://[^\s<>\]]+", re.IGNORECASE)
+_CONCLUSION_RE = re.compile(
+    r"(?:^|[.!?]\s+|;\s+)Вывод:\s*(.+)$",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class SnapshotItem:
+    fact: str
+    date: str | None = None
+    conclusion: str | None = None
+    source_label: str | None = None
+    source_url: str | None = None
+
+
+@dataclass(frozen=True)
+class ParsedSnapshot:
+    items: list[SnapshotItem]
+    plain: str | None = None
+
+
+def split_conclusion(fact: str) -> tuple[str, str | None]:
+    text = fact.strip()
+    if not text:
+        return "", None
+    conclusion_match = _CONCLUSION_RE.search(text)
+    if not conclusion_match:
+        return text, None
+    conclusion = conclusion_match.group(1).strip() or None
+    body = text[: conclusion_match.start()].rstrip(" .;:")
+    return body, conclusion
+
+
+def parse_snapshot(text: str) -> ParsedSnapshot:
+    raw = (text or "").strip()
+    if not raw:
+        return ParsedSnapshot(items=[], plain="")
+
+    lowered = raw.lower()
+    if "недоступна" in lowered or lowered.startswith("нового не найдено"):
+        return ParsedSnapshot(items=[], plain=raw)
+
+    items: list[SnapshotItem] = []
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        line = _BULLET_PREFIX_RE.sub("", line)
+
+        date: str | None = None
+        date_match = _DATE_BRACKET_RE.match(line)
+        if date_match:
+            date = date_match.group(1).strip() or None
+            line = line[date_match.end() :].strip()
+
+        source_label: str | None = None
+        source_url: str | None = None
+        source_match = _SOURCE_RE.search(line)
+        if source_match:
+            fact = line[: source_match.start()].strip()
+            source = source_match.group(1).strip()
+            url_match = _URL_RE.search(source)
+            if url_match:
+                source_url = url_match.group(0).rstrip(".,);]")
+                source_label = source[: url_match.start()].strip() or None
+            else:
+                source_label = source or None
+        else:
+            url_match = _URL_RE.search(line)
+            if url_match:
+                fact = line[: url_match.start()].strip().rstrip("—-– ")
+                source_url = url_match.group(0).rstrip(".,);]")
+            else:
+                fact = line
+
+        if not fact and not source_url and not source_label:
+            continue
+
+        fact_text = fact or (source_label or source_url or "")
+        body, conclusion = split_conclusion(fact_text)
+        items.append(
+            SnapshotItem(
+                fact=body or fact_text,
+                date=date,
+                conclusion=conclusion,
+                source_label=source_label,
+                source_url=source_url,
+            )
+        )
+
+    if not items:
+        return ParsedSnapshot(items=[], plain=raw)
+    return ParsedSnapshot(items=items, plain=None)

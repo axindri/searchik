@@ -6,6 +6,7 @@ import httpx
 
 from searchik.core.logger import get_logger
 from searchik.core.settings import get_settings
+from searchik.domain.snapshot import parse_snapshot
 
 logger = get_logger(__name__)
 
@@ -14,17 +15,24 @@ TOPIC_TITLE_MAX = 80
 _ELLIPSIS = "…"
 
 _MARKDOWN_SPECIAL = re.compile(r"([_*\[\]()~`>#+\-=|{}.!])")
-_URL_RE = re.compile(r"https?://[^\s<>\]]+", re.IGNORECASE)
-_BULLET_PREFIX_RE = re.compile(r"^(?:[•*+\-–—]|\d+[.)])\s+")
-_SOURCE_RE = re.compile(
-    r"\s+[—\-–]\s*источник\s*:\s*(.+)$",
-    re.IGNORECASE,
-)
+_BOLD_SEG_RE = re.compile(r"\*\*(.+?)\*\*")
 
 
 def escape_md(value: str) -> str:
     text = value.replace("\\", "\\\\")
     return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
+
+
+def format_inline_md(value: str) -> str:
+    """Keep **bold** terms; escape everything else for MarkdownV2."""
+    parts: list[str] = []
+    pos = 0
+    for match in _BOLD_SEG_RE.finditer(value):
+        parts.append(escape_md(value[pos : match.start()]))
+        parts.append(f"*{escape_md(match.group(1))}*")
+        pos = match.end()
+    parts.append(escape_md(value[pos:]))
+    return "".join(parts)
 
 
 def truncate_title(prompt: str, max_len: int = TOPIC_TITLE_MAX) -> str:
@@ -44,59 +52,49 @@ def _inline_link(label: str, url: str) -> str:
     return f"[{escape_md(label)}]({_escape_link_url(url)})"
 
 
+def _source_link_label(label: str | None, url: str) -> str:
+    cleaned = (label or "").strip()
+    if cleaned and cleaned.lower() not in {"источник", "source"}:
+        return cleaned
+    try:
+        from urllib.parse import urlparse
+
+        host = urlparse(url).netloc.removeprefix("www.")
+        return host or url
+    except Exception:
+        return url
+
+
+def _format_item_source(item) -> str | None:
+    if not item.source_url:
+        return None
+    label = _source_link_label(item.source_label, item.source_url)
+    return f"_{escape_md('Источник:')}_ {_inline_link(label, item.source_url)}"
+
+
+def _format_item_block(item) -> str:
+    lines: list[str] = []
+    head = "•"
+    if item.date:
+        head += f" _{escape_md(item.date)}_"
+    if item.fact:
+        head += f" {format_inline_md(item.fact)}"
+    lines.append(head)
+    if item.conclusion:
+        lines.append(f"_{escape_md('Вывод: ' + item.conclusion)}_")
+    source_line = _format_item_source(item)
+    if source_line:
+        lines.append(source_line)
+    return "\n".join(lines)
+
+
 def format_result_body(body: str) -> str:
-    text = body.strip()
-    if not text:
-        return ""
+    parsed = parse_snapshot(body)
+    if parsed.plain is not None:
+        return escape_md(parsed.plain) if parsed.plain else ""
 
-    lowered = text.lower()
-    if "недоступна" in lowered or lowered.startswith("нового не найдено"):
-        return escape_md(text)
-
-    formatted: list[str] = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        line = _BULLET_PREFIX_RE.sub("", line)
-
-        source_match = _SOURCE_RE.search(line)
-        if source_match:
-            fact = line[: source_match.start()].strip()
-            source = source_match.group(1).strip()
-            url_match = _URL_RE.search(source)
-            if url_match:
-                url = url_match.group(0).rstrip(".,);]")
-                label = source[: url_match.start()].strip() or "источник"
-                piece = (
-                    f"• {escape_md(fact)} — {_inline_link(label, url)}"
-                    if fact
-                    else f"• {_inline_link(label, url)}"
-                )
-            else:
-                piece = (
-                    f"• {escape_md(fact)} — источник: {escape_md(source)}"
-                    if fact
-                    else f"• источник: {escape_md(source)}"
-                )
-            formatted.append(piece)
-            continue
-
-        url_match = _URL_RE.search(line)
-        if url_match:
-            fact = line[: url_match.start()].strip().rstrip("—-– ")
-            url = url_match.group(0).rstrip(".,);]")
-            if fact:
-                formatted.append(
-                    f"• {escape_md(fact)} — {_inline_link('источник', url)}"
-                )
-            else:
-                formatted.append(f"• {_inline_link('источник', url)}")
-            continue
-
-        formatted.append(f"• {escape_md(line)}")
-
-    return "\n".join(formatted) if formatted else escape_md(text)
+    blocks = [_format_item_block(item) for item in parsed.items]
+    return "\n\n".join(blocks)
 
 
 def _clip_body(body_md: str, budget: int) -> str:

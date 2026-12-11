@@ -22,6 +22,21 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     from searchik import models as _models  # noqa: F401
+    from sqlalchemy import text
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(
+            text(
+                "ALTER TABLE topics "
+                "ADD COLUMN IF NOT EXISTS with_conclusions "
+                "BOOLEAN NOT NULL DEFAULT false"
+            )
+        )
+        await conn.execute(
+            text(
+                "ALTER TABLE topics "
+                "ADD COLUMN IF NOT EXISTS with_sources "
+                "BOOLEAN NOT NULL DEFAULT false"
+            )
+        )

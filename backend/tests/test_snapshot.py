@@ -1,0 +1,33 @@
+from searchik.domain.snapshot import parse_snapshot
+
+
+def test_parse_date_fact_and_source() -> None:
+    parsed = parse_snapshot(
+        "• [05.03.2026] Вышла **5 серия** — источник: https://example.com/a\n"
+        "• Без даты — источник: КиноПоиск"
+    )
+    assert parsed.plain is None
+    assert len(parsed.items) == 2
+    assert parsed.items[0].date == "05.03.2026"
+    assert "**5 серия**" in parsed.items[0].fact
+    assert parsed.items[0].source_url == "https://example.com/a"
+    assert parsed.items[1].date is None
+    assert parsed.items[1].source_label == "КиноПоиск"
+    assert parsed.items[1].source_url is None
+
+
+def test_parse_inline_bold_and_conclusion() -> None:
+    parsed = parse_snapshot(
+        "• Премьера **12 марта**. Вывод: стоит подождать — источник: КиноПоиск"
+    )
+    item = parsed.items[0]
+    assert "**12 марта**" in item.fact
+    assert item.conclusion == "стоит подождать"
+    assert item.source_label == "КиноПоиск"
+
+
+def test_parse_refusal_as_plain() -> None:
+    text = "Эта тема недоступна: нельзя следить за запрещённым контентом."
+    parsed = parse_snapshot(text)
+    assert parsed.items == []
+    assert parsed.plain == text

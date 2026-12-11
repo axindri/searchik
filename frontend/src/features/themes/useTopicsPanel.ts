@@ -29,6 +29,8 @@ export function useTopicsPanel(initData: string) {
   const [prompt, setPrompt] = useState("");
   const [unit, setUnit] = useState<IntervalUnit>("hours");
   const [unitValue, setUnitValue] = useState(1);
+  const [withConclusions, setWithConclusions] = useState(false);
+  const [withSources, setWithSources] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const authInitData = initData || DEBUG_INIT_DATA;
@@ -91,11 +93,15 @@ export function useTopicsPanel(initData: string) {
           {
             prompt: trimmed,
             interval_hours: intervalHours,
+            with_conclusions: withConclusions,
+            with_sources: withSources,
           },
           authInitData,
         );
         setTopics((prev) => [created, ...prev]);
         setPrompt("");
+        setWithConclusions(false);
+        setWithSources(false);
         setTab("list");
         toast.success(copy.watching);
       } catch (err) {
@@ -111,6 +117,32 @@ export function useTopicsPanel(initData: string) {
       const updated = await updateTopic(
         topic.id,
         { is_active: !topic.is_active },
+        authInitData,
+      );
+      setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (err) {
+      toast.errorFrom(copy.saveFailed, err);
+    }
+  }
+
+  async function toggleConclusions(topic: Topic) {
+    try {
+      const updated = await updateTopic(
+        topic.id,
+        { with_conclusions: !topic.with_conclusions },
+        authInitData,
+      );
+      setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (err) {
+      toast.errorFrom(copy.saveFailed, err);
+    }
+  }
+
+  async function toggleSources(topic: Topic) {
+    try {
+      const updated = await updateTopic(
+        topic.id,
+        { with_sources: !topic.with_sources },
         authInitData,
       );
       setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
@@ -171,17 +203,23 @@ export function useTopicsPanel(initData: string) {
     prompt,
     unit,
     unitValue,
+    withConclusions,
+    withSources,
     nowMs,
     busy,
     showTabbar,
     onTabChange,
     onSubmit,
     toggleActive,
+    toggleConclusions,
+    toggleSources,
     removeTopic,
     onRunNow,
     onSendSnapshot,
     onPromptChange: setPrompt,
     switchUnit,
     onUnitValueChange: setUnitValue,
+    onWithConclusionsChange: setWithConclusions,
+    onWithSourcesChange: setWithSources,
   };
 }

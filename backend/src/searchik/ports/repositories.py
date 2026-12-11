@@ -29,6 +29,8 @@ class TopicRepository(Protocol):
         interval_hours: int,
         initial_snapshot: str | None,
         now: datetime,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
     ) -> Topic: ...
 
     async def save(self, topic: Topic) -> Topic: ...

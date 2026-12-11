@@ -23,6 +23,8 @@ import { copy } from "../../copy";
 import { formatIntervalHours } from "../../lib/interval";
 import { getTopicProgress } from "../../lib/topicProgress";
 import type { Topic } from "../../types";
+import { TopicAdvancedSettings } from "./TopicAdvancedSettings";
+import { TopicAnswer } from "./TopicAnswer";
 
 type Props = {
   loading: boolean;
@@ -31,6 +33,8 @@ type Props = {
   runningId: number | null;
   sendingId: number | null;
   onToggleActive: (topic: Topic) => void;
+  onToggleConclusions: (topic: Topic) => void;
+  onToggleSources: (topic: Topic) => void;
   onRunNow: (topic: Topic) => void;
   onSendSnapshot: (topic: Topic) => void;
   onRemove: (topic: Topic) => void;
@@ -43,6 +47,8 @@ type TopicCardProps = {
   sending: boolean;
   topicBusy: boolean;
   onToggleActive: (topic: Topic) => void;
+  onToggleConclusions: (topic: Topic) => void;
+  onToggleSources: (topic: Topic) => void;
   onRunNow: (topic: Topic) => void;
   onSendSnapshot: (topic: Topic) => void;
   onRequestRemove: (topic: Topic) => void;
@@ -55,6 +61,8 @@ function TopicCard({
   sending,
   topicBusy,
   onToggleActive,
+  onToggleConclusions,
+  onToggleSources,
   onRunNow,
   onSendSnapshot,
   onRequestRemove,
@@ -99,7 +107,7 @@ function TopicCard({
                 <Spinner size="s" />
               </div>
             ) : answer ? (
-              <Text className="topic-answer-body">{answer}</Text>
+              <TopicAnswer text={answer} withSources={topic.with_sources} />
             ) : (
               <Text className="topic-answer-empty">{copy.noAnswerYet}</Text>
             )}
@@ -115,6 +123,14 @@ function TopicCard({
           ) : null}
         </Accordion.Content>
       </Accordion>
+
+      <TopicAdvancedSettings
+        withConclusions={topic.with_conclusions}
+        withSources={topic.with_sources}
+        disabled={topicBusy}
+        onWithConclusionsChange={() => onToggleConclusions(topic)}
+        onWithSourcesChange={() => onToggleSources(topic)}
+      />
 
       <ButtonCell
         disabled={topicBusy}
@@ -142,6 +158,8 @@ export function TopicList({
   runningId,
   sendingId,
   onToggleActive,
+  onToggleConclusions,
+  onToggleSources,
   onRunNow,
   onSendSnapshot,
   onRemove,
@@ -188,6 +206,8 @@ export function TopicList({
                 sending={sendingId === topic.id}
                 topicBusy={topicBusy}
                 onToggleActive={onToggleActive}
+                onToggleConclusions={onToggleConclusions}
+                onToggleSources={onToggleSources}
                 onRunNow={onRunNow}
                 onSendSnapshot={onSendSnapshot}
                 onRequestRemove={setPendingDelete}

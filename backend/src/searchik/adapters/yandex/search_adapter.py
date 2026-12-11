@@ -16,11 +16,21 @@ class YandexSearchAdapter:
         if not self._settings.yandex_api_key or not self._settings.yandex_folder_id:
             raise SearchError("Yandex API is not configured")
 
-    async def search(self, prompt: str) -> str:
+    async def search(
+        self,
+        prompt: str,
+        *,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
+    ) -> str:
         self._ensure_configured()
         try:
             return await asyncio.to_thread(
-                yandex_client.search_topic, self._settings, prompt
+                yandex_client.search_topic,
+                self._settings,
+                prompt,
+                with_conclusions=with_conclusions,
+                with_sources=with_sources,
             )
         except SearchError:
             raise
@@ -33,6 +43,8 @@ class YandexSearchAdapter:
         user_prompt: str,
         previous_snapshot: str | None,
         new_snapshot: str,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
     ) -> DeltaResult:
         self._ensure_configured()
         try:
@@ -42,6 +54,8 @@ class YandexSearchAdapter:
                 user_prompt=user_prompt,
                 previous_snapshot=previous_snapshot,
                 new_snapshot=new_snapshot,
+                with_conclusions=with_conclusions,
+                with_sources=with_sources,
             )
         except Exception as exc:
             raise SearchError(str(exc)) from exc

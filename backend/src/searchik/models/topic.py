@@ -14,6 +14,12 @@ class Topic(Base):
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
     interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=24)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    with_conclusions: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    with_sources: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     next_run_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True

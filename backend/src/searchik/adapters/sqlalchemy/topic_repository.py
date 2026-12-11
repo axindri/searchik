@@ -53,6 +53,8 @@ class SqlAlchemyTopicRepository:
         interval_hours: int,
         initial_snapshot: str | None,
         now: datetime,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
         row = TopicORM(
@@ -60,6 +62,8 @@ class SqlAlchemyTopicRepository:
             prompt=prompt,
             interval_hours=interval_hours,
             is_active=True,
+            with_conclusions=with_conclusions,
+            with_sources=with_sources,
             last_snapshot=snapshot,
             last_run_at=now if snapshot else None,
             next_run_at=compute_next_run_at(interval_hours, from_time=now)
@@ -79,6 +83,8 @@ class SqlAlchemyTopicRepository:
         row.prompt = topic.prompt
         row.interval_hours = topic.interval_hours
         row.is_active = topic.is_active
+        row.with_conclusions = topic.with_conclusions
+        row.with_sources = topic.with_sources
         row.last_run_at = topic.last_run_at
         row.next_run_at = topic.next_run_at
         row.last_snapshot = topic.last_snapshot

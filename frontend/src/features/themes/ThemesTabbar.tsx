@@ -1,4 +1,4 @@
-import { Tabbar } from "@telegram-apps/telegram-ui";
+import { Badge, Tabbar } from "@telegram-apps/telegram-ui";
 import { Icon28AddCircle } from "@telegram-apps/telegram-ui/dist/icons/28/add_circle";
 import { Icon28Chat } from "@telegram-apps/telegram-ui/dist/icons/28/chat";
 import { copy } from "../../copy";
@@ -20,12 +20,17 @@ export function ThemesTabbar({ tab, loading, topicsCount, onChange }: Props) {
   return (
     <Tabbar className="app-tabbar">
       <Tabbar.Item
-        text={loading ? copy.themesTab : copy.themesTabCount(topicsCount)}
+        text={copy.themesTab}
         selected={tab === "list"}
         onClick={() => onChange("list")}
       >
         <span className={tab === "list" ? "tab-icon tab-icon-on" : "tab-icon"}>
           <Icon28Chat />
+          {!loading && topicsCount > 0 ? (
+            <Badge type="number" mode="primary" className="tab-badge">
+              {topicsCount > 99 ? "99+" : topicsCount}
+            </Badge>
+          ) : null}
         </span>
       </Tabbar.Item>
       <Tabbar.Item

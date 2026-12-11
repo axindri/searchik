@@ -21,6 +21,8 @@ export function TopicsPanel({ initData }: Props) {
             runningId={panel.runningId}
             sendingId={panel.sendingId}
             onToggleActive={(topic) => void panel.toggleActive(topic)}
+            onToggleConclusions={(topic) => void panel.toggleConclusions(topic)}
+            onToggleSources={(topic) => void panel.toggleSources(topic)}
             onRunNow={(topic) => void panel.onRunNow(topic)}
             onSendSnapshot={(topic) => void panel.onSendSnapshot(topic)}
             onRemove={(topic) => void panel.removeTopic(topic)}
@@ -30,11 +32,15 @@ export function TopicsPanel({ initData }: Props) {
             prompt={panel.prompt}
             unit={panel.unit}
             unitValue={panel.unitValue}
+            withConclusions={panel.withConclusions}
+            withSources={panel.withSources}
             busy={panel.busy}
             saving={panel.saving}
             onPromptChange={panel.onPromptChange}
             onSwitchUnit={panel.switchUnit}
             onUnitValueChange={panel.onUnitValueChange}
+            onWithConclusionsChange={panel.onWithConclusionsChange}
+            onWithSourcesChange={panel.onWithSourcesChange}
             onSubmit={(event) => void panel.onSubmit(event)}
           />
         )}

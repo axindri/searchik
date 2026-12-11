@@ -59,7 +59,12 @@ async def preview_topic(
     search: SearchPort = Depends(get_search),
 ) -> TopicPreviewOut:
     try:
-        result = await topics_uc.find_now(search=search, prompt=body.prompt)
+        result = await topics_uc.find_now(
+            search=search,
+            prompt=body.prompt,
+            with_conclusions=body.with_conclusions,
+            with_sources=body.with_sources,
+        )
     except DomainError as exc:
         logger.exception("Preview search failed user_id=%s", user.id)
         raise http_from_domain(exc) from exc
@@ -106,6 +111,8 @@ async def create_topic(
             prompt=body.prompt,
             interval_hours=body.interval_hours,
             initial_snapshot=body.initial_snapshot,
+            with_conclusions=body.with_conclusions,
+            with_sources=body.with_sources,
             format_found=format_found,
         )
     except DomainError as exc:
@@ -177,6 +184,8 @@ async def update_topic(
             prompt=payload.get("prompt"),
             interval_hours=payload.get("interval_hours"),
             is_active=payload.get("is_active"),
+            with_conclusions=payload.get("with_conclusions"),
+            with_sources=payload.get("with_sources"),
         )
     except DomainError as exc:
         raise http_from_domain(exc) from exc

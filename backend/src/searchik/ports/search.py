@@ -11,7 +11,13 @@ class DeltaResult:
 
 
 class SearchPort(Protocol):
-    async def search(self, prompt: str) -> str: ...
+    async def search(
+        self,
+        prompt: str,
+        *,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
+    ) -> str: ...
 
     async def compare_delta(
         self,
@@ -19,4 +25,6 @@ class SearchPort(Protocol):
         user_prompt: str,
         previous_snapshot: str | None,
         new_snapshot: str,
+        with_conclusions: bool = False,
+        with_sources: bool = False,
     ) -> DeltaResult: ...
