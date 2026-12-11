@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Avatar, Button, Placeholder, Spinner, Text } from "@telegram-apps/telegram-ui";
 import {
-  Link,
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+  Avatar,
+  Button,
+  Cell,
+  List,
+  Placeholder,
+  Section,
+  Spinner,
+  Text,
+} from "@telegram-apps/telegram-ui";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { loginLocalDebug, loginWithTelegram } from "./api";
 import { BrandMark } from "./BrandMark";
 import { DEBUG_INIT_DATA, TELEGRAM_BOT_URL } from "./constants";
@@ -95,8 +97,14 @@ export function App() {
   if (status === "error" || !user) {
     return (
       <div className="app">
-        <Placeholder header="Откройте в Telegram" description="Mini App работает внутри бота — там появится ваш профиль и темы мониторинга">
-          <Button Component="a" href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer" size="l">
+        <Placeholder header="Откройте в Telegram">
+          <Button
+            Component="a"
+            href={TELEGRAM_BOT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            size="l"
+          >
             Открыть бота
           </Button>
         </Placeholder>
@@ -107,20 +115,25 @@ export function App() {
   const onThemes = location.pathname.startsWith("/themes");
 
   return (
-    <div className={`app ${onThemes ? "app-with-nav" : "app-promo"}`}>
-      <header className="app-header">
-        <Link to="/" className="brand-link" aria-label="Поисковичок">
-          <BrandMark size={28} className="brand-mark" />
-          <Text weight="2" className="brand-title">
+    <div className={`app ${onThemes ? "app-with-tabbar" : ""}`}>
+      <List>
+        <Section>
+          <Cell
+            before={<BrandMark size={28} className="brand-mark" />}
+            subtitle={user.username ? `@${user.username}` : `id ${user.telegram_id}`}
+            after={
+              <Avatar
+                size={40}
+                src={user.photo_url ?? undefined}
+                acronym={displayName(user).slice(0, 2).toUpperCase()}
+              />
+            }
+            onClick={() => navigate("/")}
+          >
             Поисковичок
-          </Text>
-        </Link>
-        <Avatar
-          size={40}
-          src={user.photo_url ?? undefined}
-          acronym={displayName(user).slice(0, 2).toUpperCase()}
-        />
-      </header>
+          </Cell>
+        </Section>
+      </List>
 
       <Routes>
         <Route path="/" element={<PromoPage />} />

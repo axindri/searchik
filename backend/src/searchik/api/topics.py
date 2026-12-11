@@ -68,7 +68,7 @@ async def preview_topic(
     notified = await send_telegram_message(
         settings.bot_token,
         user.telegram_id,
-        f"Превью по теме:\n{prompt}\n\n{snapshot}",
+        f"Пример:\n{prompt}\n\n{snapshot}",
     )
     return TopicPreviewOut(snapshot=snapshot, notified=notified)
 
@@ -82,7 +82,7 @@ async def notify_topic_text(
     notified = await send_telegram_message(
         settings.bot_token,
         user.telegram_id,
-        f"{body.prompt.strip()}\n\n{body.text.strip()}",
+        f"Пример:\n{body.prompt.strip()}\n\n{body.text.strip()}",
     )
     if not notified:
         raise HTTPException(
@@ -102,12 +102,12 @@ async def create_topic(
     settings = get_settings()
     if body.initial_snapshot and body.initial_snapshot.strip():
         message = (
-            "Тема добавлена. Начальный снимок:\n\n"
+            "Следим за темой:\n"
             f"{topic.prompt}\n\n{body.initial_snapshot.strip()}"
         )
     else:
         message = (
-            "Тема добавлена. Буду писать сюда, когда появится обновление.\n\n"
+            "Следим. Напишу, когда появится новое.\n\n"
             f"{topic.prompt}"
         )
     sent = await send_telegram_message(
@@ -156,7 +156,7 @@ async def send_topic_snapshot(
     sent = await send_telegram_message(
         settings.bot_token,
         user.telegram_id,
-        f"Снимок по теме:\n{topic.prompt}\n\n{snapshot}",
+        f"Последнее по теме:\n{topic.prompt}\n\n{snapshot}",
     )
     if not sent:
         raise HTTPException(

@@ -33,14 +33,14 @@ export function getTopicProgress(topic: Topic, nowMs = Date.now()): TopicProgres
   if (!topic.is_active) {
     return {
       value: 0,
-      nextLabel: "Проверки остановлены",
+      nextLabel: "На паузе",
     };
   }
 
   if (!topic.next_run_at) {
     return {
       value: 100,
-      nextLabel: "Запуск скоро",
+      nextLabel: "Скоро",
     };
   }
 
@@ -58,7 +58,7 @@ export function getTopicProgress(topic: Topic, nowMs = Date.now()): TopicProgres
   if (remaining <= 0) {
     return {
       value: 100,
-      nextLabel: "Ожидает прогон",
+      nextLabel: "Скоро",
     };
   }
 

@@ -4,9 +4,9 @@ type BrandMarkProps = {
   title?: string;
 };
 
-/** Loupe with "AI" above the handle — app brand mark. */
+/** Telegram-style loupe with AI inside the lens. */
 export function BrandMark({
-  size = 32,
+  size = 28,
   className,
   title = "Поисковичок",
 }: BrandMarkProps) {
@@ -15,37 +15,26 @@ export function BrandMark({
       className={className}
       width={size}
       height={size}
-      viewBox="0 0 64 64"
+      viewBox="0 0 28 28"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
       aria-label={title}
     >
-      <circle
-        cx="26"
-        cy="25"
-        r="16"
-        stroke="currentColor"
-        strokeWidth="5"
-      />
+      <circle cx="11.5" cy="11.5" r="7.25" stroke="currentColor" strokeWidth="1.75" />
       <path
-        d="M38.5 38.5 53 55"
+        d="M16.8 16.8 23.2 23.2"
         stroke="currentColor"
-        strokeWidth="5.5"
+        strokeWidth="1.75"
         strokeLinecap="round"
       />
-      <text
-        x="48"
-        y="37"
-        fill="currentColor"
-        fontFamily="system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue, sans-serif"
-        fontSize="12.5"
-        fontWeight="700"
-        letterSpacing="-0.04em"
-        textAnchor="middle"
-      >
-        AI
-      </text>
+      <path
+        d="M8.15 14.15 10.05 8.85 11.95 14.15M8.85 12.15h2.4M13.55 8.85v5.3"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

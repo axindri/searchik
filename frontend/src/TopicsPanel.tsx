@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  Badge,
   Button,
-  IconButton,
+  ButtonCell,
+  Cell,
+  List,
+  Placeholder,
   Progress,
+  Section,
   SegmentedControl,
   Slider,
   Spinner,
   Switch,
+  Tabbar,
   Text,
   Textarea,
 } from "@telegram-apps/telegram-ui";
+import { Icon28AddCircle } from "@telegram-apps/telegram-ui/dist/icons/28/add_circle";
+import { Icon28Chat } from "@telegram-apps/telegram-ui/dist/icons/28/chat";
 import {
   createTopic,
   deleteTopic,
@@ -23,14 +29,7 @@ import {
   updateTopic,
 } from "./api";
 import { DEBUG_INIT_DATA } from "./constants";
-import {
-  IconClock,
-  IconRepeat,
-  IconSearch,
-  IconSend,
-  IconTopicsEmpty,
-  IconTrash,
-} from "./icons";
+import { IconTopicsEmpty } from "./icons";
 import {
   formatIntervalHours,
   formatUnitValue,
@@ -38,7 +37,7 @@ import {
   toIntervalHours,
 } from "./interval";
 import { getTopicProgress } from "./topicProgress";
-import { toastFromError, useToast } from "./toast";
+import { useToast } from "./toast";
 import type { IntervalUnit, Topic } from "./types";
 
 type Props = {
@@ -84,8 +83,8 @@ export function TopicsPanel({ initData }: Props) {
     try {
       const items = await listTopics(authInitData);
       setTopics(items);
-    } catch (err) {
-      toast.error("Не удалось загрузить темы", toastFromError(err));
+    } catch {
+      toast.error("Темы не загрузились");
     } finally {
       setLoading(false);
     }
@@ -98,20 +97,18 @@ export function TopicsPanel({ initData }: Props) {
   async function onPreview() {
     const trimmed = prompt.trim();
     if (trimmed.length < 3) {
-      toast.error("Опишите тему подробнее");
+      toast.error("Напишите тему подробнее");
       return;
     }
     setPreviewing(true);
     try {
       const result = await previewTopic({ prompt: trimmed }, authInitData);
       setPreview(result.snapshot);
-      if (result.notified) {
-        toast.success("Превью готово", "Отправили в личку");
-      } else {
-        toast.info("Превью готово", "В личку не ушло — напишите боту /start");
+      if (!result.notified) {
+        toast.error("В чат не ушло");
       }
-    } catch (err) {
-      toast.error("Не удалось сделать превью", toastFromError(err));
+    } catch {
+      toast.error("Не получилось найти");
     } finally {
       setPreviewing(false);
     }
@@ -120,20 +117,16 @@ export function TopicsPanel({ initData }: Props) {
   async function onSendPreviewNow() {
     const trimmed = prompt.trim();
     const text = preview.trim();
-    if (!text) {
-      toast.error("Сначала сделайте превью");
-      return;
-    }
-    if (trimmed.length < 3) {
-      toast.error("Опишите тему подробнее");
+    if (!text || trimmed.length < 3) {
+      toast.error("Нечего отправлять");
       return;
     }
     setSendingPreview(true);
     try {
       await notifyTopicText({ prompt: trimmed, text }, authInitData);
-      toast.success("Отправлено в личку");
-    } catch (err) {
-      toast.error("Не удалось отправить", toastFromError(err));
+      toast.success("Отправлено");
+    } catch {
+      toast.error("Не отправилось");
     } finally {
       setSendingPreview(false);
     }
@@ -143,7 +136,7 @@ export function TopicsPanel({ initData }: Props) {
     event.preventDefault();
     const trimmed = prompt.trim();
     if (trimmed.length < 3) {
-      toast.error("Опишите тему подробнее");
+      toast.error("Напишите тему подробнее");
       return;
     }
     setSaving(true);
@@ -160,9 +153,9 @@ export function TopicsPanel({ initData }: Props) {
       setPrompt("");
       setPreview("");
       setTab("list");
-      toast.success("Тема добавлена");
-    } catch (err) {
-      toast.error("Не удалось создать тему", toastFromError(err));
+      toast.success("Следим");
+    } catch {
+      toast.error("Не сохранилось");
     } finally {
       setSaving(false);
     }
@@ -176,9 +169,8 @@ export function TopicsPanel({ initData }: Props) {
         authInitData,
       );
       setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      toast.info(updated.is_active ? "Тема снова активна" : "Тема на паузе");
-    } catch (err) {
-      toast.error("Не удалось обновить тему", toastFromError(err));
+    } catch {
+      toast.error("Не сохранилось");
     }
   }
 
@@ -186,9 +178,9 @@ export function TopicsPanel({ initData }: Props) {
     try {
       await deleteTopic(topic.id, authInitData);
       setTopics((prev) => prev.filter((item) => item.id !== topic.id));
-      toast.success("Тема удалена");
-    } catch (err) {
-      toast.error("Не удалось удалить тему", toastFromError(err));
+      toast.success("Удалено");
+    } catch {
+      toast.error("Не удалилось");
     }
   }
 
@@ -197,9 +189,9 @@ export function TopicsPanel({ initData }: Props) {
     try {
       const updated = await runTopicNow(topic.id, authInitData);
       setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      toast.success("Проверка запущена");
-    } catch (err) {
-      toast.error("Не удалось проверить сейчас", toastFromError(err));
+      toast.success("Проверяем");
+    } catch {
+      toast.error("Не получилось проверить");
     } finally {
       setRunningId(null);
     }
@@ -209,259 +201,173 @@ export function TopicsPanel({ initData }: Props) {
     setSendingId(topic.id);
     try {
       await sendTopicSnapshot(topic.id, authInitData);
-      toast.success("Снимок отправлен в личку");
-    } catch (err) {
-      toast.error("Не удалось отправить снимок", toastFromError(err));
+      toast.success("Отправлено");
+    } catch {
+      toast.error("Не отправилось");
     } finally {
       setSendingId(null);
     }
   }
 
   return (
-    <div className="themes-shell">
-      <div className="themes-scroll">
-        {tab === "list" ? (
-          <div className="feed">
-            <div className="feed-head">
-              <div>
-                <Text weight="2" className="feed-title">
-                  Ваши темы
-                </Text>
-                <Text className="feed-sub">
-                  Пишем в личку, только когда появляется новое
-                </Text>
-              </div>
-              {!loading ? (
-                <Badge type="number" mode="primary" className="topics-count-badge">
-                  {topics.length}
-                </Badge>
-              ) : null}
-            </div>
-
-            {loading ? (
-              <div className="feed-loading">
+    <>
+      {tab === "list" ? (
+        <List>
+          {loading ? (
+            <Section>
+              <div className="kit-center">
                 <Spinner size="m" />
               </div>
-            ) : null}
+            </Section>
+          ) : null}
 
-            {!loading && topics.length === 0 ? (
-              <div className="feed-empty">
+          {!loading && topics.length === 0 ? (
+            <Section>
+              <Placeholder header="Пока тем нет">
                 <IconTopicsEmpty className="empty-icon" />
-                <Text weight="2" className="feed-empty-title">
-                  Пока тем нет
-                </Text>
-                <Text className="feed-empty-text">
-                  Добавьте первую — и Поисковичок начнёт следить
-                </Text>
-                <Button size="m" onClick={() => setTab("create")}>
-                  Новая тема
-                </Button>
-              </div>
-            ) : null}
+              </Placeholder>
+            </Section>
+          ) : null}
 
-            {!loading &&
-              topics.map((topic) => {
-                const progress = getTopicProgress(topic, nowMs);
-                const topicBusy = runningId === topic.id || sendingId === topic.id;
-                return (
-                  <article
-                    key={topic.id}
-                    className={`topic-card ${topic.is_active ? "" : "is-paused"}`}
-                  >
-                    <div className="topic-card-top">
-                      <Text weight="2" className="topic-card-prompt">
-                        {topic.prompt}
-                      </Text>
+          {!loading &&
+            topics.map((topic) => {
+              const progress = getTopicProgress(topic, nowMs);
+              const topicBusy = runningId === topic.id || sendingId === topic.id;
+              return (
+                <Section key={topic.id}>
+                  <Cell
+                    multiline
+                    subtitle={`${formatIntervalHours(topic.interval_hours)} · ${progress.nextLabel}`}
+                    after={
                       <Switch
                         checked={topic.is_active}
                         onChange={() => void toggleActive(topic)}
                       />
-                    </div>
-
-                    <div className="topic-meta">
-                      <span className="topic-chip">
-                        <IconRepeat size={13} />
-                        {formatIntervalHours(topic.interval_hours)}
-                      </span>
-                      <span className="topic-chip topic-chip-accent">
-                        <IconClock size={13} />
-                        {progress.nextLabel}
-                      </span>
-                    </div>
-
-                    <div className="topic-progress">
-                      <Progress value={progress.value} />
-                    </div>
-
-                    <div className="topic-card-actions">
-                      <Button
-                        type="button"
-                        size="s"
-                        mode="bezeled"
-                        loading={runningId === topic.id}
-                        disabled={topicBusy}
-                        onClick={() => void onRunNow(topic)}
-                      >
-                        Сейчас
-                      </Button>
-                      <Button
-                        type="button"
-                        size="s"
-                        mode="bezeled"
-                        before={<IconSend size={15} />}
-                        loading={sendingId === topic.id}
-                        disabled={topicBusy || !topic.last_snapshot}
-                        onClick={() => void onSendSnapshot(topic)}
-                      >
-                        В личку
-                      </Button>
-                      <IconButton
-                        size="s"
-                        mode="plain"
-                        type="button"
-                        aria-label="Удалить тему"
-                        className="topic-delete"
-                        onClick={() => void removeTopic(topic)}
-                      >
-                        <IconTrash size={18} />
-                      </IconButton>
-                    </div>
-                  </article>
-                );
-              })}
-          </div>
-        ) : (
-          <form className="composer" onSubmit={onSubmit}>
-            <div className="composer-head">
-              <Text weight="2" className="feed-title">
-                Новая тема
-              </Text>
-              <Text className="feed-sub">
-                Опишите, за чем следить — как сообщение боту
-              </Text>
-            </div>
-
-            <div className="composer-card">
+                    }
+                  >
+                    {topic.prompt}
+                  </Cell>
+                  <div className="kit-pad">
+                    <Progress value={progress.value} />
+                  </div>
+                  <ButtonCell disabled={topicBusy} onClick={() => void onRunNow(topic)}>
+                    {runningId === topic.id ? "Проверяем…" : "Проверить"}
+                  </ButtonCell>
+                  <ButtonCell
+                    disabled={topicBusy || !topic.last_snapshot}
+                    onClick={() => void onSendSnapshot(topic)}
+                  >
+                    {sendingId === topic.id
+                      ? "Отправляем…"
+                      : topic.last_snapshot
+                        ? "В личку"
+                        : "Пока нечего слать"}
+                  </ButtonCell>
+                  <ButtonCell mode="destructive" onClick={() => void removeTopic(topic)}>
+                    Удалить
+                  </ButtonCell>
+                </Section>
+              );
+            })}
+        </List>
+      ) : (
+        <form onSubmit={onSubmit}>
+          <List>
+            <Section header="Новая тема">
               <Textarea
-                placeholder="Например: выход новой серии сериала или свежие слухи про персонажа"
+                header="Тема"
+                placeholder="Например: выход новой серии сериала"
                 value={prompt}
                 onChange={(event) => {
                   setPrompt(event.target.value);
                   setPreview("");
                 }}
-                rows={5}
+                rows={4}
               />
-            </div>
-
-            <div className="composer-card composer-schedule">
-              <div className="composer-schedule-row">
-                <div>
-                  <Text weight="2">Как часто проверять</Text>
-                  <Text className="composer-schedule-value">
-                    {formatUnitValue(unit, unitValue)}
-                  </Text>
-                </div>
-                <IconClock size={22} className="cell-leading-icon" />
+              <Cell subtitle={formatUnitValue(unit, unitValue)}>Как часто</Cell>
+              <div className="kit-pad">
+                <SegmentedControl>
+                  <SegmentedControl.Item
+                    type="button"
+                    selected={unit === "hours"}
+                    onClick={() => switchUnit("hours")}
+                  >
+                    Часы
+                  </SegmentedControl.Item>
+                  <SegmentedControl.Item
+                    type="button"
+                    selected={unit === "days"}
+                    onClick={() => switchUnit("days")}
+                  >
+                    Дни
+                  </SegmentedControl.Item>
+                </SegmentedControl>
               </div>
-              <SegmentedControl>
-                <SegmentedControl.Item
+              <div className="kit-pad">
+                <Slider
+                  min={bounds.min}
+                  max={bounds.max}
+                  step={bounds.step}
+                  value={unitValue}
+                  onChange={(value) => setUnitValue(value)}
+                  before={<Text>{unit === "hours" ? "1ч" : "1д"}</Text>}
+                  after={<Text>{unit === "hours" ? "24ч" : "30д"}</Text>}
+                />
+              </div>
+              {preview ? (
+                <Textarea
+                  header="Пример"
+                  value={preview}
+                  onChange={(event) => setPreview(event.target.value)}
+                  rows={6}
+                />
+              ) : null}
+              <div className="section-action">
+                <Button
                   type="button"
-                  selected={unit === "hours"}
-                  onClick={() => switchUnit("hours")}
+                  size="l"
+                  mode="bezeled"
+                  stretched
+                  loading={previewing}
+                  disabled={busy}
+                  onClick={() => void onPreview()}
                 >
-                  Часы
-                </SegmentedControl.Item>
-                <SegmentedControl.Item
-                  type="button"
-                  selected={unit === "days"}
-                  onClick={() => switchUnit("days")}
-                >
-                  Дни
-                </SegmentedControl.Item>
-              </SegmentedControl>
-              <Slider
-                min={bounds.min}
-                max={bounds.max}
-                step={bounds.step}
-                value={unitValue}
-                onChange={(value) => setUnitValue(value)}
-                before={<Text>{unit === "hours" ? "1ч" : "1д"}</Text>}
-                after={<Text>{unit === "hours" ? "24ч" : "30д"}</Text>}
-              />
-            </div>
-
-            {preview ? (
-              <div className="composer-card composer-preview">
-                <div className="composer-preview-head">
-                  <Text weight="2">Превью снимка</Text>
+                  {previewing ? "Ищем…" : "Показать пример"}
+                </Button>
+                {preview ? (
                   <Button
                     type="button"
-                    size="s"
-                    mode="plain"
+                    size="l"
+                    mode="bezeled"
+                    stretched
                     loading={sendingPreview}
                     disabled={busy}
-                    before={<IconSend size={15} />}
                     onClick={() => void onSendPreviewNow()}
                   >
                     В личку
                   </Button>
-                </div>
-                <Textarea
-                  value={preview}
-                  onChange={(event) => setPreview(event.target.value)}
-                  rows={7}
-                />
+                ) : null}
+                <Button type="submit" size="l" stretched loading={saving} disabled={busy}>
+                  Следить за темой
+                </Button>
               </div>
-            ) : null}
+            </Section>
+          </List>
+        </form>
+      )}
 
-            <div className="composer-footer">
-              <Button
-                type="button"
-                size="l"
-                mode="bezeled"
-                stretched
-                loading={previewing}
-                disabled={busy}
-                onClick={() => void onPreview()}
-              >
-                Превью
-              </Button>
-              <Button
-                type="submit"
-                size="l"
-                stretched
-                loading={saving}
-                disabled={busy}
-                before={<IconSearch size={18} />}
-              >
-                Следить
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
-
-      <nav className="bottom-nav" aria-label="Основное меню">
-        <button
-          type="button"
-          className={`bottom-nav-item ${tab === "list" ? "is-active" : ""}`}
+      <Tabbar>
+        <Tabbar.Item
+          text={loading ? "Темы" : `Темы ${topics.length}`}
+          selected={tab === "list"}
           onClick={() => setTab("list")}
         >
-          <IconRepeat size={20} />
-          <span>
-            Темы
-            {!loading && topics.length > 0 ? ` · ${topics.length}` : ""}
-          </span>
-        </button>
-        <button
-          type="button"
-          className={`bottom-nav-item ${tab === "create" ? "is-active" : ""}`}
-          onClick={() => setTab("create")}
-        >
-          <IconSearch size={20} />
-          <span>Новая</span>
-        </button>
-      </nav>
-    </div>
+          <Icon28Chat />
+        </Tabbar.Item>
+        <Tabbar.Item text="Новая" selected={tab === "create"} onClick={() => setTab("create")}>
+          <Icon28AddCircle />
+        </Tabbar.Item>
+      </Tabbar>
+    </>
   );
 }
