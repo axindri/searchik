@@ -3,12 +3,6 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class TelegramAuthRequest(BaseModel):
-    init_data: str = Field(alias="initData")
-
-    model_config = ConfigDict(populate_by_name=True)
-
-
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -1,63 +1,51 @@
-export type UserProfile = {
-  telegram_id: number;
-  username: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  language_code: string | null;
-  photo_url: string | null;
-  is_premium: boolean;
-  raw_user: Record<string, unknown>;
-  created_at?: string | null;
-  updated_at?: string | null;
-};
+import { API_PATHS, DEBUG_INIT_DATA, TELEGRAM_INIT_DATA_HEADER } from "./constants";
+import { apiUrl } from "./settings";
+import type { HealthResponse, UserProfile } from "./types";
 
-export type DebugStatus = {
-  enabled: boolean;
-  telegram_id: number;
-  username: string;
-};
+async function readError(response: Response, fallback: string): Promise<string> {
+  const detail = await response.text();
+  return detail || fallback;
+}
 
-export async function getDebugStatus(): Promise<DebugStatus> {
-  const response = await fetch("/api/debug");
+export async function fetchHealth(): Promise<HealthResponse> {
+  const response = await fetch(apiUrl(API_PATHS.health));
   if (!response.ok) {
-    throw new Error(`Debug status failed (${response.status})`);
+    throw new Error(await readError(response, `Health failed (${response.status})`));
   }
-  return (await response.json()) as DebugStatus;
+  return (await response.json()) as HealthResponse;
 }
 
 export async function loginWithTelegram(initData: string): Promise<UserProfile> {
-  const response = await fetch("/api/auth/telegram", {
+  const response = await fetch(apiUrl(API_PATHS.authTelegram), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ initData }),
   });
 
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Auth failed (${response.status})`);
+    throw new Error(
+      await readError(response, `Auth failed (${response.status})`),
+    );
   }
 
   return (await response.json()) as UserProfile;
 }
 
-export async function loginDebug(): Promise<UserProfile> {
-  const response = await fetch("/api/auth/debug", { method: "POST" });
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Debug auth failed (${response.status})`);
-  }
-  return (await response.json()) as UserProfile;
+export async function loginLocalDebug(): Promise<UserProfile> {
+  return loginWithTelegram(DEBUG_INIT_DATA);
 }
 
 export async function fetchMe(initData?: string): Promise<UserProfile> {
   const headers: Record<string, string> = {};
   if (initData) {
-    headers["X-Telegram-Init-Data"] = initData;
+    headers[TELEGRAM_INIT_DATA_HEADER] = initData;
   }
-  const response = await fetch("/api/me", { headers });
 
+  const response = await fetch(apiUrl(API_PATHS.me), { headers });
   if (!response.ok) {
-    throw new Error(`Failed to load profile (${response.status})`);
+    throw new Error(
+      await readError(response, `Failed to load profile (${response.status})`),
+    );
   }
 
   return (await response.json()) as UserProfile;

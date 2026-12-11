@@ -9,12 +9,8 @@ import {
   Text,
   Title,
 } from "@telegram-apps/telegram-ui";
-import {
-  getDebugStatus,
-  loginDebug,
-  loginWithTelegram,
-  type UserProfile,
-} from "./api";
+import { loginLocalDebug, loginWithTelegram } from "./api";
+import type { UserProfile } from "./types";
 import { initTelegram } from "./telegram";
 
 type Status = "loading" | "ready" | "error";
@@ -52,14 +48,7 @@ export function App() {
           return;
         }
 
-        const debug = await getDebugStatus();
-        if (!debug.enabled) {
-          throw new Error(
-            "Откройте приложение внутри Telegram или включите DEBUG=true на бэкенде.",
-          );
-        }
-
-        const profile = await loginDebug();
+        const profile = await loginLocalDebug();
         if (cancelled) {
           return;
         }
@@ -70,7 +59,11 @@ export function App() {
         if (cancelled) {
           return;
         }
-        setError(err instanceof Error ? err.message : "Unknown error");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Откройте приложение внутри Telegram или включите DEBUG=true на бэкенде.",
+        );
         setStatus("error");
       }
     }

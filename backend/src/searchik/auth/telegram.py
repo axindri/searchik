@@ -1,5 +1,3 @@
-"""Validate Telegram Mini App initData (HMAC-SHA256)."""
-
 from __future__ import annotations
 
 import hashlib

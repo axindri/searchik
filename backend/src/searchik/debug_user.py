@@ -1,5 +1,3 @@
-"""Fixed test user used when DEBUG=true (local browser testing)."""
-
 DEBUG_TELEGRAM_ID = 1
 
 DEBUG_TG_USER: dict = {
