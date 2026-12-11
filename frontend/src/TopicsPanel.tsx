@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Button,
-  ButtonCell,
   Cell,
+  IconButton,
   List,
   Placeholder,
   Progress,
@@ -22,6 +22,14 @@ import {
   updateTopic,
 } from "./api";
 import { DEBUG_INIT_DATA } from "./constants";
+import {
+  IconClock,
+  IconRepeat,
+  IconSearch,
+  IconTopicsEmpty,
+  IconTrash,
+} from "./icons";
+
 import {
   formatIntervalHours,
   formatUnitValue,
@@ -128,10 +136,7 @@ export function TopicsPanel({ initData }: Props) {
     <>
       <form onSubmit={onSubmit}>
         <List>
-          <Section
-            header="Новая тема"
-            footer="Проверяем интернет по расписанию и пишем только при реальных обновлениях"
-          >
+          <Section header="Новая тема">
             <Textarea
               header="Что отслеживать"
               placeholder="Например: выход новой серии сериала или свежие слухи про персонажа"
@@ -139,7 +144,10 @@ export function TopicsPanel({ initData }: Props) {
               onChange={(event) => setPrompt(event.target.value)}
               rows={4}
             />
-            <Cell subtitle={formatUnitValue(unit, unitValue)}>
+            <Cell
+              before={<IconClock size={22} className="cell-leading-icon" />}
+              subtitle={formatUnitValue(unit, unitValue)}
+            >
               Частота проверки
             </Cell>
             <div className="interval-unit">
@@ -172,7 +180,14 @@ export function TopicsPanel({ initData }: Props) {
               />
             </div>
             <div className="form-actions">
-              <Button type="submit" size="l" stretched loading={saving} disabled={saving}>
+              <Button
+                type="submit"
+                size="l"
+                stretched
+                loading={saving}
+                disabled={saving}
+                before={<IconSearch size={20} />}
+              >
                 Следить за темой
               </Button>
             </div>
@@ -189,10 +204,9 @@ export function TopicsPanel({ initData }: Props) {
           ) : null}
 
           {!loading && topics.length === 0 ? (
-            <Placeholder
-              header="Пока нет тем"
-              description="Добавьте узкий запрос выше — бот будет следить и присылать только дельты"
-            />
+            <Placeholder header="Пока тем нет">
+              <IconTopicsEmpty className="empty-icon" />
+            </Placeholder>
           ) : null}
         </Section>
 
@@ -203,24 +217,44 @@ export function TopicsPanel({ initData }: Props) {
               <Section key={topic.id}>
                 <Cell
                   multiline
-                  subtitle={`${formatIntervalHours(topic.interval_hours)} · ${progress.nextLabel}`}
-                  description={progress.label}
                   after={
-                    <Switch
-                      className="topic-switch"
-                      checked={topic.is_active}
-                      onChange={() => void toggleActive(topic)}
-                    />
+                    <div className="topic-actions">
+                      <IconButton
+                        size="s"
+                        mode="plain"
+                        type="button"
+                        aria-label="Удалить тему"
+                        className="topic-delete"
+                        onClick={() => void removeTopic(topic)}
+                      >
+                        <IconTrash size={20} />
+                      </IconButton>
+                      <Switch
+                        className="topic-switch"
+                        checked={topic.is_active}
+                        onChange={() => void toggleActive(topic)}
+                      />
+                    </div>
                   }
                 >
                   {topic.prompt}
                 </Cell>
+                <div className="topic-meta">
+                  <span className="topic-chip">
+                    <IconRepeat size={13} />
+                    {formatIntervalHours(topic.interval_hours)}
+                  </span>
+                  <span className="topic-chip topic-chip-accent">
+                    <IconClock size={13} />
+                    {progress.nextLabel}
+                  </span>
+                </div>
+                {progress.label ? (
+                  <Text className="topic-last-check">{progress.label}</Text>
+                ) : null}
                 <div className="topic-progress">
                   <Progress value={progress.value} />
                 </div>
-                <ButtonCell mode="destructive" onClick={() => void removeTopic(topic)}>
-                  Удалить тему
-                </ButtonCell>
               </Section>
             );
           })}
