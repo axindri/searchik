@@ -25,6 +25,24 @@ docker compose up --build -d
 
 Приложение: `http://localhost` (и `https://localhost` с self-signed сертификатом).
 
+### Локально без Telegram / туннеля (`DEBUG=true`)
+
+В `.env` поставьте `DEBUG=true`, поднимите стек и откройте в браузере:
+
+```bash
+docker compose up --build
+open http://localhost
+```
+
+Фронт увидит, что Telegram нет, спросит `/api/debug` и залогинит тестового пользователя `@debug_user` (id `1`) через `POST /api/auth/debug`. На экране будет жёлтый баннер DEBUG.
+
+```bash
+curl http://localhost/api/debug
+curl -X POST http://localhost/api/auth/debug
+```
+
+На проде держите `DEBUG=false` (или уберите переменную).
+
 Проверка API:
 
 ```bash
@@ -129,8 +147,10 @@ Cron на хосте (раз в день):
 ## API
 
 - `GET /api/health` — healthcheck
+- `GET /api/debug` — `{ enabled, telegram_id, username }`
 - `POST /api/auth/telegram` — `{ "initData": "..." }` → профиль
-- `GET /api/me` — профиль по заголовку `X-Telegram-Init-Data`
+- `POST /api/auth/debug` — тестовый пользователь (только при `DEBUG=true`)
+- `GET /api/me` — профиль по `X-Telegram-Init-Data` (в DEBUG можно без заголовка)
 
 Подпись `initData` проверяется по [документации Telegram](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app).
 

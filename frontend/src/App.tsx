@@ -9,7 +9,12 @@ import {
   Text,
   Title,
 } from "@telegram-apps/telegram-ui";
-import { loginWithTelegram, type UserProfile } from "./api";
+import {
+  getDebugStatus,
+  loginDebug,
+  loginWithTelegram,
+  type UserProfile,
+} from "./api";
 import { initTelegram } from "./telegram";
 
 type Status = "loading" | "ready" | "error";
@@ -29,6 +34,7 @@ export function App() {
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [debugMode, setDebugMode] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,20 +42,28 @@ export function App() {
     async function bootstrap() {
       try {
         const webApp = initTelegram();
-        if (!webApp) {
+        if (webApp?.initData) {
+          const profile = await loginWithTelegram(webApp.initData);
+          if (cancelled) {
+            return;
+          }
+          setUser(profile);
+          setStatus("ready");
+          return;
+        }
+
+        const debug = await getDebugStatus();
+        if (!debug.enabled) {
           throw new Error(
-            "Откройте приложение внутри Telegram. Вне клиента нет initData.",
+            "Откройте приложение внутри Telegram или включите DEBUG=true на бэкенде.",
           );
         }
 
-        if (!webApp.initData) {
-          throw new Error("Telegram не передал initData.");
-        }
-
-        const profile = await loginWithTelegram(webApp.initData);
+        const profile = await loginDebug();
         if (cancelled) {
           return;
         }
+        setDebugMode(true);
         setUser(profile);
         setStatus("ready");
       } catch (err) {
@@ -71,7 +85,7 @@ export function App() {
     return (
       <div className="app centered">
         <Spinner size="l" />
-        <Text>Вход через Telegram…</Text>
+        <Text>Вход…</Text>
       </div>
     );
   }
@@ -89,6 +103,10 @@ export function App() {
 
   return (
     <div className="app">
+      {debugMode ? (
+        <div className="debug-banner">DEBUG: тестовый пользователь</div>
+      ) : null}
+
       <Section>
         <div className="profile-card">
           <Avatar
@@ -101,7 +119,9 @@ export function App() {
             {displayName(user)}
           </Title>
           <Text style={{ textAlign: "center", opacity: 0.7 }}>
-            Ваши данные из Telegram
+            {debugMode
+              ? "Локальный debug-логин без Telegram"
+              : "Ваши данные из Telegram"}
           </Text>
         </div>
       </Section>

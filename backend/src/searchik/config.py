@@ -8,7 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    bot_token: str
+    bot_token: str = "debug-token"
+    debug: bool = False
 
     postgres_user: str = "searchik"
     postgres_password: str = "searchik"

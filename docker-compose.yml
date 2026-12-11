@@ -25,7 +25,8 @@ services:
     build: ./backend
     restart: unless-stopped
     environment:
-      BOT_TOKEN: ${BOT_TOKEN:?BOT_TOKEN is required}
+      BOT_TOKEN: ${BOT_TOKEN:-debug-token}
+      DEBUG: ${DEBUG:-false}
       POSTGRES_USER: ${POSTGRES_USER:-searchik}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-searchik}
       POSTGRES_DB: ${POSTGRES_DB:-searchik}

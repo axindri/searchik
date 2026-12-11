@@ -11,6 +11,20 @@ export type UserProfile = {
   updated_at?: string | null;
 };
 
+export type DebugStatus = {
+  enabled: boolean;
+  telegram_id: number;
+  username: string;
+};
+
+export async function getDebugStatus(): Promise<DebugStatus> {
+  const response = await fetch("/api/debug");
+  if (!response.ok) {
+    throw new Error(`Debug status failed (${response.status})`);
+  }
+  return (await response.json()) as DebugStatus;
+}
+
 export async function loginWithTelegram(initData: string): Promise<UserProfile> {
   const response = await fetch("/api/auth/telegram", {
     method: "POST",
@@ -26,10 +40,21 @@ export async function loginWithTelegram(initData: string): Promise<UserProfile> 
   return (await response.json()) as UserProfile;
 }
 
-export async function fetchMe(initData: string): Promise<UserProfile> {
-  const response = await fetch("/api/me", {
-    headers: { "X-Telegram-Init-Data": initData },
-  });
+export async function loginDebug(): Promise<UserProfile> {
+  const response = await fetch("/api/auth/debug", { method: "POST" });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(detail || `Debug auth failed (${response.status})`);
+  }
+  return (await response.json()) as UserProfile;
+}
+
+export async function fetchMe(initData?: string): Promise<UserProfile> {
+  const headers: Record<string, string> = {};
+  if (initData) {
+    headers["X-Telegram-Init-Data"] = initData;
+  }
+  const response = await fetch("/api/me", { headers });
 
   if (!response.ok) {
     throw new Error(`Failed to load profile (${response.status})`);

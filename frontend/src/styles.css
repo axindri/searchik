@@ -75,3 +75,13 @@ body {
 .error {
   color: #e53935;
 }
+
+.debug-banner {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff3cd;
+  color: #664d03;
+  font-size: 13px;
+  text-align: center;
+}
