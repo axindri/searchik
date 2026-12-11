@@ -1,5 +1,5 @@
 import { Badge, Tabbar } from "@telegram-apps/telegram-ui";
-import { IconAddFilled, IconChatFilled, tgIconColors } from "../../components/icons";
+import { IconAddFilled, IconChatFilled } from "../../components/icons";
 import { copy } from "../../copy";
 
 export type ThemesTab = "create" | "list";
@@ -23,10 +23,7 @@ export function ThemesTabbar({ tab, loading, topicsCount, onChange }: Props) {
         selected={tab === "list"}
         onClick={() => onChange("list")}
       >
-        <span
-          className={tab === "list" ? "tab-icon tab-icon-on" : "tab-icon"}
-          style={{ color: tab === "list" ? tgIconColors.blue : "#8E8E93" }}
-        >
+        <span className={tab === "list" ? "tab-icon tab-icon-on" : "tab-icon"}>
           <IconChatFilled size={28} />
           {!loading && topicsCount > 0 ? (
             <Badge type="number" mode="primary" className="tab-badge">
@@ -40,10 +37,7 @@ export function ThemesTabbar({ tab, loading, topicsCount, onChange }: Props) {
         selected={tab === "create"}
         onClick={() => onChange("create")}
       >
-        <span
-          className={tab === "create" ? "tab-icon tab-icon-on" : "tab-icon"}
-          style={{ color: tab === "create" ? tgIconColors.green : "#8E8E93" }}
-        >
+        <span className={tab === "create" ? "tab-icon tab-icon-on" : "tab-icon"}>
           <IconAddFilled size={28} />
         </span>
       </Tabbar.Item>

@@ -195,24 +195,6 @@ select {
   flex-shrink: 0;
 }
 
-.tg-color-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tg-color-icon-size, 29px);
-  height: var(--tg-color-icon-size, 29px);
-  border-radius: 7px;
-  color: #fff;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.tg-color-icon svg {
-  width: var(--tg-color-icon-glyph, 18px);
-  height: var(--tg-color-icon-glyph, 18px);
-  display: block;
-}
-
 .step-icon {
   display: flex;
   align-items: center;
@@ -223,6 +205,8 @@ select {
 .action-icon {
   display: block;
   flex-shrink: 0;
+  width: 28px;
+  height: 28px;
 }
 
 /* Pill-shaped TGUI Buttons + cell actions */
