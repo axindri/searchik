@@ -49,6 +49,13 @@ def is_moderation_refusal(text: str) -> bool:
     return TOPIC_FORBIDDEN_MESSAGE in (text or "")
 
 
+def is_no_new_snapshot(text: str | None) -> bool:
+    lowered = (text or "").strip().lower()
+    if not lowered:
+        return True
+    return lowered.startswith("нового не найдено")
+
+
 def compute_next_run_at(
     interval_hours: int,
     *,

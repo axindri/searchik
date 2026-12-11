@@ -165,9 +165,15 @@ export function useTopicsPanel(initData: string) {
     await runLocked(async () => {
       setRunningId(topic.id);
       try {
+        const previousSnapshot = topic.last_snapshot ?? "";
         const updated = await runTopicNow(topic.id, authInitData);
         setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-        toast.success(copy.checking);
+        const nextSnapshot = updated.last_snapshot ?? "";
+        if (nextSnapshot === previousSnapshot) {
+          toast.info(copy.nothingNew);
+        } else {
+          toast.success(copy.checking);
+        }
       } catch (err) {
         toast.errorFrom(copy.checkFailed, err);
       } finally {

@@ -14,10 +14,10 @@ import {
   Text,
 } from "@telegram-apps/telegram-ui";
 import {
-  IconRefresh,
-  IconSend,
+  IconRefreshColor,
+  IconSendColor,
   IconTopicsEmpty,
-  IconTrash,
+  IconTrashColor,
 } from "../../components/icons";
 import { copy } from "../../copy";
 import { formatIntervalHours } from "../../lib/interval";
@@ -115,7 +115,7 @@ function TopicCard({
           {answer ? (
             <ButtonCell
               disabled={topicBusy}
-              before={<IconSend className="action-icon" />}
+              before={<IconSendColor className="action-icon" />}
               onClick={() => onSendSnapshot(topic)}
             >
               {sending ? copy.sendingBusy : copy.sendToChat}
@@ -134,7 +134,7 @@ function TopicCard({
 
       <ButtonCell
         disabled={topicBusy}
-        before={<IconRefresh className="action-icon" />}
+        before={<IconRefreshColor className="action-icon" />}
         onClick={() => onRunNow(topic)}
       >
         {checking ? copy.checkingBusy : copy.check}
@@ -142,7 +142,7 @@ function TopicCard({
       <ButtonCell
         mode="destructive"
         disabled={topicBusy}
-        before={<IconTrash className="action-icon" />}
+        before={<IconTrashColor className="action-icon" />}
         onClick={() => onRequestRemove(topic)}
       >
         {copy.delete}

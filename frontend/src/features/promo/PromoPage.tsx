@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Button, Cell, List, Section } from "@telegram-apps/telegram-ui";
-import { Icon28Chat } from "@telegram-apps/telegram-ui/dist/icons/28/chat";
-import { Icon28Edit } from "@telegram-apps/telegram-ui/dist/icons/28/edit";
 import { useNavigate } from "react-router-dom";
-import { IconSearch } from "../../components/icons";
+import {
+  IconChatColor,
+  IconEditColor,
+  IconSearchColor,
+} from "../../components/icons";
 import { copy } from "../../copy";
 
 function StepIcon({ children, delay }: { children: ReactNode; delay: number }) {
@@ -24,7 +26,7 @@ export function PromoPage() {
           <Cell
             before={
               <StepIcon delay={80}>
-                <Icon28Edit />
+                <IconEditColor />
               </StepIcon>
             }
             subtitle={copy.promoStepTopicHint}
@@ -34,7 +36,7 @@ export function PromoPage() {
           <Cell
             before={
               <StepIcon delay={160}>
-                <IconSearch size={28} />
+                <IconSearchColor />
               </StepIcon>
             }
             subtitle={copy.promoStepSearchHint}
@@ -44,7 +46,7 @@ export function PromoPage() {
           <Cell
             before={
               <StepIcon delay={240}>
-                <Icon28Chat />
+                <IconChatColor />
               </StepIcon>
             }
             subtitle={copy.promoStepNotifyHint}

@@ -111,7 +111,7 @@ async def test_process_without_delta_does_not_notify() -> None:
         now=clock.now(),
     )
     topic.telegram_id = 42
-    await process_uc.process_topic(
+    result = await process_uc.process_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -120,6 +120,35 @@ async def test_process_without_delta_does_not_notify() -> None:
         format_update=_format_update,
     )
     assert notifier.sent == []
+    assert result.last_snapshot == "old"
+
+
+@pytest.mark.asyncio
+async def test_process_no_new_snapshot_keeps_previous() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "Нового не найдено."
+    search.delta = DeltaResult(has_delta=True, summary="Нового не найдено.")
+    clock = FakeClock()
+    topic = await repo.create(
+        user_id=1,
+        prompt="topic",
+        interval_hours=1,
+        initial_snapshot="• old fact",
+        now=clock.now(),
+    )
+    topic.telegram_id = 42
+    result = await process_uc.process_topic(
+        topic_repo=repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        topic=topic,
+        format_update=_format_update,
+    )
+    assert notifier.sent == []
+    assert result.last_snapshot == "• old fact"
 
 
 @pytest.mark.asyncio

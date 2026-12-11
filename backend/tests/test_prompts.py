@@ -39,10 +39,19 @@ def test_search_prompt_highlights_terms_not_whole_sentence() -> None:
 def test_search_prompt_includes_request_date() -> None:
     prompt = search_system_prompt(as_of=date(2026, 12, 11))
     assert "11.12.2026" in prompt
-    assert "АКТУАЛЬНОСТЬ" in prompt
+    assert "АКТУАЛЬНОСТЬ И ДАТЫ" in prompt
+    assert "НЕ подставляй дату запроса" in prompt or "не подставляй" in prompt.lower()
+    assert "Запрещено писать" in prompt
 
 
 def test_search_user_message_pins_date() -> None:
     msg = search_user_message("Эмили в Париже", as_of=date(2026, 12, 11))
-    assert "Дата запроса: 11.12.2026" in msg
+    assert "Дата запроса (сейчас): 11.12.2026" in msg
     assert "Тема: Эмили в Париже" in msg
+    assert "не подставляй 11.12.2026" in msg
+    assert "Нового не найдено" in msg
+
+
+def test_search_prompt_example_avoids_emily_bias() -> None:
+    prompt = search_system_prompt()
+    assert "Эмили в Париже" not in prompt

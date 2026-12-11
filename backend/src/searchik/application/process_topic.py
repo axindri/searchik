@@ -7,6 +7,7 @@ from searchik.domain.rules import (
     TOPIC_FORBIDDEN_MESSAGE,
     compute_next_run_at,
     is_moderation_refusal,
+    is_no_new_snapshot,
     validate_topic_prompt,
 )
 from searchik.ports.clock import Clock
@@ -90,11 +91,19 @@ async def process_topic(
             with_sources=sources,
         )
 
-        topic.last_snapshot = new_snapshot
+        has_updates = bool(
+            delta.has_delta
+            and (delta.summary or "").strip()
+            and not is_no_new_snapshot(delta.summary)
+            and not is_no_new_snapshot(new_snapshot)
+        )
+
         topic.last_run_at = now
+        if has_updates:
+            topic.last_snapshot = new_snapshot
         await topic_repo.save(topic)
 
-        if delta.has_delta and delta.summary:
+        if has_updates:
             await topic_repo.update_run(
                 run.id,
                 status=TopicRunStatus.OK.value,

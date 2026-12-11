@@ -22,6 +22,7 @@ export const copy = {
   deleted: "Удалено",
   deleteFailed: "Не удалилось",
   checking: "Готово",
+  nothingNew: "Ничего нового не найдено",
   checkFailed: "Не получилось проверить",
   emptyThemesHeader: "Тем пока нет",
   newThemeHeader: "Новая тема",

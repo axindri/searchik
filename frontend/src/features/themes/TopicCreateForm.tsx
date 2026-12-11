@@ -9,7 +9,7 @@ import {
   Text,
   Textarea,
 } from "@telegram-apps/telegram-ui";
-import { IconBell } from "../../components/icons";
+import { IconBellColor } from "../../components/icons";
 import { copy } from "../../copy";
 import { formatUnitValue, sliderBounds } from "../../lib/interval";
 import type { IntervalUnit } from "../../types";
@@ -104,7 +104,7 @@ export function TopicCreateForm({
               stretched
               loading={saving}
               disabled={busy}
-              before={<IconBell className="action-icon" />}
+              before={<IconBellColor className="action-icon" />}
             >
               {copy.watchTheme}
             </Button>
