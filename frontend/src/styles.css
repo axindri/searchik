@@ -195,6 +195,48 @@ select {
   flex-shrink: 0;
 }
 
+/* Telegram Settings-style colored squircle.
+   TGUI icons have no viewBox — never force svg width/height in CSS. */
+.tg-color-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  color: #fff;
+  flex-shrink: 0;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.tg-color-icon-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  transform: scale(0.72);
+  transform-origin: center center;
+  flex-shrink: 0;
+}
+
+.tg-color-icon-glyph svg {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.tg-color-icon-glyph svg path,
+.tg-color-icon-glyph svg circle,
+.tg-color-icon-glyph svg rect {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
+}
+
 .step-icon {
   display: flex;
   align-items: center;
@@ -202,11 +244,9 @@ select {
   animation: icon-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.action-icon.tg-color-icon,
 .action-icon {
-  display: block;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
 }
 
 /* Pill-shaped TGUI Buttons + cell actions */
@@ -272,10 +312,16 @@ select {
 }
 
 .empty-icon {
-  display: block;
+  display: flex;
+  justify-content: center;
   margin: 0 auto;
   color: var(--tg-theme-hint-color, var(--tgui--hint_color, #8e8e93));
   animation: icon-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.empty-icon svg {
+  width: 56px;
+  height: 56px;
 }
 
 @keyframes screen-in {
@@ -448,10 +494,6 @@ select {
 .delete-confirm-btn {
   background: var(--tgui--destructive_text_color, #e53935) !important;
   color: #fff !important;
-}
-
-html[data-appearance="dark"] .empty-icon circle[fill] {
-  fill: var(--tg-theme-secondary-bg-color, #1c1c1d);
 }
 
 .app-toast {

@@ -24,7 +24,7 @@ export function ThemesTabbar({ tab, loading, topicsCount, onChange }: Props) {
         onClick={() => onChange("list")}
       >
         <span className={tab === "list" ? "tab-icon tab-icon-on" : "tab-icon"}>
-          <IconChatFilled size={28} />
+          <IconChatFilled />
           {!loading && topicsCount > 0 ? (
             <Badge type="number" mode="primary" className="tab-badge">
               {topicsCount > 99 ? "99+" : topicsCount}
@@ -38,7 +38,7 @@ export function ThemesTabbar({ tab, loading, topicsCount, onChange }: Props) {
         onClick={() => onChange("create")}
       >
         <span className={tab === "create" ? "tab-icon tab-icon-on" : "tab-icon"}>
-          <IconAddFilled size={28} />
+          <IconAddFilled />
         </span>
       </Tabbar.Item>
     </Tabbar>
