@@ -82,6 +82,7 @@ body,
 .theme-root section > div > div {
   border: 1px solid
     color-mix(in srgb, var(--tgui--outline, rgba(127, 127, 127, 0.35)) 55%, transparent);
+  border-radius: 20px;
   overflow: hidden;
   background: var(
     --tg-theme-section-bg-color,
@@ -160,10 +161,16 @@ select {
 }
 
 .app-header-title {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--tgui--text_color, var(--tg-theme-text-color, inherit));
+  display: block;
+  height: 30px;
+  width: auto;
+  max-width: min(210px, 52vw);
+  object-fit: contain;
+  object-position: left center;
+  flex-shrink: 1;
+  min-width: 0;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .app-header-account {
@@ -191,7 +198,7 @@ select {
 .brand-mark {
   display: block;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   transform-origin: 40% 40%;
   animation: brand-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -202,10 +209,27 @@ select {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--tgui--secondary_fill, rgba(36, 129, 204, 0.12));
   color: var(--tgui--link_color, var(--tg-theme-link-color, #2481cc));
   animation: icon-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Pill-shaped TGUI Buttons + cell actions */
+.tgui-117e77cd385a9c8d {
+  border-radius: 999px !important;
+}
+
+.tgui-a8ce18a8594cea9b {
+  border-radius: 16px !important;
+  width: calc(100% - 16px);
+  margin: 4px 8px;
+}
+
+.tgui-71259e3311d7116e,
+.tgui-b0a9057ab5d33005,
+.tgui-31f461ccfea23ec3 {
+  border-radius: 999px !important;
 }
 
 .screen-enter {

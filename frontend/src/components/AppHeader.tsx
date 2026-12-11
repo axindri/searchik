@@ -20,8 +20,13 @@ export function AppHeader({ user }: Props) {
         onClick={() => navigate("/")}
         aria-label={copy.appName}
       >
-        <BrandMark size={48} className="brand-mark" />
-        <span className="app-header-title">{copy.appName}</span>
+        <BrandMark size={40} className="brand-mark" />
+        <img
+          className="app-header-title"
+          src="/logo-title.png"
+          alt={copy.appName}
+          draggable={false}
+        />
       </button>
       <div className="app-header-account">
         <span className="app-header-subtitle">{accountLabel(user)}</span>
