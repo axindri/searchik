@@ -5,8 +5,12 @@ import { Icon28Edit } from "@telegram-apps/telegram-ui/dist/icons/28/edit";
 import { useNavigate } from "react-router-dom";
 import { IconSearch } from "./icons";
 
-function StepIcon({ children }: { children: ReactNode }) {
-  return <span className="step-icon">{children}</span>;
+function StepIcon({ children, delay }: { children: ReactNode; delay: number }) {
+  return (
+    <span className="step-icon" style={{ animationDelay: `${delay}ms` }}>
+      {children}
+    </span>
+  );
 }
 
 export function PromoPage() {
@@ -17,7 +21,7 @@ export function PromoPage() {
       <Section header="Как это работает">
         <Cell
           before={
-            <StepIcon>
+            <StepIcon delay={80}>
               <Icon28Edit />
             </StepIcon>
           }
@@ -27,7 +31,7 @@ export function PromoPage() {
         </Cell>
         <Cell
           before={
-            <StepIcon>
+            <StepIcon delay={160}>
               <IconSearch size={28} />
             </StepIcon>
           }
@@ -37,7 +41,7 @@ export function PromoPage() {
         </Cell>
         <Cell
           before={
-            <StepIcon>
+            <StepIcon delay={240}>
               <Icon28Chat />
             </StepIcon>
           }

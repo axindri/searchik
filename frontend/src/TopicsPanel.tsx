@@ -234,6 +234,7 @@ export function TopicsPanel({ initData }: Props) {
 
   return (
     <>
+      <div key={tab} className="screen-enter">
       {tab === "list" ? (
         <List>
           {loading ? (
@@ -378,6 +379,7 @@ export function TopicsPanel({ initData }: Props) {
           </List>
         </form>
       )}
+      </div>
 
       <Tabbar className="app-tabbar">
         <Tabbar.Item
@@ -385,10 +387,14 @@ export function TopicsPanel({ initData }: Props) {
           selected={tab === "list"}
           onClick={() => setTab("list")}
         >
-          <Icon28Chat />
+          <span className={tab === "list" ? "tab-icon tab-icon-on" : "tab-icon"}>
+            <Icon28Chat />
+          </span>
         </Tabbar.Item>
         <Tabbar.Item text="Новая" selected={tab === "create"} onClick={() => setTab("create")}>
-          <Icon28AddCircle />
+          <span className={tab === "create" ? "tab-icon tab-icon-on" : "tab-icon"}>
+            <Icon28AddCircle />
+          </span>
         </Tabbar.Item>
       </Tabbar>
     </>

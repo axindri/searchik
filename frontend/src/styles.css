@@ -84,6 +84,8 @@ select {
 .brand-mark {
   color: var(--tg-theme-button-color, var(--tgui--button_color, #2481cc));
   display: block;
+  transform-origin: 40% 40%;
+  animation: brand-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .step-icon {
@@ -95,6 +97,107 @@ select {
   border-radius: 12px;
   background: var(--tgui--secondary_fill, rgba(36, 129, 204, 0.12));
   color: var(--tgui--link_color, var(--tg-theme-link-color, #2481cc));
+  animation: icon-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.screen-enter {
+  animation: screen-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.theme-root section {
+  animation: card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.theme-root section:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.theme-root section:nth-child(3) {
+  animation-delay: 0.11s;
+}
+
+.theme-root section:nth-child(4) {
+  animation-delay: 0.16s;
+}
+
+.theme-root section:nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+
+.theme-root [role="progressbar"] > div {
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-icon {
+  display: flex;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-icon-on {
+  transform: translateY(-3px) scale(1.08);
+}
+
+.empty-icon {
+  display: block;
+  margin: 0 auto;
+  color: var(--tg-theme-hint-color, var(--tgui--hint_color, #8e8e93));
+  animation: icon-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes brand-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-18deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter,
+  .theme-root section,
+  .step-icon,
+  .brand-mark,
+  .empty-icon,
+  .tab-icon {
+    animation: none;
+    transition: none;
+  }
 }
 
 .kit-pad {
@@ -106,12 +209,6 @@ select {
   flex-direction: column;
   gap: 8px;
   padding: 12px 16px 16px;
-}
-
-.empty-icon {
-  display: block;
-  margin: 0 auto;
-  color: var(--tg-theme-hint-color, var(--tgui--hint_color, #8e8e93));
 }
 
 html[data-appearance="dark"] .empty-icon circle[fill] {
