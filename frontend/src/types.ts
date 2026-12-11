@@ -9,6 +9,7 @@ export type UserProfile = {
   raw_user: Record<string, unknown>;
   created_at?: string | null;
   updated_at?: string | null;
+  is_new?: boolean;
 };
 
 export type HealthResponse = {

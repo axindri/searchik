@@ -20,9 +20,11 @@ async def get_current_user(
     settings = get_settings()
     if not x_telegram_init_data:
         if settings.debug:
-            return await upsert_user_from_tg_payload(DEBUG_TG_USER, db)
+            user, _ = await upsert_user_from_tg_payload(DEBUG_TG_USER, db)
+            return user
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="X-Telegram-Init-Data header is required",
         )
-    return await upsert_user_from_init_data(x_telegram_init_data, db)
+    user, _ = await upsert_user_from_init_data(x_telegram_init_data, db)
+    return user

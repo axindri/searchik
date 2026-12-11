@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Avatar,
   Button,
@@ -6,8 +6,16 @@ import {
   Spinner,
   Text,
 } from "@telegram-apps/telegram-ui";
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
 import { loginLocalDebug, loginWithTelegram } from "./api";
 import { DEBUG_INIT_DATA, TELEGRAM_BOT_URL } from "./constants";
+import { PromoPage } from "./PromoPage";
 import { TopicsPanel } from "./TopicsPanel";
 import type { UserProfile } from "./types";
 import { initTelegram } from "./telegram";
@@ -26,6 +34,8 @@ function displayName(user: UserProfile): string {
 }
 
 export function App() {
+  const navigate = useNavigate();
+  const redirectedRef = useRef(false);
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<UserProfile | null>(null);
   const [initData, setInitData] = useState(DEBUG_INIT_DATA);
@@ -68,6 +78,14 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (status !== "ready" || !user || redirectedRef.current) {
+      return;
+    }
+    redirectedRef.current = true;
+    navigate(user.is_new ? "/" : "/themes", { replace: true });
+  }, [status, user, navigate]);
+
   if (status === "loading") {
     return (
       <div className="app app-loading">
@@ -101,7 +119,11 @@ export function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <div className="app-header-spacer" />
+        <Link to="/" className="brand-link">
+          <Text weight="2" className="brand-title">
+            Searchik
+          </Text>
+        </Link>
         <div className="account-chip">
           <div className="account-chip-text">
             <Text weight="2" className="account-chip-name">
@@ -119,7 +141,11 @@ export function App() {
         </div>
       </header>
 
-      <TopicsPanel initData={initData} />
+      <Routes>
+        <Route path="/" element={<PromoPage />} />
+        <Route path="/themes" element={<TopicsPanel initData={initData} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </div>
   );
 }

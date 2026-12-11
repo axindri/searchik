@@ -15,11 +15,11 @@ async def auth_telegram(
     body: TelegramAuthRequest,
     db: AsyncSession = Depends(get_db),
 ) -> UserOut:
-    user = await upsert_user_from_init_data(body.init_data, db)
-    return UserOut.model_validate(user)
+    user, is_new = await upsert_user_from_init_data(body.init_data, db)
+    payload = UserOut.model_validate(user)
+    return payload.model_copy(update={"is_new": is_new})
 
 
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)) -> UserOut:
     return UserOut.model_validate(user)
-

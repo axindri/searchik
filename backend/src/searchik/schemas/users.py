@@ -16,3 +16,4 @@ class UserOut(BaseModel):
     raw_user: dict = Field(default_factory=dict)
     created_at: datetime | None = None
     updated_at: datetime | None = None
+    is_new: bool = False

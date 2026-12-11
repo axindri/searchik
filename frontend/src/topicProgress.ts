@@ -2,7 +2,6 @@ import type { Topic } from "./types";
 
 export type TopicProgress = {
   value: number;
-  label: string;
   nextLabel: string;
 };
 
@@ -34,7 +33,6 @@ export function getTopicProgress(topic: Topic, nowMs = Date.now()): TopicProgres
   if (!topic.is_active) {
     return {
       value: 0,
-      label: "На паузе",
       nextLabel: "Проверки остановлены",
     };
   }
@@ -42,7 +40,6 @@ export function getTopicProgress(topic: Topic, nowMs = Date.now()): TopicProgres
   if (!topic.next_run_at) {
     return {
       value: 100,
-      label: "Ожидает первый прогон",
       nextLabel: "Запуск скоро",
     };
   }
@@ -61,18 +58,12 @@ export function getTopicProgress(topic: Topic, nowMs = Date.now()): TopicProgres
   if (remaining <= 0) {
     return {
       value: 100,
-      label: topic.last_run_at
-        ? `Проверка: ${new Date(topic.last_run_at).toLocaleString()}`
-        : "Ожидает прогон",
       nextLabel: "Ожидает прогон",
     };
   }
 
   return {
     value,
-    label: topic.last_run_at
-      ? `Проверка: ${new Date(topic.last_run_at).toLocaleString()}`
-      : "Ожидает первый прогон",
     nextLabel: formatRemaining(remaining),
   };
 }

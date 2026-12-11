@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
+  Badge,
   Button,
   Cell,
   IconButton,
@@ -29,7 +30,6 @@ import {
   IconTopicsEmpty,
   IconTrash,
 } from "./icons";
-
 import {
   formatIntervalHours,
   formatUnitValue,
@@ -44,8 +44,11 @@ type Props = {
   initData: string;
 };
 
+type ThemesTab = "create" | "list";
+
 export function TopicsPanel({ initData }: Props) {
   const toast = useToast();
+  const [tab, setTab] = useState<ThemesTab>("list");
   const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -100,6 +103,7 @@ export function TopicsPanel({ initData }: Props) {
       );
       setTopics((prev) => [created, ...prev]);
       setPrompt("");
+      setTab("list");
       toast.success("Тема добавлена", "Первая проверка скоро");
     } catch (err) {
       toast.error("Не удалось создать тему", toastFromError(err));
@@ -134,131 +138,156 @@ export function TopicsPanel({ initData }: Props) {
 
   return (
     <>
-      <form onSubmit={onSubmit}>
-        <List>
-          <Section header="Новая тема">
-            <Textarea
-              header="Что отслеживать"
-              placeholder="Например: выход новой серии сериала или свежие слухи про персонажа"
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
-              rows={4}
-            />
-            <Cell
-              before={<IconClock size={22} className="cell-leading-icon" />}
-              subtitle={formatUnitValue(unit, unitValue)}
-            >
-              Частота проверки
-            </Cell>
-            <div className="interval-unit">
-              <SegmentedControl>
-                <SegmentedControl.Item
-                  type="button"
-                  selected={unit === "hours"}
-                  onClick={() => switchUnit("hours")}
-                >
-                  Часы
-                </SegmentedControl.Item>
-                <SegmentedControl.Item
-                  type="button"
-                  selected={unit === "days"}
-                  onClick={() => switchUnit("days")}
-                >
-                  Дни
-                </SegmentedControl.Item>
-              </SegmentedControl>
-            </div>
-            <div className="slider-row">
-              <Slider
-                min={bounds.min}
-                max={bounds.max}
-                step={bounds.step}
-                value={unitValue}
-                onChange={(value) => setUnitValue(value)}
-                before={<Text>{unit === "hours" ? "1ч" : "1д"}</Text>}
-                after={<Text>{unit === "hours" ? "24ч" : "30д"}</Text>}
+      <div className="themes-tabs">
+        <SegmentedControl>
+          <SegmentedControl.Item
+            type="button"
+            selected={tab === "create"}
+            onClick={() => setTab("create")}
+          >
+            Новая тема
+          </SegmentedControl.Item>
+          <SegmentedControl.Item
+            type="button"
+            selected={tab === "list"}
+            onClick={() => setTab("list")}
+          >
+            <span className="tab-label">
+              Мои темы
+              {!loading ? (
+                <Badge type="number" mode="primary">
+                  {topics.length}
+                </Badge>
+              ) : null}
+            </span>
+          </SegmentedControl.Item>
+        </SegmentedControl>
+      </div>
+
+      {tab === "create" ? (
+        <form onSubmit={onSubmit}>
+          <List>
+            <Section header="Новая тема">
+              <Textarea
+                header="Что отслеживать"
+                placeholder="Например: выход новой серии сериала или свежие слухи про персонажа"
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                rows={4}
               />
-            </div>
-            <div className="form-actions">
-              <Button
-                type="submit"
-                size="l"
-                stretched
-                loading={saving}
-                disabled={saving}
-                before={<IconSearch size={20} />}
+              <Cell
+                before={<IconClock size={22} className="cell-leading-icon" />}
+                subtitle={formatUnitValue(unit, unitValue)}
               >
-                Следить за темой
-              </Button>
-            </div>
-          </Section>
-        </List>
-      </form>
-
-      <List>
-        <Section header="Мои темы">
-          {loading ? (
-            <div className="app-loading" style={{ minHeight: 120 }}>
-              <Spinner size="m" />
-            </div>
-          ) : null}
-
-          {!loading && topics.length === 0 ? (
-            <Placeholder header="Пока тем нет">
-              <IconTopicsEmpty className="empty-icon" />
-            </Placeholder>
-          ) : null}
-        </Section>
-
-        {!loading &&
-          topics.map((topic) => {
-            const progress = getTopicProgress(topic, nowMs);
-            return (
-              <Section key={topic.id}>
-                <Cell
-                  multiline
-                  after={
-                    <div className="topic-actions">
-                      <IconButton
-                        size="s"
-                        mode="plain"
-                        type="button"
-                        aria-label="Удалить тему"
-                        className="topic-delete"
-                        onClick={() => void removeTopic(topic)}
-                      >
-                        <IconTrash size={20} />
-                      </IconButton>
-                      <Switch
-                        className="topic-switch"
-                        checked={topic.is_active}
-                        onChange={() => void toggleActive(topic)}
-                      />
-                    </div>
-                  }
+                Частота проверки
+              </Cell>
+              <div className="interval-unit">
+                <SegmentedControl>
+                  <SegmentedControl.Item
+                    type="button"
+                    selected={unit === "hours"}
+                    onClick={() => switchUnit("hours")}
+                  >
+                    Часы
+                  </SegmentedControl.Item>
+                  <SegmentedControl.Item
+                    type="button"
+                    selected={unit === "days"}
+                    onClick={() => switchUnit("days")}
+                  >
+                    Дни
+                  </SegmentedControl.Item>
+                </SegmentedControl>
+              </div>
+              <div className="slider-row">
+                <Slider
+                  min={bounds.min}
+                  max={bounds.max}
+                  step={bounds.step}
+                  value={unitValue}
+                  onChange={(value) => setUnitValue(value)}
+                  before={<Text>{unit === "hours" ? "1ч" : "1д"}</Text>}
+                  after={<Text>{unit === "hours" ? "24ч" : "30д"}</Text>}
+                />
+              </div>
+              <div className="form-actions">
+                <Button
+                  type="submit"
+                  size="l"
+                  stretched
+                  loading={saving}
+                  disabled={saving}
+                  before={<IconSearch size={20} />}
                 >
-                  {topic.prompt}
-                </Cell>
-                <div className="topic-meta">
-                  <span className="topic-chip">
-                    <IconRepeat size={13} />
-                    {formatIntervalHours(topic.interval_hours)}
-                  </span>
-                  <span className="topic-chip topic-chip-accent">
-                    <IconClock size={13} />
-                    {progress.nextLabel}
-                  </span>
-                </div>
-                {progress.label ? (
-                  <Text className="topic-last-check">{progress.label}</Text>
-                ) : null}
-                <div className="topic-progress">
-                  <Progress value={progress.value} />
-                </div>
-              </Section>
-            );
-          })}
-      </List>
+                  Следить за темой
+                </Button>
+              </div>
+            </Section>
+          </List>
+        </form>
+      ) : (
+        <List>
+          <Section header="Мои темы">
+            {loading ? (
+              <div className="app-loading" style={{ minHeight: 120 }}>
+                <Spinner size="m" />
+              </div>
+            ) : null}
+
+            {!loading && topics.length === 0 ? (
+              <Placeholder header="Пока тем нет">
+                <IconTopicsEmpty className="empty-icon" />
+              </Placeholder>
+            ) : null}
+          </Section>
+
+          {!loading &&
+            topics.map((topic) => {
+              const progress = getTopicProgress(topic, nowMs);
+              return (
+                <Section key={topic.id}>
+                  <Cell
+                    multiline
+                    after={
+                      <div className="topic-actions">
+                        <IconButton
+                          size="s"
+                          mode="plain"
+                          type="button"
+                          aria-label="Удалить тему"
+                          className="topic-delete"
+                          onClick={() => void removeTopic(topic)}
+                        >
+                          <IconTrash size={20} />
+                        </IconButton>
+                        <Switch
+                          className="topic-switch"
+                          checked={topic.is_active}
+                          onChange={() => void toggleActive(topic)}
+                        />
+                      </div>
+                    }
+                  >
+                    {topic.prompt}
+                  </Cell>
+                  <div className="topic-meta">
+                    <span className="topic-chip">
+                      <IconRepeat size={13} />
+                      {formatIntervalHours(topic.interval_hours)}
+                    </span>
+                    <span className="topic-chip topic-chip-accent">
+                      <IconClock size={13} />
+                      {progress.nextLabel}
+                    </span>
+                  </div>
+                  <div className="topic-progress">
+                    <Progress value={progress.value} />
+                  </div>
+                </Section>
+              );
+            })}
+        </List>
+      )}
     </>
   );
 }

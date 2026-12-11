@@ -17,12 +17,13 @@ def _is_debug_init_data(init_data: str) -> bool:
 async def upsert_user_from_tg_payload(
     tg_user: dict,
     db: AsyncSession,
-) -> User:
+) -> tuple[User, bool]:
     telegram_id = int(tg_user["id"])
 
     result = await db.execute(select(User).where(User.telegram_id == telegram_id))
     user = result.scalar_one_or_none()
-    if user is None:
+    is_new = user is None
+    if is_new:
         user = User(telegram_id=telegram_id)
         db.add(user)
 
@@ -36,13 +37,13 @@ async def upsert_user_from_tg_payload(
 
     await db.commit()
     await db.refresh(user)
-    return user
+    return user, is_new
 
 
 async def upsert_user_from_init_data(
     init_data: str,
     db: AsyncSession,
-) -> User:
+) -> tuple[User, bool]:
     settings = get_settings()
     if settings.debug and _is_debug_init_data(init_data):
         return await upsert_user_from_tg_payload(DEBUG_TG_USER, db)
