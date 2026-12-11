@@ -135,13 +135,11 @@ export function App() {
         </Section>
       </List>
 
-      <div key={location.pathname} className="screen-enter">
-        <Routes>
-          <Route path="/" element={<PromoPage />} />
-          <Route path="/themes" element={<TopicsPanel initData={initData} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </div>
+      <Routes>
+        <Route path="/" element={<PromoPage />} />
+        <Route path="/themes" element={<TopicsPanel initData={initData} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </div>
   );
 }

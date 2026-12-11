@@ -17,6 +17,7 @@ export function PromoPage() {
   const navigate = useNavigate();
 
   return (
+    <div className="screen-enter">
     <List>
       <Section header="Как это работает">
         <Cell
@@ -56,5 +57,6 @@ export function PromoPage() {
         </div>
       </Section>
     </List>
+    </div>
   );
 }
