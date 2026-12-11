@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Avatar,
+  Button,
   Cell,
   List,
   Placeholder,
@@ -10,6 +11,7 @@ import {
   Title,
 } from "@telegram-apps/telegram-ui";
 import { loginLocalDebug, loginWithTelegram } from "./api";
+import { TELEGRAM_BOT_URL } from "./constants";
 import type { UserProfile } from "./types";
 import { initTelegram } from "./telegram";
 
@@ -59,11 +61,7 @@ export function App() {
         if (cancelled) {
           return;
         }
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Откройте приложение внутри Telegram или включите DEBUG=true на бэкенде.",
-        );
+        setError(err instanceof Error ? err.message : null);
         setStatus("error");
       }
     }
@@ -85,11 +83,22 @@ export function App() {
 
   if (status === "error" || !user) {
     return (
-      <div className="app">
+      <div className="app centered">
         <Placeholder
           header="Не удалось войти"
-          description={error ?? "Попробуйте открыть Mini App из бота."}
-        />
+          description="Откройте приложение через Telegram-бота"
+        >
+          <Button
+            Component="a"
+            href={TELEGRAM_BOT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            size="l"
+          >
+            Открыть в Telegram
+          </Button>
+        </Placeholder>
+        {error ? <Text className="error">{error}</Text> : null}
       </div>
     );
   }
