@@ -1,18 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Avatar,
-  Button,
-  Placeholder,
-  Spinner,
-  Text,
-} from "@telegram-apps/telegram-ui";
-import {
-  Link,
-  Navigate,
-  Route,
-  Routes,
-  useNavigate,
-} from "react-router-dom";
+import { Avatar, Button, Placeholder, Spinner, Text } from "@telegram-apps/telegram-ui";
+import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { loginLocalDebug, loginWithTelegram } from "./api";
 import { DEBUG_INIT_DATA, TELEGRAM_BOT_URL } from "./constants";
 import { PromoPage } from "./PromoPage";
@@ -98,17 +86,8 @@ export function App() {
   if (status === "error" || !user) {
     return (
       <div className="app">
-        <Placeholder
-          header="Откройте в Telegram"
-          description="Mini App работает внутри бота — там появится ваш профиль и темы мониторинга"
-        >
-          <Button
-            Component="a"
-            href={TELEGRAM_BOT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            size="l"
-          >
+        <Placeholder header="Откройте в Telegram" description="Mini App работает внутри бота — там появится ваш профиль и темы мониторинга">
+          <Button Component="a" href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer" size="l">
             Открыть бота
           </Button>
         </Placeholder>
@@ -121,7 +100,7 @@ export function App() {
       <header className="app-header">
         <Link to="/" className="brand-link">
           <Text weight="2" className="brand-title">
-            Searchik
+            ПОИСКОВИЧËК
           </Text>
         </Link>
         <div className="account-chip">
@@ -129,15 +108,9 @@ export function App() {
             <Text weight="2" className="account-chip-name">
               {displayName(user)}
             </Text>
-            <Text className="account-chip-sub">
-              {user.username ? `@${user.username}` : `id ${user.telegram_id}`}
-            </Text>
+            <Text className="account-chip-sub">{user.username ? `@${user.username}` : `id ${user.telegram_id}`}</Text>
           </div>
-          <Avatar
-            size={40}
-            src={user.photo_url ?? undefined}
-            acronym={displayName(user).slice(0, 2).toUpperCase()}
-          />
+          <Avatar size={40} src={user.photo_url ?? undefined} acronym={displayName(user).slice(0, 2).toUpperCase()} />
         </div>
       </header>
 

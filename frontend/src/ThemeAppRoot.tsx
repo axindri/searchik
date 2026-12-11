@@ -41,7 +41,7 @@ export function ThemeAppRoot({ children }: Props) {
   }, []);
 
   return (
-    <AppRoot appearance={appearance} className="theme-root">
+    <AppRoot appearance={appearance} platform="ios" className="theme-root">
       {children}
     </AppRoot>
   );

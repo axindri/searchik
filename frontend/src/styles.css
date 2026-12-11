@@ -38,8 +38,10 @@ html[data-appearance="dark"] .theme-root {
 }
 
 .app {
+  --app-gutter: 16px;
+  --app-stack: 12px;
   min-height: 100%;
-  padding-bottom: 24px;
+  padding-bottom: 28px;
 }
 
 .app-header {
@@ -47,7 +49,7 @@ html[data-appearance="dark"] .theme-root {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px 4px;
+  padding: 10px var(--app-gutter) 8px;
 }
 
 .brand-link {
@@ -64,8 +66,31 @@ html[data-appearance="dark"] .theme-root {
   color: var(--tg-theme-text-color, var(--tgui--text_color, inherit));
 }
 
+.themes-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-stack);
+}
+
 .themes-tabs {
-  padding: 8px 16px 12px;
+  padding: 4px var(--app-gutter) 0;
+}
+
+.themes-panel {
+  min-width: 0;
+}
+
+.themes-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  padding: 24px var(--app-gutter);
+}
+
+.themes-empty-placeholder {
+  padding: 28px var(--app-gutter) !important;
+  gap: 12px !important;
 }
 
 .tab-label {
@@ -101,8 +126,8 @@ html[data-appearance="dark"] .promo-page {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
-  padding: 16px 16px 8px;
+  gap: 10px;
+  padding: 8px var(--app-gutter) 4px;
 }
 
 .promo-hero-art {
@@ -115,14 +140,14 @@ html[data-appearance="dark"] .promo-page {
   font-size: 32px;
   line-height: 1.15;
   letter-spacing: -0.03em;
-  padding: 4px 4px 0;
+  padding: 2px 0 0;
 }
 
 .promo-lead {
   max-width: 28rem;
   font-size: 16px;
   line-height: 1.45;
-  padding: 0 4px;
+  padding: 0;
   color: var(--tg-theme-hint-color, var(--tgui--hint_color, #6d6d72));
 }
 
@@ -130,7 +155,7 @@ html[data-appearance="dark"] .promo-page {
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 12px 16px 4px;
+  padding: 8px var(--app-gutter) 0;
 }
 
 .promo-flow-item {
@@ -189,7 +214,7 @@ html[data-appearance="dark"] .promo-flow-card {
 }
 
 .promo-actions {
-  padding: 16px 16px 0;
+  padding: 16px var(--app-gutter) 0;
 }
 
 .account-chip {
@@ -229,20 +254,29 @@ html[data-appearance="dark"] .promo-flow-card {
   min-height: 70vh;
 }
 
-.section-pad {
-  padding: 0 16px 8px;
-}
-
-.form-actions {
-  padding: 12px 16px 4px;
+.form-actions,
+.interval-unit,
+.slider-row,
+.topic-meta,
+.topic-progress {
+  box-sizing: border-box;
+  padding-left: var(--app-gutter);
+  padding-right: var(--app-gutter);
 }
 
 .interval-unit {
-  padding: 4px 16px 8px;
+  padding-top: 4px;
+  padding-bottom: 8px;
 }
 
 .slider-row {
-  padding: 4px 16px 12px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.form-actions {
+  padding-top: 12px;
+  padding-bottom: 16px;
 }
 
 .cell-leading-icon {
@@ -269,7 +303,8 @@ html[data-appearance="dark"] .promo-flow-card {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 2px 16px 8px;
+  padding-top: 0;
+  padding-bottom: 10px;
 }
 
 .topic-chip {
@@ -300,7 +335,8 @@ html[data-appearance="dark"] .topic-chip-accent {
 }
 
 .topic-progress {
-  padding: 0 16px 14px;
+  padding-top: 0;
+  padding-bottom: 14px;
 }
 
 .empty-icon {

@@ -137,7 +137,7 @@ export function TopicsPanel({ initData }: Props) {
   }
 
   return (
-    <>
+    <div className="themes-page">
       <div className="themes-tabs">
         <SegmentedControl>
           <SegmentedControl.Item
@@ -165,9 +165,9 @@ export function TopicsPanel({ initData }: Props) {
       </div>
 
       {tab === "create" ? (
-        <form onSubmit={onSubmit}>
+        <form className="themes-panel" onSubmit={onSubmit}>
           <List>
-            <Section header="Новая тема">
+            <Section>
               <Textarea
                 header="Что отслеживать"
                 placeholder="Например: выход новой серии сериала или свежие слухи про персонажа"
@@ -226,68 +226,72 @@ export function TopicsPanel({ initData }: Props) {
           </List>
         </form>
       ) : (
-        <List>
-          <Section header="Мои темы">
+        <div className="themes-panel">
+          <List>
             {loading ? (
-              <div className="app-loading" style={{ minHeight: 120 }}>
-                <Spinner size="m" />
-              </div>
+              <Section>
+                <div className="themes-empty">
+                  <Spinner size="m" />
+                </div>
+              </Section>
             ) : null}
 
             {!loading && topics.length === 0 ? (
-              <Placeholder header="Пока тем нет">
-                <IconTopicsEmpty className="empty-icon" />
-              </Placeholder>
+              <Section>
+                <Placeholder header="Пока тем нет" className="themes-empty-placeholder">
+                  <IconTopicsEmpty className="empty-icon" />
+                </Placeholder>
+              </Section>
             ) : null}
-          </Section>
 
-          {!loading &&
-            topics.map((topic) => {
-              const progress = getTopicProgress(topic, nowMs);
-              return (
-                <Section key={topic.id}>
-                  <Cell
-                    multiline
-                    after={
-                      <div className="topic-actions">
-                        <IconButton
-                          size="s"
-                          mode="plain"
-                          type="button"
-                          aria-label="Удалить тему"
-                          className="topic-delete"
-                          onClick={() => void removeTopic(topic)}
-                        >
-                          <IconTrash size={20} />
-                        </IconButton>
-                        <Switch
-                          className="topic-switch"
-                          checked={topic.is_active}
-                          onChange={() => void toggleActive(topic)}
-                        />
-                      </div>
-                    }
-                  >
-                    {topic.prompt}
-                  </Cell>
-                  <div className="topic-meta">
-                    <span className="topic-chip">
-                      <IconRepeat size={13} />
-                      {formatIntervalHours(topic.interval_hours)}
-                    </span>
-                    <span className="topic-chip topic-chip-accent">
-                      <IconClock size={13} />
-                      {progress.nextLabel}
-                    </span>
-                  </div>
-                  <div className="topic-progress">
-                    <Progress value={progress.value} />
-                  </div>
-                </Section>
-              );
-            })}
-        </List>
+            {!loading &&
+              topics.map((topic) => {
+                const progress = getTopicProgress(topic, nowMs);
+                return (
+                  <Section key={topic.id}>
+                    <Cell
+                      multiline
+                      after={
+                        <div className="topic-actions">
+                          <IconButton
+                            size="s"
+                            mode="plain"
+                            type="button"
+                            aria-label="Удалить тему"
+                            className="topic-delete"
+                            onClick={() => void removeTopic(topic)}
+                          >
+                            <IconTrash size={20} />
+                          </IconButton>
+                          <Switch
+                            className="topic-switch"
+                            checked={topic.is_active}
+                            onChange={() => void toggleActive(topic)}
+                          />
+                        </div>
+                      }
+                    >
+                      {topic.prompt}
+                    </Cell>
+                    <div className="topic-meta">
+                      <span className="topic-chip">
+                        <IconRepeat size={13} />
+                        {formatIntervalHours(topic.interval_hours)}
+                      </span>
+                      <span className="topic-chip topic-chip-accent">
+                        <IconClock size={13} />
+                        {progress.nextLabel}
+                      </span>
+                    </div>
+                    <div className="topic-progress">
+                      <Progress value={progress.value} />
+                    </div>
+                  </Section>
+                );
+              })}
+          </List>
+        </div>
       )}
-    </>
+    </div>
   );
 }
