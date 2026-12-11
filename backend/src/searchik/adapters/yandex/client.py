@@ -7,7 +7,11 @@ from typing import Any
 from openai import OpenAI
 
 from searchik.core.settings import Settings
-from searchik.adapters.yandex.prompts import DELTA_SYSTEM_PROMPT, SEARCH_SYSTEM_PROMPT
+from searchik.adapters.yandex.prompts import (
+    DELTA_SYSTEM_PROMPT,
+    SEARCH_SYSTEM_PROMPT,
+    SNAPSHOT_MAX_CHARS,
+)
 
 
 def _client(settings: Settings) -> OpenAI:
@@ -16,6 +20,13 @@ def _client(settings: Settings) -> OpenAI:
         base_url=f"{settings.yandex_ai_endpoint.rstrip('/')}/v1",
         project=settings.yandex_folder_id,
     )
+
+
+def _clip(text: str, limit: int = SNAPSHOT_MAX_CHARS) -> str:
+    trimmed = text.strip()
+    if len(trimmed) <= limit:
+        return trimmed
+    return trimmed[: limit - 1].rstrip() + "…"
 
 
 def search_topic(settings: Settings, user_prompt: str) -> str:
@@ -34,10 +45,10 @@ def search_topic(settings: Settings, user_prompt: str) -> str:
             }
         ],
         temperature=0.0,
-        max_output_tokens=1000,
+        max_output_tokens=800,
     )
     text = getattr(response, "output_text", None) or ""
-    return text.strip()
+    return _clip(text)
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -61,6 +72,9 @@ def compare_delta(
     if not previous_snapshot or not previous_snapshot.strip():
         return {"has_delta": False, "summary": ""}
 
+    prev = _clip(previous_snapshot)
+    nxt = _clip(new_snapshot)
+
     client = _client(settings)
     response = client.responses.create(
         model=settings.yandex_model_uri,
@@ -70,16 +84,16 @@ def compare_delta(
                 "role": "user",
                 "content": (
                     f"Тема пользователя:\n{user_prompt}\n\n"
-                    f"Предыдущий снимок:\n{previous_snapshot}\n\n"
-                    f"Новый снимок:\n{new_snapshot}"
+                    f"Предыдущий снимок:\n{prev}\n\n"
+                    f"Новый снимок:\n{nxt}"
                 ),
             },
         ],
         temperature=0.0,
-        max_output_tokens=500,
+        max_output_tokens=800,
     )
     text = getattr(response, "output_text", None) or ""
     data = _extract_json(text)
     has_delta = bool(data.get("has_delta"))
-    summary = str(data.get("summary") or "").strip()
+    summary = _clip(str(data.get("summary") or ""))
     return {"has_delta": has_delta, "summary": summary}

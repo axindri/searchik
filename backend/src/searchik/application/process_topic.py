@@ -168,6 +168,5 @@ async def run_due_topics(
                 format_update=format_update,
             )
         except Exception:
-            # Errors are recorded on the run; continue other topics.
             continue
     return len(topics)

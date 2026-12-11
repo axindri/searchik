@@ -10,7 +10,6 @@ TOPIC_FORBIDDEN_MESSAGE = (
     "Эта тема недоступна: нельзя следить за запрещённым контентом."
 )
 
-# Heuristic blocklist (RU/EN). LLM prompts add a second hard guard.
 _FORBIDDEN_TOPIC_RE = re.compile(
     r"("
     r"порно|porn|nsfw|onlyfans|эрот|секс(?!уал\w*\s+просвет)|интим|"

@@ -34,11 +34,6 @@ body,
   font-family: var(--app-font);
 }
 
-/*
-  Nested form fields (Textarea, SegmentedControl) use --tgui--bg_color /
-  --tgui--tertiary_bg_color, which in Telegram dark theme are near-black
-  "windows" on charcoal cards. Inside sections remap them to section fill.
-*/
 .theme-root section {
   --tgui--bg_color: var(
     --tg-theme-section-bg-color,
@@ -64,19 +59,23 @@ body,
   );
 }
 
-/* iOS grouped sections: card fill is section_bg, page is secondary_bg */
 .theme-root div:has(> section) {
   padding-left: 0;
   padding-right: 0;
 }
 
 .theme-root section {
-  margin: 0 8px 12px;
+  margin: 0 6px 12px;
 }
 
 .theme-root.theme-root section > div > div > * {
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.theme-root section textarea {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 .theme-root section > div > div {
@@ -301,14 +300,14 @@ select {
 }
 
 .kit-pad {
-  padding: 8px 16px 12px;
+  padding: 8px 10px 12px;
 }
 
 .section-action {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 16px 16px;
+  padding: 12px 10px 16px;
 }
 
 .action-icon {
