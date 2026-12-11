@@ -1,5 +1,19 @@
 from enum import Enum
 
+from searchik.domain.enums import (
+    MAX_TOPIC_INTERVAL_HOURS,
+    MIN_TOPIC_INTERVAL_HOURS,
+    TopicRunStatus,
+)
+
+__all__ = [
+    "DebugInitData",
+    "LogLevel",
+    "TopicRunStatus",
+    "MIN_TOPIC_INTERVAL_HOURS",
+    "MAX_TOPIC_INTERVAL_HOURS",
+]
+
 
 class DebugInitData(str, Enum):
     EMPTY = ""
@@ -12,14 +26,3 @@ class LogLevel(str, Enum):
     WARNING = "WARNING"
     ERROR = "ERROR"
     CRITICAL = "CRITICAL"
-
-
-class TopicRunStatus(str, Enum):
-    OK = "ok"
-    NO_DELTA = "no_delta"
-    ERROR = "error"
-    BASELINE = "baseline"
-
-
-MIN_TOPIC_INTERVAL_HOURS = 1
-MAX_TOPIC_INTERVAL_HOURS = 30 * 24

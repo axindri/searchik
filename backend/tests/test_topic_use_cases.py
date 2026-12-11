@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import pytest
+
+from searchik.application import process_topic as process_uc
+from searchik.application import topics as topics_uc
+from searchik.domain.entities import User
+from searchik.domain.errors import ConflictError
+from searchik.ports.search import DeltaResult
+from tests.fakes import FakeClock, FakeNotifier, FakeSearch, FakeTopicRepo
+
+
+def _user() -> User:
+    return User(id=1, telegram_id=42)
+
+
+def _format_found(prompt: str, text: str) -> str:
+    return f"found:{prompt}:{text}"
+
+
+def _format_update(prompt: str, summary: str) -> str:
+    return f"update:{prompt}:{summary}"
+
+
+@pytest.mark.asyncio
+async def test_create_searches_and_sends_first_snapshot() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "initial findings"
+    clock = FakeClock()
+    topic = await topics_uc.create_topic(
+        topic_repo=repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        user=_user(),
+        prompt="llm news",
+        interval_hours=1,
+        format_found=_format_found,
+    )
+    assert topic.last_snapshot == "initial findings"
+    assert topic.last_run_at == clock.now()
+    assert len(notifier.sent) == 1
+    assert notifier.sent[0] == (42, "found:llm news:initial findings")
+
+
+@pytest.mark.asyncio
+async def test_create_with_provided_snapshot_sends_it() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "should not use"
+    clock = FakeClock()
+    snapshot = "provided snapshot"
+    topic = await topics_uc.create_topic(
+        topic_repo=repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        user=_user(),
+        prompt="llm news",
+        interval_hours=2,
+        initial_snapshot=snapshot,
+        format_found=_format_found,
+    )
+    assert topic.last_snapshot == snapshot
+    assert len(notifier.sent) == 1
+    assert snapshot in notifier.sent[0][1]
+
+
+@pytest.mark.asyncio
+async def test_process_without_delta_does_not_notify() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.delta = DeltaResult(has_delta=False, summary="")
+    clock = FakeClock()
+    topic = await repo.create(
+        user_id=1,
+        prompt="topic",
+        interval_hours=1,
+        initial_snapshot="old",
+        now=clock.now(),
+    )
+    topic.telegram_id = 42
+    await process_uc.process_topic(
+        topic_repo=repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        topic=topic,
+        format_update=_format_update,
+    )
+    assert notifier.sent == []
+
+
+@pytest.mark.asyncio
+async def test_process_with_delta_notifies_once() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "new snap"
+    search.delta = DeltaResult(has_delta=True, summary="something new")
+    clock = FakeClock()
+    topic = await repo.create(
+        user_id=1,
+        prompt="topic",
+        interval_hours=1,
+        initial_snapshot="old",
+        now=clock.now(),
+    )
+    topic.telegram_id = 42
+    await process_uc.process_topic(
+        topic_repo=repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        topic=topic,
+        format_update=_format_update,
+    )
+    assert len(notifier.sent) == 1
+    assert notifier.sent[0] == (42, "update:topic:something new")
+
+
+@pytest.mark.asyncio
+async def test_send_empty_snapshot_refuses() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    clock = FakeClock()
+    topic = await repo.create(
+        user_id=1,
+        prompt="topic",
+        interval_hours=1,
+        initial_snapshot=None,
+        now=clock.now(),
+    )
+    with pytest.raises(ConflictError):
+        await topics_uc.send_topic_snapshot(
+            topic_repo=repo,
+            notifier=notifier,
+            user=_user(),
+            topic_id=topic.id,
+            format_found=_format_found,
+        )
+    assert notifier.sent == []

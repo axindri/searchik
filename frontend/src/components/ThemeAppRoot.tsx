@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { AppRoot } from "@telegram-apps/telegram-ui";
-import { applyDocumentAppearance, resolveAppearance } from "./theme";
-import type { Appearance } from "./theme";
-import { getTelegramWebApp } from "./telegram";
+import { getTelegramWebApp } from "../lib/telegram";
+import { applyDocumentAppearance, resolveAppearance } from "../lib/theme";
+import type { Appearance } from "../lib/theme";
 
 type Props = {
   children: ReactNode;

@@ -1,5 +1,5 @@
-import { DAY_INTERVAL, HOUR_INTERVAL } from "./constants";
-import type { IntervalUnit } from "./types";
+import { DAY_INTERVAL, HOUR_INTERVAL } from "../constants";
+import type { IntervalUnit } from "../types";
 
 function pluralRu(value: number, one: string, few: string, many: string): string {
   const mod10 = value % 10;

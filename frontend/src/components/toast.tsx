@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { Snackbar } from "@telegram-apps/telegram-ui";
+import { copy } from "../copy";
 
 export type ToastKind = "error" | "success" | "info";
 
@@ -19,6 +20,7 @@ type ToastPayload = {
 type ToastApi = {
   show: (payload: ToastPayload) => void;
   error: (title: string, description?: string) => void;
+  errorFrom: (title: string, err: unknown) => void;
   success: (title: string, description?: string) => void;
   info: (title: string, description?: string) => void;
 };
@@ -28,20 +30,33 @@ const ToastContext = createContext<ToastApi | null>(null);
 function friendlyMessage(text: string): string {
   const message = text.trim();
   if (!message || message.startsWith("{") || message.includes("hash is missing")) {
-    return "Не удалось выполнить действие. Попробуйте ещё раз.";
+    return copy.genericActionFailed;
   }
   return message;
+}
+
+export function toastFromError(err: unknown): string {
+  if (err instanceof Error && err.message.trim()) {
+    return friendlyMessage(err.message);
+  }
+  if (typeof err === "string" && err.trim()) {
+    return friendlyMessage(err);
+  }
+  return copy.somethingWentWrong;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastPayload | null>(null);
 
   const show = useCallback((payload: ToastPayload) => {
+    const title = payload.title.trim();
+    const description = payload.description?.trim();
     setToast({
-      title: friendlyMessage(payload.title),
-      description: payload.description
-        ? friendlyMessage(payload.description)
-        : undefined,
+      title,
+      description:
+        description && description !== title
+          ? friendlyMessage(description)
+          : undefined,
       kind: payload.kind ?? "info",
     });
   }, []);
@@ -50,6 +65,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () => ({
       show,
       error: (title, description) => show({ title, description, kind: "error" }),
+      errorFrom: (title, err) =>
+        show({ title, description: toastFromError(err), kind: "error" }),
       success: (title, description) =>
         show({ title, description, kind: "success" }),
       info: (title, description) => show({ title, description, kind: "info" }),
@@ -57,13 +74,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [show],
   );
 
+  const duration = toast?.description ? 5200 : 3500;
+
   return (
     <ToastContext.Provider value={api}>
       {children}
       {toast ? (
         <Snackbar
           className={`app-toast app-toast-${toast.kind ?? "info"}`}
-          duration={3500}
+          duration={duration}
           onClose={() => setToast(null)}
           description={toast.description}
         >
@@ -80,11 +99,4 @@ export function useToast(): ToastApi {
     throw new Error("useToast must be used within ToastProvider");
   }
   return ctx;
-}
-
-export function toastFromError(err: unknown): string {
-  if (err instanceof Error) {
-    return friendlyMessage(err.message);
-  }
-  return "Что-то пошло не так";
 }

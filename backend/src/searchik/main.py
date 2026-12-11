@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from searchik.api.auth import router as auth_router
-from searchik.api.topics import router as topics_router
+from searchik.adapters.fastapi.auth import router as auth_router
+from searchik.adapters.fastapi.topics import router as topics_router
 from searchik.core.logger import get_logger, setup_logging
 from searchik.db import init_db
 

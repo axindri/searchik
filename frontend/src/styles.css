@@ -86,9 +86,62 @@ select {
   min-height: 70vh;
 }
 
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 8px;
+}
+
+.app-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-header-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tgui--text_color, var(--tg-theme-text-color, inherit));
+}
+
+.app-header-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.app-header-subtitle {
+  max-width: 120px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--tgui--hint_color, var(--tg-theme-hint-color, #8e8e93));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-header-avatar {
+  flex-shrink: 0;
+}
+
 .brand-mark {
-  color: var(--tg-theme-button-color, var(--tgui--button_color, #2481cc));
   display: block;
+  flex-shrink: 0;
+  border-radius: 10px;
   transform-origin: 40% 40%;
   animation: brand-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -214,6 +267,62 @@ select {
   flex-direction: column;
   gap: 8px;
   padding: 12px 16px 16px;
+}
+
+.action-icon {
+  display: block;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.topic-switch {
+  transform: scale(0.82);
+  transform-origin: center right;
+}
+
+.topic-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 0;
+}
+
+.topic-answer-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.4;
+  font-size: 15px;
+}
+
+.topic-answer-empty {
+  font-size: 14px;
+  color: var(--tgui--hint_color, var(--tg-theme-hint-color, #8e8e93));
+}
+
+.topic-answer-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tgui--hint_color, var(--tg-theme-hint-color, #8e8e93));
+}
+
+.delete-confirm-topic {
+  display: block;
+  max-width: 100%;
+  margin: 0 16px 8px;
+  text-align: center;
+  word-break: break-word;
+  font-weight: 600;
+}
+
+.delete-confirm-actions {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.delete-confirm-btn {
+  background: var(--tgui--destructive_text_color, #e53935) !important;
+  color: #fff !important;
 }
 
 html[data-appearance="dark"] .empty-icon circle[fill] {

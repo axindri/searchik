@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import "@telegram-apps/telegram-ui/dist/styles.css";
 import { App } from "./App";
-import { ThemeAppRoot } from "./ThemeAppRoot";
-import { ToastProvider } from "./toast";
+import { ThemeAppRoot } from "./components/ThemeAppRoot";
+import { ToastProvider } from "./components/toast";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(

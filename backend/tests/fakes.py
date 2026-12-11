@@ -1,0 +1,185 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from itertools import count
+
+from searchik.domain.entities import Topic, TopicRun, User
+from searchik.domain.rules import compute_next_run_at
+from searchik.ports.search import DeltaResult
+
+
+class FakeClock:
+    def __init__(self, now: datetime | None = None) -> None:
+        self._now = now or datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+
+    def now(self) -> datetime:
+        return self._now
+
+
+class FakeNotifier:
+    def __init__(self) -> None:
+        self.sent: list[tuple[int, str]] = []
+        self.fail = False
+
+    async def send(self, chat_id: int, text: str) -> bool:
+        if self.fail:
+            return False
+        self.sent.append((chat_id, text))
+        return True
+
+
+class FakeSearch:
+    def __init__(self) -> None:
+        self.snapshot = "found text"
+        self.delta = DeltaResult(has_delta=False, summary="")
+
+    async def search(self, prompt: str) -> str:
+        return self.snapshot
+
+    async def compare_delta(
+        self,
+        *,
+        user_prompt: str,
+        previous_snapshot: str | None,
+        new_snapshot: str,
+    ) -> DeltaResult:
+        return self.delta
+
+
+class FakeUserRepo:
+    def __init__(self) -> None:
+        self.users: dict[int, User] = {}
+        self._ids = count(1)
+
+    async def upsert_from_telegram(self, tg_user: dict) -> tuple[User, bool]:
+        telegram_id = int(tg_user["id"])
+        for user in self.users.values():
+            if user.telegram_id == telegram_id:
+                return user, False
+        user = User(id=next(self._ids), telegram_id=telegram_id)
+        self.users[user.id] = user
+        return user, True
+
+    async def get_by_id(self, user_id: int) -> User | None:
+        return self.users.get(user_id)
+
+
+class FakeTopicRepo:
+    def __init__(self) -> None:
+        self.topics: dict[int, Topic] = {}
+        self.runs: dict[int, TopicRun] = {}
+        self._topic_ids = count(1)
+        self._run_ids = count(1)
+
+    async def list_for_user(self, user_id: int) -> list[Topic]:
+        return [t for t in self.topics.values() if t.user_id == user_id]
+
+    async def get_for_user(self, user_id: int, topic_id: int) -> Topic | None:
+        topic = self.topics.get(topic_id)
+        if topic is None or topic.user_id != user_id:
+            return None
+        return topic
+
+    async def get_for_user_with_telegram(
+        self, user_id: int, topic_id: int
+    ) -> Topic | None:
+        return await self.get_for_user(user_id, topic_id)
+
+    async def create(
+        self,
+        *,
+        user_id: int,
+        prompt: str,
+        interval_hours: int,
+        initial_snapshot: str | None,
+        now: datetime,
+    ) -> Topic:
+        snapshot = (initial_snapshot or "").strip() or None
+        topic = Topic(
+            id=next(self._topic_ids),
+            user_id=user_id,
+            prompt=prompt,
+            interval_hours=interval_hours,
+            is_active=True,
+            last_snapshot=snapshot,
+            last_run_at=now if snapshot else None,
+            next_run_at=compute_next_run_at(interval_hours, from_time=now)
+            if snapshot
+            else now,
+            telegram_id=1,
+        )
+        self.topics[topic.id] = topic
+        return topic
+
+    async def save(self, topic: Topic) -> Topic:
+        self.topics[topic.id] = topic
+        return topic
+
+    async def delete(self, user_id: int, topic_id: int) -> None:
+        topic = await self.get_for_user(user_id, topic_id)
+        if topic:
+            del self.topics[topic_id]
+
+    async def list_runs(
+        self, user_id: int, topic_id: int, *, limit: int = 20
+    ) -> list[TopicRun]:
+        return [
+            run
+            for run in self.runs.values()
+            if run.topic_id == topic_id
+        ][:limit]
+
+    async def claim_due(self, *, now: datetime, limit: int = 20) -> list[Topic]:
+        due = [
+            t
+            for t in self.topics.values()
+            if t.is_active and t.next_run_at is not None and t.next_run_at <= now
+        ]
+        due.sort(key=lambda t: t.next_run_at or now)
+        claimed = due[:limit]
+        for topic in claimed:
+            topic.next_run_at = compute_next_run_at(topic.interval_hours, from_time=now)
+        return claimed
+
+    async def add_run(
+        self,
+        *,
+        topic_id: int,
+        started_at: datetime,
+        status: str,
+        finished_at: datetime | None = None,
+        raw_output: str | None = None,
+        delta_summary: str | None = None,
+        error: str | None = None,
+    ) -> TopicRun:
+        run = TopicRun(
+            id=next(self._run_ids),
+            topic_id=topic_id,
+            started_at=started_at,
+            status=status,
+            finished_at=finished_at,
+            raw_output=raw_output,
+            delta_summary=delta_summary,
+            error=error,
+        )
+        self.runs[run.id] = run
+        return run
+
+    async def update_run(
+        self,
+        run_id: int,
+        *,
+        status: str,
+        finished_at: datetime | None = None,
+        raw_output: str | None = None,
+        delta_summary: str | None = None,
+        error: str | None = None,
+    ) -> None:
+        run = self.runs[run_id]
+        run.status = status
+        run.finished_at = finished_at
+        if raw_output is not None:
+            run.raw_output = raw_output
+        run.delta_summary = delta_summary
+        if error is not None:
+            run.error = error
