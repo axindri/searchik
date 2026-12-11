@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { copy } from "../copy";
 import { accountLabel, avatarAcronym } from "../lib/userDisplay";
 import type { UserProfile } from "../types";
-import { BrandMark } from "./BrandMark";
 
 type Props = {
   user: UserProfile;
@@ -20,11 +19,12 @@ export function AppHeader({ user }: Props) {
         onClick={() => navigate("/")}
         aria-label={copy.appName}
       >
-        <BrandMark size={40} className="brand-mark" />
         <img
           className="app-header-title"
-          src="/logo-title.png"
+          src="/logo-title.webp"
           alt={copy.appName}
+          width={168}
+          height={67}
           draggable={false}
         />
       </button>
