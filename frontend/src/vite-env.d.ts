@@ -19,6 +19,10 @@ interface TelegramWebApp {
   expand: () => void;
   themeParams: Record<string, string>;
   colorScheme: "light" | "dark";
+  onEvent: (eventType: string, callback: () => void) => void;
+  offEvent: (eventType: string, callback: () => void) => void;
+  setHeaderColor?: (color: string) => void;
+  setBackgroundColor?: (color: string) => void;
 }
 
 interface Window {

@@ -5,8 +5,36 @@ body,
   min-height: 100%;
 }
 
+html,
+body,
+#root,
+.theme-root {
+  min-height: 100%;
+}
+
+.theme-root {
+  background: var(
+    --tg-theme-secondary-bg-color,
+    var(--tgui--secondary_bg_color, #efeff4)
+  );
+  color: var(--tg-theme-text-color, var(--tgui--text_color, inherit));
+}
+
 body {
-  background: var(--tg-theme-secondary-bg-color, #efeff4);
+  background: var(
+    --tg-theme-secondary-bg-color,
+    var(--tgui--secondary_bg_color, #efeff4)
+  );
+  color: var(--tg-theme-text-color, var(--tgui--text_color, inherit));
+}
+
+html[data-appearance="dark"] body,
+html[data-appearance="dark"] .theme-root {
+  background: var(
+    --tg-theme-secondary-bg-color,
+    var(--tgui--secondary_bg_color, #1c1c1d)
+  );
+  color: var(--tg-theme-text-color, var(--tgui--text_color, #ffffff));
 }
 
 .app {

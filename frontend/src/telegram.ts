@@ -9,5 +9,7 @@ export function initTelegram(): TelegramWebApp | null {
   }
   webApp.ready();
   webApp.expand();
+  webApp.setHeaderColor?.("secondary_bg_color");
+  webApp.setBackgroundColor?.("secondary_bg_color");
   return webApp;
 }
