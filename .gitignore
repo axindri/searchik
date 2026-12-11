@@ -1,0 +1,16 @@
+.venv/
+backend/.venv/
+__pycache__/
+*.pyc
+.env
+node_modules/
+dist/
+.DS_Store
+pgdata/
+nginx/ssl/*.pem
+nginx/ssl/*.key
+certbot/conf/live/
+certbot/conf/archive/
+certbot/conf/renewal/
+certbot/work/
+certbot/logs/
