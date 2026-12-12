@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from searchik.analytics.feedback_notify import format_feedback_admin_message
 from searchik.analytics.models import AdminAnalyticsState
 from searchik.analytics.report import (
     collect_snapshot,
@@ -13,6 +14,8 @@ from searchik.analytics.report import (
 )
 from searchik.config import get_settings
 from searchik.database import SessionLocal, init_db
+from searchik.feedback.models import Feedback
+from searchik.feedback.repository import SqlAlchemyFeedbackRepository
 from searchik.logging import get_logger
 from searchik.telegram.messages import send_telegram_message
 
@@ -24,10 +27,49 @@ async def _load_or_init_cursor(db) -> AdminAnalyticsState:
     if row is not None:
         return row
     now = datetime.now(timezone.utc)
-    row = AdminAnalyticsState(id=1, last_report_at=now)
+    row = AdminAnalyticsState(id=1, last_report_at=now, last_notified_feedback_id=0)
     db.add(row)
     await db.flush()
     return row
+
+
+async def _bootstrap_feedback_cursor(db, cursor: AdminAnalyticsState) -> None:
+    if cursor.last_notified_feedback_id != 0:
+        return
+    max_id = int(
+        await db.scalar(select(func.coalesce(func.max(Feedback.id), 0))) or 0
+    )
+    if max_id > 0:
+        cursor.last_notified_feedback_id = max_id
+        logger.info(
+            "Feedback notify cursor bootstrapped to max_id=%s (skip backlog)",
+            max_id,
+        )
+
+
+async def _deliver_pending_feedback(
+    db,
+    *,
+    cursor: AdminAnalyticsState,
+    admin_id: int,
+    bot_token: str,
+) -> bool:
+    await _bootstrap_feedback_cursor(db, cursor)
+    repo = SqlAlchemyFeedbackRepository(db)
+    pending = await repo.list_after_id(cursor.last_notified_feedback_id, limit=30)
+    for row in pending:
+        text = format_feedback_admin_message(row)
+        sent = await send_telegram_message(bot_token, admin_id, text)
+        if not sent:
+            logger.error(
+                "Feedback notify failed feedback_id=%s chat_id=%s",
+                row.id,
+                admin_id,
+            )
+            return False
+        cursor.last_notified_feedback_id = row.id
+        logger.info("Feedback notify sent feedback_id=%s", row.id)
+    return True
 
 
 async def tick() -> None:
@@ -44,6 +86,16 @@ async def tick() -> None:
     now = datetime.now(timezone.utc)
     async with SessionLocal() as db:
         cursor = await _load_or_init_cursor(db)
+
+        if not await _deliver_pending_feedback(
+            db,
+            cursor=cursor,
+            admin_id=admin_id,
+            bot_token=bot_token,
+        ):
+            await db.rollback()
+            return
+
         since = cursor.last_report_at
         if since.tzinfo is None:
             since = since.replace(tzinfo=timezone.utc)

@@ -17,3 +17,6 @@ class AdminAnalyticsState(Base):
         server_default=func.now(),
         nullable=False,
     )
+    last_notified_feedback_id: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )

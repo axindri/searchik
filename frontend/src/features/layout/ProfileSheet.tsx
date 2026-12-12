@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, Monitor, Moon, Sun } from "lucide-react";
+import { ChevronDown, MessageCircle, Monitor, Moon, Sun } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
@@ -68,6 +69,7 @@ function ProfileThemeSwitch() {
 
 export function ProfileSheet({ user }: Props) {
   const subtitle = profileSubtitle(user);
+  const navigate = useNavigate();
 
   return (
     <Sheet>
@@ -92,6 +94,14 @@ export function ProfileSheet({ user }: Props) {
         </SheetHeader>
 
         <div className="flex flex-col gap-3 px-4 pb-2 pt-4">
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => navigate("/feedback")}
+          >
+            <MessageCircle data-icon="inline-start" />
+            {copy.feedback}
+          </Button>
           <Field>
             <FieldLabel>{copy.profileAppearance}</FieldLabel>
             <ProfileThemeSwitch />

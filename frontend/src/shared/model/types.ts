@@ -70,6 +70,28 @@ export type TopicNotifyPayload = {
   text: string;
 };
 
+export type FeedbackPreset = {
+  key: string;
+  label: string;
+};
+
+export type FeedbackCreatePayload = {
+  topic_id: number;
+  is_freeform: boolean;
+  preset_key?: string;
+  message?: string;
+};
+
+export type Feedback = {
+  id: number;
+  topic_id: number;
+  topic_prompt: string;
+  preset_key: string | null;
+  message: string | null;
+  is_freeform: boolean;
+  created_at: string;
+};
+
 export type TopicUpdatePayload = {
   prompt?: string;
   interval_hours?: number;

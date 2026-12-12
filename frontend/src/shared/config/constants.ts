@@ -5,6 +5,7 @@ export const API_PATHS = {
   authTelegram: "/api/auth/telegram",
   me: "/api/me",
   topics: "/api/topics",
+  feedback: "/api/feedback",
 } as const;
 
 export const TELEGRAM_INIT_DATA_HEADER = "X-Telegram-Init-Data";
@@ -30,3 +31,6 @@ export const DAY_INTERVAL = {
 /** Keep in sync with backend `topics/constants.py`. */
 export const TOPIC_PROMPT_MIN_LENGTH = 3;
 export const TOPIC_PROMPT_MAX_LENGTH = 4000;
+
+/** Keep in sync with backend `feedback/constants.py`. */
+export const FEEDBACK_MESSAGE_MAX_LENGTH = 500;

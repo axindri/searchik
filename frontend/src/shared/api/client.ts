@@ -1,5 +1,8 @@
 import { API_PATHS, DEBUG_INIT_DATA } from "@/shared/config/constants";
 import type {
+  Feedback,
+  FeedbackCreatePayload,
+  FeedbackPreset,
   HealthResponse,
   Topic,
   TopicCreatePayload,
@@ -116,6 +119,25 @@ export async function deleteTopic(topicId: number, initData?: string): Promise<v
     initData,
     expectJson: false,
     fallbackError: "Delete topic failed",
+  });
+}
+
+export async function listFeedbackPresets(initData?: string): Promise<FeedbackPreset[]> {
+  return apiRequest<FeedbackPreset[]>(`${API_PATHS.feedback}/presets`, {
+    initData,
+    fallbackError: "Feedback presets failed",
+  });
+}
+
+export async function createFeedback(
+  payload: FeedbackCreatePayload,
+  initData?: string,
+): Promise<Feedback> {
+  return apiRequest<Feedback>(API_PATHS.feedback, {
+    method: "POST",
+    body: payload,
+    initData,
+    fallbackError: "Feedback failed",
   });
 }
 

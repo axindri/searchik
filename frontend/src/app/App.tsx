@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage";
 import { AppHeader } from "@/features/layout/AppHeader";
 import { useSession } from "@/features/session/useSession";
+import { FeedbackPage } from "@/features/feedback/FeedbackPage";
 import { TopicsPage } from "@/features/topics/TopicsPage";
 import { TELEGRAM_BOT_URL } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
@@ -50,6 +51,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<OnboardingPage />} />
           <Route path="/topics" element={<TopicsPage initData={initData} />} />
+          <Route path="/feedback" element={<FeedbackPage initData={initData} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

@@ -7,6 +7,7 @@ from searchik.auth.router import router as auth_router
 from searchik.config import get_settings
 from searchik.logging import get_logger, setup_logging
 from searchik.database import init_db
+from searchik.feedback.router import router as feedback_router
 from searchik.topics.router import router as topics_router
 
 logger = get_logger(__name__)
@@ -36,6 +37,7 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(topics_router)
+app.include_router(feedback_router)
 
 
 @app.get("/api/health")
