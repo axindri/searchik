@@ -1,5 +1,8 @@
 .PHONY: redeploy deploy
 
+GIT_SHA := $(shell git rev-parse --short=8 HEAD 2>/dev/null || echo unknown)
+export GIT_SHA
+
 redeploy:
 	docker compose down -v --remove-orphans
 	git pull

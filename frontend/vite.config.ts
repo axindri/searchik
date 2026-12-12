@@ -1,14 +1,25 @@
-import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const appVersion = (
-  JSON.parse(readFileSync(path.join(__dirname, "package.json"), "utf8")) as {
-    version: string;
+function resolveGitSha(): string {
+  const fromEnv = process.env.VITE_GIT_SHA?.trim();
+  if (fromEnv) {
+    return fromEnv;
   }
-).version;
+  try {
+    return execSync("git rev-parse --short=8 HEAD", {
+      encoding: "utf8",
+      cwd: path.join(__dirname, ".."),
+    }).trim();
+  } catch {
+    return "dev";
+  }
+}
+
+const appVersion = resolveGitSha();
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

@@ -69,6 +69,7 @@ services:
       context: ./frontend
       args:
         VITE_BOT_USERNAME: ${BOT_USERNAME}
+        VITE_GIT_SHA: ${GIT_SHA:-unknown}
     restart: unless-stopped
     logging: *default-logging
 
