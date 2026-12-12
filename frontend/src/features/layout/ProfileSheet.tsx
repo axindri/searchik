@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, MessageCircle, Monitor, Moon, Sun } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useFeedback } from "@/features/feedback/feedback-context";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
@@ -69,7 +69,7 @@ function ProfileThemeSwitch() {
 
 export function ProfileSheet({ user }: Props) {
   const subtitle = profileSubtitle(user);
-  const navigate = useNavigate();
+  const { openFeedback } = useFeedback();
 
   return (
     <Sheet>
@@ -96,11 +96,16 @@ export function ProfileSheet({ user }: Props) {
         <div className="flex flex-col gap-3 px-4 pb-2 pt-4">
           <Button
             variant="secondary"
-            className="w-full"
-            onClick={() => navigate("/feedback")}
+            className="h-auto min-h-[3.25rem] w-full flex-col items-start gap-1 px-4 py-3 text-left"
+            onClick={() => openFeedback()}
           >
-            <MessageCircle data-icon="inline-start" />
-            {copy.feedback}
+            <span className="flex w-full items-center gap-2 text-sm font-medium">
+              <MessageCircle data-icon="inline-start" />
+              {copy.feedbackProfileCta}
+            </span>
+            <span className="w-full text-xs font-normal text-muted-foreground">
+              {copy.feedbackProfileHint}
+            </span>
           </Button>
           <Field>
             <FieldLabel>{copy.profileAppearance}</FieldLabel>

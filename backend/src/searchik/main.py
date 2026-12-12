@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from searchik.auth.router import router as auth_router
+from searchik.auth.seed import ensure_debug_user
 from searchik.config import get_settings
 from searchik.logging import get_logger, setup_logging
 from searchik.database import init_db
@@ -23,6 +24,7 @@ async def lifespan(_app: FastAPI):
     setup_logging()
     logger.info("Starting searchik")
     await init_db()
+    await ensure_debug_user()
     yield
     logger.info("Stopping searchik")
 

@@ -3,6 +3,7 @@ import { OnboardingPage } from "@/features/onboarding/OnboardingPage";
 import { AppHeader } from "@/features/layout/AppHeader";
 import { useSession } from "@/features/session/useSession";
 import { FeedbackPage } from "@/features/feedback/FeedbackPage";
+import { FeedbackProvider } from "@/features/feedback/feedback-context";
 import { TopicsPage } from "@/features/topics/TopicsPage";
 import { TELEGRAM_BOT_URL } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
@@ -45,16 +46,18 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader user={user} />
-      <main>
-        <Routes>
-          <Route path="/" element={<OnboardingPage />} />
-          <Route path="/topics" element={<TopicsPage initData={initData} />} />
-          <Route path="/feedback" element={<FeedbackPage initData={initData} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-    </div>
+    <FeedbackProvider initData={initData}>
+      <div className="min-h-screen bg-background">
+        <AppHeader user={user} />
+        <main>
+          <Routes>
+            <Route path="/" element={<OnboardingPage />} />
+            <Route path="/topics" element={<TopicsPage initData={initData} />} />
+            <Route path="/feedback" element={<FeedbackPage initData={initData} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </FeedbackProvider>
   );
 }

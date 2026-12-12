@@ -7,10 +7,10 @@ from searchik.feedback.rules import validate_feedback_payload
 def test_preset_requires_valid_key() -> None:
     key, msg = validate_feedback_payload(
         is_freeform=False,
-        preset_key="incomplete",
+        preset_key="search_results",
         message=None,
     )
-    assert key == "incomplete"
+    assert key == "search_results"
     assert msg is None
 
 

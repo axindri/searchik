@@ -1,5 +1,6 @@
 import { RefreshCw, Send, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { TopicFeedbackButton } from "@/features/feedback/TopicFeedbackButton";
 import { TopicAnswer } from "@/features/topics/components/TopicAnswer";
 import {
   Accordion,
@@ -186,6 +187,8 @@ export function TopicCard({
           {checking ? <Spinner data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}
           {checking ? copy.checkingBusy : copy.check}
         </Button>
+
+        <TopicFeedbackButton topic={topic} disabled={topicBusy} />
 
         <AlertDialog>
           <AlertDialogTrigger asChild>
