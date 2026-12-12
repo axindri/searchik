@@ -24,6 +24,11 @@ def test_require_usable_rejects_no_news() -> None:
         require_usable_search_snapshot("Нового не найдено.")
 
 
+def test_require_usable_accepts_parsed_news_bullets() -> None:
+    snapshot = "• [12.12.2026] В **Москве** опубликовали новость о транспорте."
+    assert require_usable_search_snapshot(snapshot) == snapshot
+
+
 def test_rejects_too_long_prompt() -> None:
     with pytest.raises(ValidationError, match="длинная"):
         validate_topic_prompt("x" * 4001)

@@ -14,6 +14,7 @@ from searchik.exceptions import (
 )
 from searchik.topics.rules import (
     TOPIC_FORBIDDEN_MESSAGE,
+    TOPIC_NO_NEWS_MESSAGE,
     compute_next_run_at,
     is_moderation_refusal,
     is_no_new_snapshot,
@@ -29,6 +30,8 @@ from searchik.topics.constants import TopicRunStatus
 
 logger = get_logger(__name__)
 
+SEARCH_CREATE_ATTEMPTS = 3
+
 FormatFound = Callable[[str, str], str]
 FormatUpdate = Callable[[str, str], str]
 
@@ -37,6 +40,45 @@ FormatUpdate = Callable[[str, str], str]
 class PreviewResult:
     snapshot: str
     notified: bool = False
+
+
+async def _search_usable_snapshot(
+    search: SearchPort,
+    prompt: str,
+    *,
+    with_conclusions: bool,
+    with_sources: bool,
+    with_emojis: bool,
+    attempts: int = SEARCH_CREATE_ATTEMPTS,
+) -> str:
+    """Run web search with retries when the model returns a no-news-only answer."""
+    last_error: ValidationError | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            raw = (
+                await search.search(
+                    prompt,
+                    with_conclusions=with_conclusions,
+                    with_sources=with_sources,
+                    with_emojis=with_emojis,
+                )
+            ).strip()
+        except Exception as exc:
+            raise SearchError(str(exc)) from exc
+        try:
+            return require_usable_search_snapshot(raw)
+        except ValidationError as exc:
+            if str(exc) != TOPIC_NO_NEWS_MESSAGE:
+                raise
+            last_error = exc
+            logger.info(
+                "Search returned no confirmed news (attempt %s/%s) prompt_len=%s",
+                attempt,
+                attempts,
+                len(prompt),
+            )
+    assert last_error is not None
+    raise last_error
 
 
 async def list_topics(topic_repo: TopicRepository, user: User) -> list[Topic]:
@@ -65,18 +107,15 @@ async def create_topic(
     emojis = bool(with_emojis)
     snapshot = (initial_snapshot or "").strip()
     if not snapshot:
-        try:
-            snapshot = (
-                await search.search(
-                    trimmed,
-                    with_conclusions=conclusions,
-                    with_sources=sources,
-                    with_emojis=emojis,
-                )
-            ).strip()
-        except Exception as exc:
-            raise SearchError(str(exc)) from exc
-    snapshot = require_usable_search_snapshot(snapshot)
+        snapshot = await _search_usable_snapshot(
+            search,
+            trimmed,
+            with_conclusions=conclusions,
+            with_sources=sources,
+            with_emojis=emojis,
+        )
+    else:
+        snapshot = require_usable_search_snapshot(snapshot)
 
     now = clock.now()
     topic = await topic_repo.create(
@@ -165,16 +204,13 @@ async def find_now(
     with_emojis: bool = False,
 ) -> PreviewResult:
     trimmed = validate_topic_prompt(prompt)
-    try:
-        snapshot = await search.search(
-            trimmed,
-            with_conclusions=bool(with_conclusions),
-            with_sources=bool(with_sources),
-            with_emojis=bool(with_emojis),
-        )
-    except Exception as exc:
-        raise SearchError(str(exc)) from exc
-    snapshot = require_usable_search_snapshot(snapshot)
+    snapshot = await _search_usable_snapshot(
+        search,
+        trimmed,
+        with_conclusions=bool(with_conclusions),
+        with_sources=bool(with_sources),
+        with_emojis=bool(with_emojis),
+    )
     return PreviewResult(snapshot=snapshot, notified=False)
 
 

@@ -25,17 +25,31 @@ def _client(settings: Settings) -> OpenAI:
     )
 
 
+_NO_NEWS_LINE_RE = re.compile(
+    r"^(?:•\s*)?нового не найдено",
+    re.IGNORECASE,
+)
+
+
+def _is_no_news_only_line(line: str) -> bool:
+    return bool(_NO_NEWS_LINE_RE.match(line.strip()))
+
+
 def _normalize_no_news(text: str, *, empty_ok: bool = False) -> str:
-    """Collapse verbose «no news» variants to the exact canonical phrase."""
+    """Collapse pure «no news» answers; strip stray no-news bullets from lists."""
     stripped = text.strip()
     if not stripped:
         return "" if empty_ok else NO_NEWS_EXACT
-    lowered = stripped.lower()
-    if lowered.startswith("нового не найдено"):
+    if "\n" not in stripped and _is_no_news_only_line(stripped):
         return NO_NEWS_EXACT
-    if lowered.startswith("•") and "нового не найдено" in lowered:
+
+    lines = [line for line in stripped.splitlines() if line.strip()]
+    kept = [line for line in lines if not _is_no_news_only_line(line)]
+    if not kept:
         return NO_NEWS_EXACT
-    return stripped
+    if len(kept) == len(lines):
+        return stripped
+    return "\n".join(kept)
 
 
 def _clip(text: str, limit: int = SNAPSHOT_MAX_CHARS) -> str:

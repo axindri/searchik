@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
+from searchik.topics.snapshot import parse_snapshot
 from searchik.topics.constants import (
     MAX_TOPIC_INTERVAL_HOURS,
     MAX_TOPIC_PROMPT_LENGTH,
@@ -75,6 +76,9 @@ def require_usable_search_snapshot(snapshot: str) -> str:
         raise ValidationError(TOPIC_NO_NEWS_MESSAGE)
     if is_moderation_refusal(text):
         raise ValidationError(TOPIC_FORBIDDEN_MESSAGE)
+    parsed = parse_snapshot(text)
+    if parsed.items:
+        return text
     if is_no_new_snapshot(text):
         raise ValidationError(TOPIC_NO_NEWS_MESSAGE)
     return text
