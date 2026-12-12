@@ -8,7 +8,7 @@ Full reference: [shadcn/ui docs](https://ui.shadcn.com). Project uses **radix-no
 
 - **Vite** + **React 18** + **TypeScript**
 - **react-router-dom** for routes
-- **Tailwind CSS v4** — `src/app/globals.css` (`@import "tailwindcss"`, theme tokens)
+- **Tailwind CSS v4** — `src/app/globals.css` (`@import "tailwindcss"`, theme tokens). Brand colors live in `:root` / `.dark` CSS variables (`--primary`, `--accent`, …); tune in OKLCH to match logo — do not hardcode colors in components.
 - **shadcn/ui** components in `src/shared/ui/` (add via CLI only)
 - **lucide-react** icons (`iconLibrary` in `components.json`)
 - **sonner** toasts (`shared/lib/toast.ts`)
