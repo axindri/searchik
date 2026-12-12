@@ -10,6 +10,16 @@ def test_allows_normal_topic() -> None:
     assert validate_topic_prompt("новости про LLM") == "новости про LLM"
 
 
+def test_rejects_too_short_prompt() -> None:
+    with pytest.raises(ValidationError, match="короткая"):
+        validate_topic_prompt("ab")
+
+
+def test_rejects_too_long_prompt() -> None:
+    with pytest.raises(ValidationError, match="длинная"):
+        validate_topic_prompt("x" * 4001)
+
+
 @pytest.mark.parametrize(
     "prompt",
     [

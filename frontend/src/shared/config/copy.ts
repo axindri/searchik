@@ -13,6 +13,7 @@ export const copy = {
   promoCta: "Отслеживать",
   themesLoadError: "Темы не загрузились",
   promptTooShort: "Напишите тему подробнее",
+  promptTooLong: "Тема слишком длинная",
   findFailed: "Не получилось найти",
   nothingToSend: "Нечего отправлять",
   sent: "Отправлено",

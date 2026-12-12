@@ -65,10 +65,47 @@ npx shadcn@latest add <component> -y
 - **Button** loading: `Spinner` + `data-icon` + `disabled` (no `isLoading` prop).
 - Icons in **Button**: `data-icon="inline-start|inline-end"`; avoid `size-4` on icons inside shadcn components.
 
+### Typography (size scale)
+
+Use **only** Tailwind steps from the project scale — no `text-[13px]`, arbitrary `leading-[1.37]`, or mixed sizes for the same UI role. shadcn components already encode defaults; feature code should **match** them, not invent parallel sizes.
+
+| Role | Classes | Use for |
+|------|---------|---------|
+| **Caption** | `text-xs` + `text-muted-foreground` | Dates, badges meta, tight list footnotes |
+| **Body / UI default** | `text-sm` + `leading-normal` | Descriptions, list text, controls labels, helper copy beside fields |
+| **Emphasis in body** | `text-sm` + `font-medium` | Item titles, accordion triggers, inline emphasis |
+| **Block title** | `text-base` + `font-medium` (+ `leading-snug` if multi-line) | Card titles, dialog/sheet titles |
+| **Page hero** | `text-lg` + `font-medium` | Rare — onboarding headline, large avatar initials only |
+| **Form labels** | use **FieldLabel** / **Label** (`text-sm font-medium`) | Never duplicate with custom `text-xs` labels |
+| **Form hints** | use **FieldDescription** (`text-sm text-muted-foreground`) | Same size as adjacent body; min/max hints on sliders, toggles, etc. |
+| **User input** | follow **Input** / **Textarea** (mobile `text-base`, `md:text-sm`) | Do not shrink field text with `text-xs` |
+
+**Line height:** `leading-none` — single-line controls aligned with icons; `leading-snug` — titles; `leading-normal` — paragraphs and descriptions; `leading-relaxed` — long readable blocks (e.g. answer text).
+
+**Weight:** `font-normal` secondary copy, `font-medium` labels and titles — avoid `font-semibold` in feature screens unless matching an existing shadcn primitive.
+
+When two texts sit on the **same row** (e.g. slider bounds and field hint), they must share the **same text step** (`text-sm` with `FieldDescription`, not `text-xs`).
+
+### Corner radius (scale)
+
+Corners come from **one** baseline: `--radius` in `src/app/globals.css` (derived tokens `--radius-sm` … `--radius-4xl` in `@theme`). Tune the whole app by editing `--radius`, not random per-screen overrides.
+
+| Step | Tailwind class | Typical use |
+|------|----------------|-------------|
+| SM | `rounded-md` | Tab triggers, compact inner controls |
+| MD | `rounded-lg` | Buttons, inputs, textarea, `TabsList`, toggles |
+| LG | `rounded-xl` | Sheet corners, medium surfaces |
+| XL | `rounded-2xl` | **Card**, dialog, empty state, large panels |
+| Pill | `rounded-4xl` | **Badge**, fully rounded chips |
+
+**Rules:** no arbitrary `rounded-[…]` in `features/` (shadcn `shared/ui` may use `rounded-[min(var(--radius-md),…)]` for size variants). Reuse primitives (**Card**, **Button**, **Badge**) so radius stays consistent. On muted backgrounds (e.g. inactive tabs), badges/counts use **`Badge variant="outline"`** with `bg-background` / visible border — not `secondary`, which blends into the track.
+
+Baseline: `--radius: 1rem` — mobile-friendly, clearly rounded.
+
 ### Styling
 
 - Semantic tokens: `bg-background`, `text-muted-foreground`, `border-border` — avoid raw color utilities and manual `dark:` overrides on components.
-- `className` for **layout** (flex, gap, w-full), not overriding component typography/colors.
+- `className` for **layout** (flex, gap, w-full), not overriding component typography/colors. If you need a new text style, map it to the table above instead of adding one-off utilities.
 
 ### Telegram
 

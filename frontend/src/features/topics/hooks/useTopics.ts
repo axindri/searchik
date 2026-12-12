@@ -10,7 +10,11 @@ import {
   updateTopic,
 } from "@/shared/api/client";
 import { copy } from "@/shared/config/copy";
-import { DEBUG_INIT_DATA } from "@/shared/config/constants";
+import {
+  DEBUG_INIT_DATA,
+  TOPIC_PROMPT_MAX_LENGTH,
+  TOPIC_PROMPT_MIN_LENGTH,
+} from "@/shared/config/constants";
 import { useActionLock } from "@/shared/hooks/useActionLock";
 import { sliderBounds, toIntervalHours } from "@/shared/lib/interval";
 import { appToast } from "@/shared/lib/toast";
@@ -89,8 +93,12 @@ export function useTopics(initData: string) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmed = prompt.trim();
-    if (trimmed.length < 3) {
+    if (trimmed.length < TOPIC_PROMPT_MIN_LENGTH) {
       appToast.error(copy.promptTooShort);
+      return;
+    }
+    if (trimmed.length > TOPIC_PROMPT_MAX_LENGTH) {
+      appToast.error(copy.promptTooLong);
       return;
     }
     await runLocked(async () => {

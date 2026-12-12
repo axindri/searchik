@@ -27,8 +27,16 @@ import { Spinner } from "@/shared/ui/spinner";
 import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import {
+  TOPIC_PROMPT_MAX_LENGTH,
+  TOPIC_PROMPT_MIN_LENGTH,
+} from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
-import { formatUnitValue, sliderBounds } from "@/shared/lib/interval";
+import {
+  formatUnitValue,
+  formatUnitValueShort,
+  sliderBounds,
+} from "@/shared/lib/interval";
 import type { IntervalUnit } from "@/shared/model/types";
 
 type Props = {
@@ -75,20 +83,25 @@ export function TopicCreateForm({
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="topic-prompt">{copy.themeFieldHeader}</FieldLabel>
+              <FieldDescription className="mb-1">
+                {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
+              </FieldDescription>
               <Textarea
                 id="topic-prompt"
                 placeholder={copy.themePlaceholder}
                 value={prompt}
                 onChange={(e) => onPromptChange(e.target.value)}
+                minLength={TOPIC_PROMPT_MIN_LENGTH}
+                maxLength={TOPIC_PROMPT_MAX_LENGTH}
                 rows={4}
-                className="min-h-28 resize-none"
+                className="field-sizing-fixed max-h-52 min-h-32 resize-none overflow-y-auto"
               />
             </Field>
 
             <FieldSet>
-              <Field>
+              <Field className="gap-1.5">
                 <FieldLabel>{copy.howOften}</FieldLabel>
-                <FieldDescription>
+                <FieldDescription className="mb-0">
                   {copy.intervalHint} {formatUnitValue(unit, unitValue)}
                 </FieldDescription>
                 <ToggleGroup
@@ -107,14 +120,24 @@ export function TopicCreateForm({
                     {copy.days}
                   </ToggleGroupItem>
                 </ToggleGroup>
-                <Slider
-                  className="mt-4"
-                  min={bounds.min}
-                  max={bounds.max}
-                  step={bounds.step}
-                  value={[unitValue]}
-                  onValueChange={(values) => onUnitValueChange(values[0] ?? bounds.min)}
-                />
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <span className="shrink-0 text-left text-sm leading-normal font-normal text-muted-foreground tabular-nums">
+                    {formatUnitValueShort(unit, bounds.min)}
+                  </span>
+                  <Slider
+                    className="min-w-0 flex-1"
+                    min={bounds.min}
+                    max={bounds.max}
+                    step={bounds.step}
+                    value={[unitValue]}
+                    onValueChange={(values) =>
+                      onUnitValueChange(values[0] ?? bounds.min)
+                    }
+                  />
+                  <span className="shrink-0 text-right text-sm leading-normal font-normal text-muted-foreground tabular-nums">
+                    {formatUnitValueShort(unit, bounds.max)}
+                  </span>
+                </div>
               </Field>
             </FieldSet>
 

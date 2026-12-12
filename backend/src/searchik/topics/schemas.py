@@ -2,11 +2,19 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from searchik.topics.constants import MAX_TOPIC_INTERVAL_HOURS, MIN_TOPIC_INTERVAL_HOURS
+from searchik.topics.constants import (
+    MAX_TOPIC_INTERVAL_HOURS,
+    MAX_TOPIC_PROMPT_LENGTH,
+    MIN_TOPIC_INTERVAL_HOURS,
+    MIN_TOPIC_PROMPT_LENGTH,
+)
 
 
 class TopicCreate(BaseModel):
-    prompt: str = Field(min_length=3, max_length=4000)
+    prompt: str = Field(
+        min_length=MIN_TOPIC_PROMPT_LENGTH,
+        max_length=MAX_TOPIC_PROMPT_LENGTH,
+    )
     interval_hours: int = Field(
         default=24,
         ge=MIN_TOPIC_INTERVAL_HOURS,
@@ -18,7 +26,10 @@ class TopicCreate(BaseModel):
 
 
 class TopicPreviewRequest(BaseModel):
-    prompt: str = Field(min_length=3, max_length=4000)
+    prompt: str = Field(
+        min_length=MIN_TOPIC_PROMPT_LENGTH,
+        max_length=MAX_TOPIC_PROMPT_LENGTH,
+    )
     with_conclusions: bool = False
     with_sources: bool = False
 
@@ -29,7 +40,10 @@ class TopicPreviewOut(BaseModel):
 
 
 class TopicNotifyRequest(BaseModel):
-    prompt: str = Field(min_length=3, max_length=4000)
+    prompt: str = Field(
+        min_length=MIN_TOPIC_PROMPT_LENGTH,
+        max_length=MAX_TOPIC_PROMPT_LENGTH,
+    )
     text: str = Field(min_length=1, max_length=2500)
 
 
@@ -38,7 +52,11 @@ class TopicNotifyOut(BaseModel):
 
 
 class TopicUpdate(BaseModel):
-    prompt: str | None = Field(default=None, min_length=3, max_length=4000)
+    prompt: str | None = Field(
+        default=None,
+        min_length=MIN_TOPIC_PROMPT_LENGTH,
+        max_length=MAX_TOPIC_PROMPT_LENGTH,
+    )
     interval_hours: int | None = Field(
         default=None,
         ge=MIN_TOPIC_INTERVAL_HOURS,

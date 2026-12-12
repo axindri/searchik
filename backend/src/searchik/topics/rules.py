@@ -3,7 +3,12 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
-from searchik.topics.constants import MAX_TOPIC_INTERVAL_HOURS, MIN_TOPIC_INTERVAL_HOURS
+from searchik.topics.constants import (
+    MAX_TOPIC_INTERVAL_HOURS,
+    MAX_TOPIC_PROMPT_LENGTH,
+    MIN_TOPIC_INTERVAL_HOURS,
+    MIN_TOPIC_PROMPT_LENGTH,
+)
 from searchik.exceptions import ValidationError
 
 TOPIC_FORBIDDEN_MESSAGE = (
@@ -38,8 +43,10 @@ def validate_interval_hours(interval_hours: int) -> int:
 
 def validate_topic_prompt(prompt: str) -> str:
     trimmed = prompt.strip()
-    if len(trimmed) < 3:
+    if len(trimmed) < MIN_TOPIC_PROMPT_LENGTH:
         raise ValidationError("Тема слишком короткая")
+    if len(trimmed) > MAX_TOPIC_PROMPT_LENGTH:
+        raise ValidationError("Тема слишком длинная")
     if _FORBIDDEN_TOPIC_RE.search(trimmed):
         raise ValidationError(TOPIC_FORBIDDEN_MESSAGE)
     return trimmed

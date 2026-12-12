@@ -26,3 +26,7 @@ export const DAY_INTERVAL = {
   max: 30,
   step: 1,
 } as const;
+
+/** Keep in sync with backend `topics/constants.py`. */
+export const TOPIC_PROMPT_MIN_LENGTH = 3;
+export const TOPIC_PROMPT_MAX_LENGTH = 4000;

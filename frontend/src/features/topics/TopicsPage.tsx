@@ -3,6 +3,7 @@ import { TopicCreateForm } from "@/features/topics/components/TopicCreateForm";
 import { TopicList } from "@/features/topics/components/TopicList";
 import { useTopics } from "@/features/topics/hooks/useTopics";
 import { copy } from "@/shared/config/copy";
+import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { PageLayout } from "@/shared/ui/page-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -14,27 +15,21 @@ type Props = {
 export function TopicsPage({ initData }: Props) {
   const topics = useTopics(initData);
 
+  const bottomNav = topics.showTabbar;
+
   return (
-    <PageLayout className="gap-6 py-6">
+    <PageLayout
+      className={cn(
+        "gap-6 py-6",
+        bottomNav &&
+          "pb-[calc(5rem+max(1rem,env(safe-area-inset-bottom)))]",
+      )}
+    >
       <Tabs
         value={topics.tab}
         onValueChange={(value) => topics.onTabChange(value as "list" | "create")}
         className="flex flex-col gap-6"
       >
-        {topics.showTabbar ? (
-          <TabsList variant="line" className="w-full">
-            <TabsTrigger value="list" className="flex-1">
-              <Rows3 data-icon="inline-start" />
-              {copy.themesTab}
-              <Badge variant="secondary">{topics.topics.length > 99 ? "99+" : topics.topics.length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="create" className="flex-1">
-              <ListPlus data-icon="inline-start" />
-              {copy.newTab}
-            </TabsTrigger>
-          </TabsList>
-        ) : null}
-
         <TabsContent value="list" className="mt-0 flex flex-col gap-4">
           <TopicList
             loading={topics.loading}
@@ -69,6 +64,38 @@ export function TopicsPage({ initData }: Props) {
             onSubmit={(e) => void topics.onSubmit(e)}
           />
         </TabsContent>
+
+        {bottomNav ? (
+          <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20">
+            <div className="pointer-events-auto mx-auto w-full max-w-lg px-4">
+              <TabsList
+                variant="default"
+                className="grid !h-14 w-full grid-cols-2 gap-1.5 rounded-2xl p-1.5 shadow-lg ring-1 ring-border/60"
+              >
+                <TabsTrigger
+                  value="list"
+                  className="!h-full min-h-9 w-full gap-2 rounded-xl border border-transparent px-2 py-0 data-active:border-border/60 data-active:shadow-none dark:data-active:border-border/60"
+                >
+                  <Rows3 data-icon="inline-start" />
+                  {copy.themesTab}
+                  <Badge
+                    variant="outline"
+                    className="border-foreground/35 bg-background text-foreground dark:border-foreground/40 dark:bg-card"
+                  >
+                    {topics.topics.length > 99 ? "99+" : topics.topics.length}
+                  </Badge>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="create"
+                  className="!h-full min-h-9 w-full gap-2 rounded-xl border border-transparent px-2 py-0 data-active:border-border/60 data-active:shadow-none dark:data-active:border-border/60"
+                >
+                  <ListPlus data-icon="inline-start" />
+                  {copy.newTab}
+                </TabsTrigger>
+              </TabsList>
+            </div>
+          </div>
+        ) : null}
       </Tabs>
     </PageLayout>
   );

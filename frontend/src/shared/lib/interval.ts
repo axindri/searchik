@@ -38,3 +38,11 @@ export function toIntervalHours(unit: IntervalUnit, value: number): number {
 export function sliderBounds(unit: IntervalUnit) {
   return unit === "hours" ? HOUR_INTERVAL : DAY_INTERVAL;
 }
+
+/** Short label for slider min/max edges (e.g. «1 ч», «30 д»). */
+export function formatUnitValueShort(unit: IntervalUnit, value: number): string {
+  if (unit === "hours") {
+    return `${value} ч`;
+  }
+  return `${value} д`;
+}
