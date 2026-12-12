@@ -8,9 +8,11 @@ from openai import OpenAI
 
 from searchik.config import Settings
 from searchik.yandex.prompts import (
+    NO_NEWS_EXACT,
     SNAPSHOT_MAX_CHARS,
     delta_system_prompt,
     search_system_prompt,
+    delta_user_message,
     search_user_message,
 )
 
@@ -21,6 +23,19 @@ def _client(settings: Settings) -> OpenAI:
         base_url=f"{settings.yandex_ai_endpoint.rstrip('/')}/v1",
         project=settings.yandex_folder_id,
     )
+
+
+def _normalize_no_news(text: str, *, empty_ok: bool = False) -> str:
+    """Collapse verbose «no news» variants to the exact canonical phrase."""
+    stripped = text.strip()
+    if not stripped:
+        return "" if empty_ok else NO_NEWS_EXACT
+    lowered = stripped.lower()
+    if lowered.startswith("нового не найдено"):
+        return NO_NEWS_EXACT
+    if lowered.startswith("•") and "нового не найдено" in lowered:
+        return NO_NEWS_EXACT
+    return stripped
 
 
 def _clip(text: str, limit: int = SNAPSHOT_MAX_CHARS) -> str:
@@ -56,15 +71,15 @@ def search_topic(
         tools=[
             {
                 "type": "web_search",
-                "search_context_size": "medium",
+                "search_context_size": "high",
                 "user_location": {"region": settings.yandex_search_region},
             }
         ],
         temperature=0.0,
-        max_output_tokens=800,
+        max_output_tokens=1200,
     )
     text = getattr(response, "output_text", None) or ""
-    return _clip(text)
+    return _clip(_normalize_no_news(text))
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -106,18 +121,17 @@ def compare_delta(
             },
             {
                 "role": "user",
-                "content": (
-                    f"Тема пользователя:\n{user_prompt}\n\n"
-                    f"Предыдущий снимок:\n{prev}\n\n"
-                    f"Новый снимок:\n{nxt}"
-                ),
+                "content": delta_user_message(user_prompt, prev, nxt),
             },
         ],
         temperature=0.0,
-        max_output_tokens=800,
+        max_output_tokens=1000,
     )
     text = getattr(response, "output_text", None) or ""
     data = _extract_json(text)
     has_delta = bool(data.get("has_delta"))
-    summary = _clip(str(data.get("summary") or ""))
+    summary = _clip(_normalize_no_news(str(data.get("summary") or ""), empty_ok=True))
+    if summary == NO_NEWS_EXACT:
+        has_delta = False
+        summary = ""
     return {"has_delta": has_delta, "summary": summary}

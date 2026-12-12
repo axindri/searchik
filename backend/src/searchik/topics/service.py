@@ -17,6 +17,7 @@ from searchik.topics.rules import (
     compute_next_run_at,
     is_moderation_refusal,
     is_no_new_snapshot,
+    require_usable_search_snapshot,
     validate_interval_hours,
     validate_topic_prompt,
 )
@@ -72,10 +73,7 @@ async def create_topic(
             ).strip()
         except Exception as exc:
             raise SearchError(str(exc)) from exc
-    if not snapshot:
-        raise SearchError("Empty search result")
-    if is_moderation_refusal(snapshot):
-        raise ValidationError(snapshot)
+    snapshot = require_usable_search_snapshot(snapshot)
 
     now = clock.now()
     topic = await topic_repo.create(
@@ -166,10 +164,7 @@ async def find_now(
         )
     except Exception as exc:
         raise SearchError(str(exc)) from exc
-    if not snapshot:
-        raise SearchError("Empty search result")
-    if is_moderation_refusal(snapshot):
-        raise ValidationError(snapshot)
+    snapshot = require_usable_search_snapshot(snapshot)
     return PreviewResult(snapshot=snapshot, notified=False)
 
 
@@ -287,6 +282,17 @@ async def process_topic(
         now = clock.now()
 
         if is_baseline:
+            if is_moderation_refusal(new_snapshot) or is_no_new_snapshot(new_snapshot):
+                await topic_repo.update_run(
+                    run.id,
+                    status=TopicRunStatus.NO_DELTA.value,
+                    finished_at=now,
+                    raw_output=new_snapshot,
+                    delta_summary=None,
+                )
+                topic.last_run_at = now
+                await topic_repo.save(topic)
+                return topic
             topic.last_snapshot = new_snapshot
             topic.last_run_at = now
             await topic_repo.save(topic)

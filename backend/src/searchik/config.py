@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     yandex_api_key: str = ""
     yandex_folder_id: str = ""
     yandex_ai_endpoint: str = "https://ai.api.cloud.yandex.net"
-    yandex_model: str = "aliceai-llm-flash"
+    yandex_model: str = "aliceai-llm"
     yandex_search_region: str = "213"
 
     worker_tick_seconds: int = 60

@@ -3,7 +3,11 @@ from __future__ import annotations
 import pytest
 
 from searchik.exceptions import ValidationError
-from searchik.topics.rules import TOPIC_FORBIDDEN_MESSAGE, validate_topic_prompt
+from searchik.topics.rules import (
+    TOPIC_FORBIDDEN_MESSAGE,
+    require_usable_search_snapshot,
+    validate_topic_prompt,
+)
 
 
 def test_allows_normal_topic() -> None:
@@ -13,6 +17,11 @@ def test_allows_normal_topic() -> None:
 def test_rejects_too_short_prompt() -> None:
     with pytest.raises(ValidationError, match="короткая"):
         validate_topic_prompt("ab")
+
+
+def test_require_usable_rejects_no_news() -> None:
+    with pytest.raises(ValidationError, match="не создаём"):
+        require_usable_search_snapshot("Нового не найдено.")
 
 
 def test_rejects_too_long_prompt() -> None:

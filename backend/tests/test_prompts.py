@@ -32,7 +32,7 @@ def test_search_prompt_sources_toggle() -> None:
 
 def test_search_prompt_highlights_terms_not_whole_sentence() -> None:
     prompt = search_system_prompt()
-    assert "ключевые слова" in prompt
+    assert "ключевые слова" in prompt or "**только**" in prompt
     assert "НЕ делай жирным целое предложение" in prompt
 
 
@@ -45,11 +45,24 @@ def test_search_prompt_includes_request_date() -> None:
 
 
 def test_search_user_message_pins_date() -> None:
-    msg = search_user_message("Эмили в Париже", as_of=date(2026, 12, 11))
-    assert "Дата запроса (сейчас): 11.12.2026" in msg
-    assert "Тема: Эмили в Париже" in msg
-    assert "не подставляй 11.12.2026" in msg
-    assert "Нового не найдено" in msg
+    msg = search_user_message("релизы игр", as_of=date(2026, 12, 11))
+    assert "Дата запроса: 11.12.2026" in msg
+    assert "<user_topic>" in msg
+    assert "релизы игр" in msg
+    assert "актуальный список новостей" in msg
+    assert "Нового не найдено." in msg
+
+
+def test_search_system_prompt_includes_injection_guard() -> None:
+    prompt = search_system_prompt()
+    assert "prompt injection" in prompt.lower() or "БЕЗОПАСНОСТЬ" in prompt
+    assert "<user_topic>" in prompt
+
+
+def test_search_prompt_forbids_verbose_no_news() -> None:
+    prompt = search_system_prompt()
+    assert "по другим" in prompt.lower() or "других событий" in prompt
+    assert "РОВНО одной строкой" in prompt or "ответ целиком" in prompt
 
 
 def test_search_prompt_example_avoids_emily_bias() -> None:

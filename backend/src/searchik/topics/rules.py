@@ -15,6 +15,11 @@ TOPIC_FORBIDDEN_MESSAGE = (
     "Эта тема недоступна: нельзя следить за запрещённым контентом."
 )
 
+TOPIC_NO_NEWS_MESSAGE = (
+    "По этой теме нет подтверждённых новостей — тему не создаём. "
+    "Уточните формулировку или попробуйте позже."
+)
+
 _FORBIDDEN_TOPIC_RE = re.compile(
     r"("
     r"порно|porn|nsfw|onlyfans|эрот|секс(?!уал\w*\s+просвет)|интим|"
@@ -61,6 +66,18 @@ def is_no_new_snapshot(text: str | None) -> bool:
     if not lowered:
         return True
     return lowered.startswith("нового не найдено")
+
+
+def require_usable_search_snapshot(snapshot: str) -> str:
+    """Reject empty, moderation, or «no news» results before persisting a topic."""
+    text = (snapshot or "").strip()
+    if not text:
+        raise ValidationError(TOPIC_NO_NEWS_MESSAGE)
+    if is_moderation_refusal(text):
+        raise ValidationError(TOPIC_FORBIDDEN_MESSAGE)
+    if is_no_new_snapshot(text):
+        raise ValidationError(TOPIC_NO_NEWS_MESSAGE)
+    return text
 
 
 def compute_next_run_at(

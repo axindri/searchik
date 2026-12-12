@@ -22,6 +22,8 @@ export const copy = {
   sendFailed: "Не отправилось",
   watching: "Отслеживаем",
   saveFailed: "Не сохранилось",
+  topicNoNews: "По теме нет новостей — тема не создана",
+  topicForbidden: "Эта тема недоступна",
   deleted: "Удалено",
   deleteFailed: "Не удалилось",
   checking: "Готово",

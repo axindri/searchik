@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from searchik.entities import User
-from searchik.exceptions import ConflictError
+from searchik.exceptions import ConflictError, ValidationError
 from searchik.topics import service as topics_service
 from searchik.topics.ports import DeltaResult
 from tests.fakes import FakeClock, FakeNotifier, FakeSearch, FakeTopicRepo
@@ -69,6 +69,28 @@ async def test_create_with_conclusions_and_sources_passes_flags() -> None:
     assert topic.with_conclusions is True
     assert topic.with_sources is True
     assert search.search_calls == [("llm news", True, True)]
+
+
+@pytest.mark.asyncio
+async def test_create_rejects_no_news_without_persisting() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "Нового не найдено."
+    clock = FakeClock()
+    with pytest.raises(ValidationError, match="не создаём"):
+        await topics_service.create_topic(
+            topic_repo=repo,
+            search=search,
+            notifier=notifier,
+            clock=clock,
+            user=_user(),
+            prompt="obscure topic",
+            interval_hours=24,
+            format_found=_format_found,
+        )
+    assert len(repo.topics) == 0
+    assert len(notifier.sent) == 0
 
 
 @pytest.mark.asyncio

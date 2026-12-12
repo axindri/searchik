@@ -120,7 +120,14 @@ export function useTopics(initData: string) {
         setTab("list");
         appToast.success(copy.watching);
       } catch (err) {
-        appToast.errorFrom(copy.saveFailed, err);
+        const message = err instanceof Error ? err.message : "";
+        if (message.includes("не создаём") || message.includes("нет подтверждённых")) {
+          appToast.error(message || copy.topicNoNews);
+        } else if (message.includes("недоступна") || message.includes("запрещён")) {
+          appToast.error(message || copy.topicForbidden);
+        } else {
+          appToast.errorFrom(copy.saveFailed, err);
+        }
       } finally {
         setSaving(false);
       }
@@ -180,9 +187,7 @@ export function useTopics(initData: string) {
         const updated = await runTopicNow(topic.id, authInitData);
         setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
         const nextSnapshot = updated.last_snapshot ?? "";
-        if (nextSnapshot === previousSnapshot) {
-          appToast.info(copy.nothingNew);
-        } else {
+        if (nextSnapshot !== previousSnapshot) {
           appToast.success(copy.checking);
         }
       } catch (err) {
