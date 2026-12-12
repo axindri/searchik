@@ -76,7 +76,7 @@ export type FeedbackPreset = {
 };
 
 export type FeedbackCreatePayload = {
-  topic_id: number;
+  topic_id?: number;
   is_freeform: boolean;
   preset_key?: string;
   message?: string;
@@ -84,7 +84,7 @@ export type FeedbackCreatePayload = {
 
 export type Feedback = {
   id: number;
-  topic_id: number;
+  topic_id: number | null;
   topic_prompt: string;
   preset_key: string | null;
   message: string | null;

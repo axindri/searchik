@@ -1,4 +1,4 @@
-import { RefreshCw, Send, Trash2 } from "lucide-react";
+import { Newspaper, RefreshCw, Send, Settings, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TopicFeedbackButton } from "@/features/feedback/TopicFeedbackButton";
 import { TopicAnswer } from "@/features/topics/components/TopicAnswer";
@@ -24,7 +24,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
@@ -35,7 +34,6 @@ import {
   FieldLabel,
 } from "@/shared/ui/field";
 import { Progress } from "@/shared/ui/progress";
-import { Separator } from "@/shared/ui/separator";
 import { Spinner } from "@/shared/ui/spinner";
 import { Switch } from "@/shared/ui/switch";
 import { copy } from "@/shared/config/copy";
@@ -111,7 +109,12 @@ export function TopicCard({
           className="w-full"
         >
           <AccordionItem value="answer">
-            <AccordionTrigger>{copy.latestAnswer}</AccordionTrigger>
+            <AccordionTrigger>
+              <span className="flex items-center gap-2">
+                <Newspaper className="size-4 shrink-0 text-muted-foreground" />
+                {copy.latestAnswer}
+              </span>
+            </AccordionTrigger>
             <AccordionContent>
               <div className="flex flex-col gap-3">
                 {checking && !answer ? (
@@ -140,7 +143,12 @@ export function TopicCard({
           </AccordionItem>
 
           <AccordionItem value="settings">
-            <AccordionTrigger>{copy.advancedSettings}</AccordionTrigger>
+            <AccordionTrigger>
+              <span className="flex items-center gap-2">
+                <Settings className="size-4 shrink-0 text-muted-foreground" />
+                {copy.advancedSettings}
+              </span>
+            </AccordionTrigger>
             <AccordionContent>
               <FieldGroup className="gap-4">
                 <Field orientation="horizontal">
@@ -180,41 +188,41 @@ export function TopicCard({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+
+        <div className="flex flex-col gap-2">
+          <Button disabled={topicBusy} className="w-full" onClick={() => onRunNow(topic)}>
+            {checking ? <Spinner data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}
+            {checking ? copy.checkingBusy : copy.check}
+          </Button>
+
+          <TopicFeedbackButton topic={topic} disabled={topicBusy} />
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" className="w-full" disabled={topicBusy}>
+                <Trash2 data-icon="inline-start" />
+                {copy.delete}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{copy.deleteConfirmTitle}</AlertDialogTitle>
+                <AlertDialogDescription>{copy.deleteConfirmBody}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <p className="text-center text-sm font-medium break-words">{topic.prompt}</p>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={() => onRemove(topic)}
+                >
+                  {copy.deleteConfirmAction}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </CardContent>
-      <Separator />
-      <CardFooter className="flex flex-col gap-2">
-        <Button disabled={topicBusy} className="w-full" onClick={() => onRunNow(topic)}>
-          {checking ? <Spinner data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}
-          {checking ? copy.checkingBusy : copy.check}
-        </Button>
-
-        <TopicFeedbackButton topic={topic} disabled={topicBusy} />
-
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="w-full" disabled={topicBusy}>
-              <Trash2 data-icon="inline-start" />
-              {copy.delete}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{copy.deleteConfirmTitle}</AlertDialogTitle>
-              <AlertDialogDescription>{copy.deleteConfirmBody}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <p className="text-center text-sm font-medium break-words">{topic.prompt}</p>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                onClick={() => onRemove(topic)}
-              >
-                {copy.deleteConfirmAction}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </CardFooter>
     </Card>
   );
 }

@@ -13,8 +13,8 @@ class Feedback(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
-    topic_id: Mapped[int] = mapped_column(
-        ForeignKey("topics.id", ondelete="CASCADE"), index=True
+    topic_id: Mapped[int | None] = mapped_column(
+        ForeignKey("topics.id", ondelete="CASCADE"), index=True, nullable=True
     )
     topic_prompt: Mapped[str] = mapped_column(Text, nullable=False)
     preset_key: Mapped[str | None] = mapped_column(Text, nullable=True)

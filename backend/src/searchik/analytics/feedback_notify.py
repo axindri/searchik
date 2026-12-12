@@ -27,9 +27,10 @@ def format_feedback_admin_message(row: Feedback) -> str:
         "",
         f"👤 {_user_label(user, row.user_id)}",
         f"📌 _{title}_",
-        f"🆔 topic\\_id: {row.topic_id}",
-        "",
     ]
+    if row.topic_id is not None:
+        lines.append(f"🆔 topic\\_id: {row.topic_id}")
+    lines.append("")
     if row.is_freeform:
         body = (row.message or "").strip()
         lines.append(f"✍️ *{escape_md('Свободное обращение')}:*")

@@ -94,7 +94,6 @@ export const copy = {
   feedbackSent: "Спасибо, сообщение отправлено",
   feedbackSendFailed: "Не удалось отправить",
   feedbackLoadError: "Не удалось загрузить форму",
-  feedbackNoTopics: "Сначала создайте хотя бы одну тему",
   feedbackPickTopic: "Выберите тему",
   feedbackPickPreset: "Выберите причину или включите свободное обращение",
   feedbackMessageRequired: "Напишите текст обращения",

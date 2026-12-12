@@ -65,6 +65,8 @@ export function FeedbackForm({
   const [presetKey, setPresetKey] = useState("");
   const [message, setMessage] = useState("");
 
+  const hasTopics = topics.length > 0;
+
   const reload = useCallback(async () => {
     setLoading(true);
     try {
@@ -88,34 +90,33 @@ export function FeedbackForm({
   }, [active, reload]);
 
   useEffect(() => {
-    if (!active || loading || topics.length === 0) {
+    if (!active || loading) {
       return;
     }
+    setPresetKey("");
+    setMessage("");
+    if (!hasTopics) {
+      setFreeform(true);
+      setTopicId("");
+      return;
+    }
+    setFreeform(false);
     if (initialTopicId != null && topics.some((t) => t.id === initialTopicId)) {
       setTopicId(String(initialTopicId));
       return;
     }
-    if (!topicId) {
-      setTopicId(String(topics[0].id));
-    }
-  }, [active, loading, topics, initialTopicId, topicId]);
-
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    setFreeform(false);
-    setPresetKey("");
-    setMessage("");
-  }, [active, initialTopicId]);
+    setTopicId((current) => current || String(topics[0].id));
+  }, [active, loading, hasTopics, topics, initialTopicId]);
 
   async function submitFeedback() {
-    const parsedTopicId = Number(topicId);
-    if (!parsedTopicId) {
+    const parsedTopicId = hasTopics ? Number(topicId) : null;
+    const useFreeform = !hasTopics || freeform;
+
+    if (hasTopics && !parsedTopicId) {
       appToast.error(copy.feedbackPickTopic);
       return;
     }
-    if (freeform) {
+    if (useFreeform) {
       const trimmed = message.trim();
       if (!trimmed) {
         appToast.error(copy.feedbackMessageRequired);
@@ -134,10 +135,10 @@ export function FeedbackForm({
     try {
       await createFeedback(
         {
-          topic_id: parsedTopicId,
-          is_freeform: freeform,
-          preset_key: freeform ? undefined : presetKey,
-          message: freeform ? message.trim() : undefined,
+          ...(parsedTopicId != null ? { topic_id: parsedTopicId } : {}),
+          is_freeform: useFreeform,
+          preset_key: useFreeform ? undefined : presetKey,
+          message: useFreeform ? message.trim() : undefined,
         },
         authInitData,
       );
@@ -163,52 +164,53 @@ export function FeedbackForm({
     );
   }
 
-  if (topics.length === 0) {
-    return <p className="text-sm text-muted-foreground">{copy.feedbackNoTopics}</p>;
-  }
-
   return (
     <form onSubmit={onFormSubmit}>
       <FieldGroup>
         {showTitle ? (
           <h2 className="text-base font-medium leading-snug">{copy.feedbackTitle}</h2>
         ) : null}
-        <Field>
-          <FieldLabel htmlFor={topicFieldId}>{copy.feedbackTopicLabel}</FieldLabel>
-          <FieldDescription>{copy.feedbackTopicHint}</FieldDescription>
-          <Select value={topicId} onValueChange={setTopicId}>
-            <SelectTrigger id={topicFieldId} className="w-full">
-              <SelectValue placeholder={copy.feedbackPickTopic} />
-            </SelectTrigger>
-            <SelectContent>
-              {topics.map((topic) => (
-                <SelectItem key={topic.id} value={String(topic.id)}>
-                  {truncateTopicPrompt(topic.prompt)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
 
-        <Field orientation="horizontal">
-          <div className="flex flex-1 flex-col gap-1">
-            <FieldLabel className="font-normal">{copy.feedbackFreeform}</FieldLabel>
-            <FieldDescription>{copy.feedbackFreeformHint}</FieldDescription>
-          </div>
-          <Switch
-            checked={freeform}
-            onCheckedChange={(checked) => {
-              setFreeform(checked);
-              if (checked) {
-                setPresetKey("");
-              } else {
-                setMessage("");
-              }
-            }}
-          />
-        </Field>
+        {hasTopics ? (
+          <Field>
+            <FieldLabel htmlFor={topicFieldId}>{copy.feedbackTopicLabel}</FieldLabel>
+            <FieldDescription>{copy.feedbackTopicHint}</FieldDescription>
+            <Select value={topicId} onValueChange={setTopicId}>
+              <SelectTrigger id={topicFieldId} className="w-full">
+                <SelectValue placeholder={copy.feedbackPickTopic} />
+              </SelectTrigger>
+              <SelectContent>
+                {topics.map((topic) => (
+                  <SelectItem key={topic.id} value={String(topic.id)}>
+                    {truncateTopicPrompt(topic.prompt)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : null}
 
-        {freeform ? (
+        {hasTopics ? (
+          <Field orientation="horizontal">
+            <div className="flex flex-1 flex-col gap-1">
+              <FieldLabel className="font-normal">{copy.feedbackFreeform}</FieldLabel>
+              <FieldDescription>{copy.feedbackFreeformHint}</FieldDescription>
+            </div>
+            <Switch
+              checked={freeform}
+              onCheckedChange={(checked) => {
+                setFreeform(checked);
+                if (checked) {
+                  setPresetKey("");
+                } else {
+                  setMessage("");
+                }
+              }}
+            />
+          </Field>
+        ) : null}
+
+        {!hasTopics || freeform ? (
           <Field>
             <FieldLabel htmlFor={messageFieldId}>{copy.feedbackMessageLabel}</FieldLabel>
             <FieldDescription>

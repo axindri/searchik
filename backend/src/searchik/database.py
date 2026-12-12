@@ -68,3 +68,6 @@ async def init_db() -> None:
                 "INTEGER NOT NULL DEFAULT 0"
             )
         )
+        await conn.execute(
+            text("ALTER TABLE feedback ALTER COLUMN topic_id DROP NOT NULL")
+        )

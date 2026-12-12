@@ -15,7 +15,7 @@ class SqlAlchemyFeedbackRepository:
         self,
         *,
         user_id: int,
-        topic_id: int,
+        topic_id: int | None,
         topic_prompt: str,
         preset_key: str | None,
         message: str | None,

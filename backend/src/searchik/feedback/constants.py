@@ -1,5 +1,8 @@
 FEEDBACK_MESSAGE_MAX_LENGTH = 500
 
+# Stored in topic_prompt when feedback is not tied to a user topic.
+FEEDBACK_UNSCOPED_TOPIC_PROMPT = "Общее обращение (без темы)"
+
 # preset_key -> Russian label (served by GET /api/feedback/presets)
 FEEDBACK_PRESETS: dict[str, str] = {
     "search_results": "Поиск: результаты неполные или неточные",
