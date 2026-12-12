@@ -34,6 +34,8 @@ type Props = {
   active?: boolean;
   onSubmitted?: () => void;
   idPrefix?: string;
+  /** When true, renders the page title above fields (sheet layout). */
+  showTitle?: boolean;
 };
 
 function truncateTopicPrompt(prompt: string, maxLen = 80): string {
@@ -49,6 +51,7 @@ export function FeedbackForm({
   active = true,
   onSubmitted,
   idPrefix = "feedback",
+  showTitle = false,
 }: Props) {
   const authInitData = initData || DEBUG_INIT_DATA;
   const topicFieldId = `${idPrefix}-topic`;
@@ -167,6 +170,9 @@ export function FeedbackForm({
   return (
     <form onSubmit={onFormSubmit}>
       <FieldGroup>
+        {showTitle ? (
+          <h2 className="text-base font-medium leading-snug">{copy.feedbackTitle}</h2>
+        ) : null}
         <Field>
           <FieldLabel htmlFor={topicFieldId}>{copy.feedbackTopicLabel}</FieldLabel>
           <FieldDescription>{copy.feedbackTopicHint}</FieldDescription>

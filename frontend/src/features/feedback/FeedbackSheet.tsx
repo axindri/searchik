@@ -1,10 +1,4 @@
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/shared/ui/sheet";
-import { copy } from "@/shared/config/copy";
+import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { FeedbackForm } from "@/features/feedback/FeedbackForm";
 
 type Props = {
@@ -19,20 +13,16 @@ export function FeedbackSheet({ open, onOpenChange, initData, initialTopicId }: 
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="max-h-[90vh] overflow-y-auto rounded-t-xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="max-h-[90vh] gap-0 overflow-y-auto rounded-t-xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
-        <SheetHeader className="text-left">
-          <SheetTitle>{copy.feedbackTitle}</SheetTitle>
-        </SheetHeader>
-        <div className="pt-4">
-          <FeedbackForm
-            initData={initData}
-            initialTopicId={initialTopicId}
-            active={open}
-            idPrefix="sheet-feedback"
-            onSubmitted={() => onOpenChange(false)}
-          />
-        </div>
+        <FeedbackForm
+          initData={initData}
+          initialTopicId={initialTopicId}
+          active={open}
+          showTitle
+          idPrefix="sheet-feedback"
+          onSubmitted={() => onOpenChange(false)}
+        />
       </SheetContent>
     </Sheet>
   );
