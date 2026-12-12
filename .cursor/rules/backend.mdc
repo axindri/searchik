@@ -1,0 +1,18 @@
+---
+description: Searchik backend — Python 3.15, uv, FastAPI layered modules
+globs: backend/**
+alwaysApply: false
+---
+
+# Backend
+
+Follow [backend/STANDARD.md](../../backend/STANDARD.md) as the source of truth.
+
+## Quick rules
+
+- **uv only** for deps: `uv sync`, `uv lock`, Docker `uv sync --frozen --no-dev`.
+- **Layers:** router → service → repository; ports/adapters for IO; no SQL in routers.
+- **Config:** `pydantic-settings`; env from `.env`, not hardcoded in compose.
+- **Errors:** `DomainError` + `http_from_domain`, not bare `HTTPException` in domain code.
+- **Ruff** on `src/`; run `uv run pytest` when changing behavior.
+- Comments in **English**; keep feature folders (`topics/`, `auth/`, …) consistent with existing layout.

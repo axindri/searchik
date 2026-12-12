@@ -1,0 +1,99 @@
+# Frontend standard (searchik)
+
+Mobile-first Telegram Mini App UI. Agents and humans should follow this before changing `frontend/`.
+
+Full reference: [shadcn/ui docs](https://ui.shadcn.com). Project uses **radix-nova** preset (`components.json`).
+
+## Stack
+
+- **Vite** + **React 18** + **TypeScript**
+- **react-router-dom** for routes
+- **Tailwind CSS v4** — `src/app/globals.css` (`@import "tailwindcss"`, theme tokens)
+- **shadcn/ui** components in `src/shared/ui/` (add via CLI only)
+- **lucide-react** icons (`iconLibrary` in `components.json`)
+- **sonner** toasts (`shared/lib/toast.ts`)
+- **next-themes** — system light/dark; **no** Telegram `themeParams` for app chrome
+
+## Architecture (`src/`)
+
+```
+app/           App.tsx, providers.tsx, globals.css
+features/      screens + hooks (session, layout, onboarding, topics)
+shared/
+  api/         http.ts, client.ts
+  config/      constants.ts, copy.ts (RU user strings)
+  model/       types.ts
+  lib/         utilities, telegram bootstrap, initData parse
+  hooks/
+  ui/          shadcn components (do not hand-roll duplicates)
+```
+
+Import alias: `@/` → `src/` (see `tsconfig.json`, `vite.config.ts`).
+
+**User-visible text** lives in `shared/config/copy.ts` (Russian). **Code comments** in English.
+
+## shadcn workflow
+
+```bash
+cd frontend
+npx shadcn@latest add <component> -y
+```
+
+- Inspect `components.json` aliases before importing (`@/shared/ui`, `@/shared/lib/utils`).
+- Prefer **existing** components; compose Card + Tabs + Field + Sheet, etc.
+- Run `npx shadcn@latest docs <component>` before unfamiliar APIs.
+
+## UI rules (required)
+
+### Layout & spacing
+
+- Use `flex` + `gap-*`, not `space-x-*` / `space-y-*`.
+- Equal dimensions: `size-*`, not `w-*` + `h-*`.
+- Page width: `PageLayout` (`max-w-lg mx-auto`), safe-area padding on headers/footers.
+
+### Forms
+
+- **FieldGroup** + **Field** + **FieldLabel** / **FieldDescription** — not raw `div` grids for forms.
+- 2–7 mutually exclusive options: **ToggleGroup**.
+- Advanced sections: **Accordion** or **Collapsible**, not custom toggles.
+
+### Components
+
+- **Empty** for empty states; **Skeleton** for loading; **Alert** for callouts.
+- **Separator** instead of manual borders; **Badge** for counts.
+- Overlays need accessible titles (`SheetTitle`, `DialogTitle`, …).
+- **Button** loading: `Spinner` + `data-icon` + `disabled` (no `isLoading` prop).
+- Icons in **Button**: `data-icon="inline-start|inline-end"`; avoid `size-4` on icons inside shadcn components.
+
+### Styling
+
+- Semantic tokens: `bg-background`, `text-muted-foreground`, `border-border` — avoid raw color utilities and manual `dark:` overrides on components.
+- `className` for **layout** (flex, gap, w-full), not overriding component typography/colors.
+
+### Telegram
+
+- `initTelegram()` only in session/bootstrap (`shared/lib/telegram.ts`).
+- Auth via `initData` header to API; **ProfileSheet** shows profile fields from API, theme switch, app version — not raw initData.
+
+## Routes
+
+- `/` — onboarding (new users redirected here once)
+- `/topics` — main app (`?tab=create` for new topic)
+- Auth gate in `app/App.tsx` (loading / error / app shell)
+
+## Commands
+
+```bash
+cd frontend
+npm ci
+npm run dev      # proxies /api → 127.0.0.1:8000
+npm run build    # tsc + vite build
+```
+
+Local API: backend with `DEBUG=true` on port 8000 for debug auth.
+
+## Do not
+
+- Add Mantine, Telegram UI kit, or parallel component libraries.
+- Put API calls inside presentational components — use feature hooks.
+- Commit secrets; `VITE_*` only for public build-time vars.

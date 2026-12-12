@@ -1,0 +1,20 @@
+---
+description: Searchik frontend — shadcn/ui, mobile SPA, feature architecture
+globs: frontend/**
+alwaysApply: false
+---
+
+# Frontend
+
+Follow [frontend/STANDARD.md](../../frontend/STANDARD.md) as the source of truth.
+
+## Quick rules
+
+- **shadcn/ui** in `src/shared/ui/` — add components with `npx shadcn@latest add`; aliases in `components.json`.
+- **Structure:** `app/`, `features/`, `shared/` (api, config, model, lib, hooks, ui).
+- **Forms:** `FieldGroup` + `Field`; options: `ToggleGroup`; lists: `Item` + `ItemGroup`.
+- **Spacing:** `flex` + `gap-*`; `size-*` for squares; semantic colors only.
+- **Icons in Button:** `data-icon`, no extra icon size classes.
+- **Copy:** Russian in `shared/config/copy.ts`; toasts via `shared/lib/toast.ts` (sonner).
+- **Telegram:** bootstrap only in `shared/lib/telegram.ts`; UI does not depend on TG theme vars.
+- Before new UI, check installed components; run `npx shadcn@latest docs <name>` if unsure.

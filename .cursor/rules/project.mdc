@@ -1,0 +1,13 @@
+---
+description: Searchik monorepo — where standards and agent docs live
+alwaysApply: true
+---
+
+# Searchik
+
+Read [AGENTS.md](../../AGENTS.md) for the repo map.
+
+- Backend work → [backend/STANDARD.md](../../backend/STANDARD.md)
+- Frontend work → [frontend/STANDARD.md](../../frontend/STANDARD.md)
+
+Path-specific rules: `.cursor/rules/backend.mdc`, `.cursor/rules/frontend.mdc`.
