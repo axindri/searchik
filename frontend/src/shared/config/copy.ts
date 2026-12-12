@@ -1,7 +1,9 @@
 export const copy = {
   appName: "Поисковичок",
-  signingIn: "Вход…",
-  openInTelegram: "Откройте в Telegram",
+  signingIn: "Загружаем…",
+  openInTelegram: "Открыть в Telegram",
+  openInTelegramPitch:
+    "Я Поисковичок — в мини-приложении Telegram слежу за темами, которые вы зададите, и присылаю только новые новости.",
   openBot: "Открыть бота",
   promoHeader: "Как это работает",
   promoStepTopic: "Задайте тему",

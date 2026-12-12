@@ -6,15 +6,8 @@ import { TopicsPage } from "@/features/topics/TopicsPage";
 import { TELEGRAM_BOT_URL } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
 import { PageLayout } from "@/shared/ui/page-layout";
+import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/shared/ui/card";
 import { Spinner } from "@/shared/ui/spinner";
 
 export function App() {
@@ -31,21 +24,21 @@ export function App() {
 
   if (status === "error" || !user) {
     return (
-      <PageLayout className="min-h-[70vh] justify-center py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{copy.openInTelegram}</CardTitle>
-            <CardDescription>{copy.onboardingTagline}</CardDescription>
-          </CardHeader>
-          <CardContent />
-          <CardFooter>
-            <Button size="lg" className="w-full" asChild>
-              <a href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer">
-                {copy.openBot}
-              </a>
-            </Button>
-          </CardFooter>
-        </Card>
+      <PageLayout className="min-h-[70vh] items-center justify-center py-8">
+        <div className="flex w-full flex-col items-center gap-6 text-center">
+          <Avatar className="size-28 shadow-md ring-2 ring-border">
+            <AvatarImage src="/app-icon_2.png" alt={copy.appName} />
+            <AvatarFallback className="text-lg">{copy.appName.slice(0, 1)}</AvatarFallback>
+          </Avatar>
+          <p className="max-w-sm text-base leading-relaxed text-muted-foreground">
+            {copy.openInTelegramPitch}
+          </p>
+          <Button size="lg" className="w-full max-w-sm" asChild>
+            <a href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer">
+              {copy.openInTelegram}
+            </a>
+          </Button>
+        </div>
       </PageLayout>
     );
   }
