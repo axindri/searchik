@@ -81,7 +81,7 @@ export function TopicCreateForm({
     <form onSubmit={onSubmit}>
       <Card>
         <CardHeader>
-          <CardTitle>{copy.newThemeHeader}</CardTitle>
+          <CardTitle className="text-base leading-snug">{copy.newThemeHeader}</CardTitle>
           <CardDescription>{copy.themePlaceholder}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -111,16 +111,25 @@ export function TopicCreateForm({
                 </FieldDescription>
                 <ToggleGroup
                   type="single"
+                  size="sm"
                   value={unit}
                   onValueChange={(value) => value && onSwitchUnit(value as IntervalUnit)}
                   variant="outline"
                   className="w-full"
                 >
-                  <ToggleGroupItem value="hours" className="flex-1" aria-label={copy.hours}>
+                  <ToggleGroupItem
+                    value="hours"
+                    className="flex-1 text-sm font-normal"
+                    aria-label={copy.hours}
+                  >
                     <Clock data-icon="inline-start" />
                     {copy.hours}
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="days" className="flex-1" aria-label={copy.days}>
+                  <ToggleGroupItem
+                    value="days"
+                    className="flex-1 text-sm font-normal"
+                    aria-label={copy.days}
+                  >
                     <CalendarDays data-icon="inline-start" />
                     {copy.days}
                   </ToggleGroupItem>
@@ -148,7 +157,7 @@ export function TopicCreateForm({
 
             <Accordion type="single" collapsible className="w-full">
               <AccordionItem value="advanced">
-                <AccordionTrigger>
+                <AccordionTrigger className="text-base leading-snug font-medium">
                   <AccordionSectionLabel icon={Settings}>
                     {copy.advancedSettings}
                   </AccordionSectionLabel>

@@ -142,7 +142,6 @@ export function FeedbackForm({
         },
         authInitData,
       );
-      appToast.success(copy.feedbackSent);
       onSubmitted?.();
     } catch (err) {
       appToast.errorFrom(copy.feedbackSendFailed, err);

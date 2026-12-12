@@ -9,7 +9,7 @@ type Props = {
 /** Shared accordion trigger label (icon + title) for topic screens. */
 export function AccordionSectionLabel({ icon: Icon, children }: Props) {
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex items-center gap-2 text-base leading-snug font-medium">
       <Icon className="size-4 shrink-0 text-muted-foreground" />
       {children}
     </span>

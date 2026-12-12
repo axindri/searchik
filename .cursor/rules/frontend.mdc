@@ -14,7 +14,8 @@ Follow [frontend/STANDARD.md](../../frontend/STANDARD.md) as the source of truth
 - **Structure:** `app/`, `features/`, `shared/` (api, config, model, lib, hooks, ui).
 - **Forms:** `FieldGroup` + `Field`; options: `ToggleGroup`; lists: `Item` + `ItemGroup`.
 - **Spacing:** `flex` + `gap-*`; `size-*` for squares; semantic colors only.
-- **Typography:** bind copy to the size scale in [STANDARD.md](../../frontend/STANDARD.md#typography-size-scale) — `text-xs` / `text-sm` / `text-base` / `text-lg` only; same role = same step (e.g. slider edge labels match `FieldDescription`). Prefer Field/Label primitives over raw `span` font classes.
+- **Typography:** bind copy to the size scale in [STANDARD.md](../../frontend/STANDARD.md#typography-size-scale) — `text-xs` / `text-sm` / `text-base` / `text-lg` only; root bump in `globals.css` (`html` 106.25%, `body` `text-base`). Prefer Field/Label primitives over raw `span` font classes.
+- **Touch / buttons:** tune `--touch-target`, `--button-height-lg` in `globals.css`; full-width CTAs use `Button size="lg"`; hours/days uses `ToggleGroup size="lg"` — see [STANDARD.md](../../frontend/STANDARD.md#mobile-touch-targets--controls).
 - **Radius:** follow [STANDARD.md](../../frontend/STANDARD.md#corner-radius-scale) — `rounded-md` … `rounded-4xl` from theme; change `--radius` in `globals.css` instead of one-off corners. Count badges on tabs: `Badge variant="outline"` + `bg-background`, not `secondary`.
 - **Icons in Button:** `data-icon`, no extra icon size classes.
 - **Copy:** Russian in `shared/config/copy.ts`; toasts via `shared/lib/toast.ts` (sonner) — no standalone error text blocks where a toast fits.

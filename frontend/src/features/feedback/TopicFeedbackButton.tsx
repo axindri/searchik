@@ -18,6 +18,7 @@ export function TopicFeedbackButton({ topic, disabled, className }: Props) {
     <Button
       type="button"
       variant="secondary"
+      size="lg"
       disabled={disabled}
       className={cn("w-full font-normal", className)}
       onClick={() => openFeedback(topic.id)}

@@ -54,19 +54,35 @@ function AccordionTrigger({
 
 function AccordionContent({
   className,
+  contentClassName,
+  dynamic = false,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Content>) {
+}: React.ComponentProps<typeof AccordionPrimitive.Content> & {
+  /** Grow/shrink with inner content (no fixed Radix height or inner scroll). */
+  dynamic?: boolean
+  contentClassName?: string
+}) {
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="overflow-hidden text-sm data-open:animate-accordion-down data-closed:animate-accordion-up"
+      data-dynamic={dynamic ? "" : undefined}
+      className={cn(
+        "text-sm",
+        dynamic
+          ? "group/accordion-content grid transition-[grid-template-rows] duration-200 ease-out data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr]"
+          : "overflow-hidden data-open:animate-accordion-down data-closed:animate-accordion-up",
+        className
+      )}
       {...props}
     >
       <div
         className={cn(
-          "h-(--radix-accordion-content-height) pt-0 pb-2.5 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
-          className
+          "min-h-0 pt-0 pb-2.5 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+          dynamic
+            ? "overflow-hidden group-data-[state=open]/accordion-content:overflow-visible"
+            : "h-(--radix-accordion-content-height)",
+          contentClassName
         )}
       >
         {children}

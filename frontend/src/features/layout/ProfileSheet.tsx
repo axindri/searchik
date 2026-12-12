@@ -42,6 +42,7 @@ function ProfileThemeSwitch() {
     <ToggleGroup
       type="single"
       variant="outline"
+      size="sm"
       spacing={0}
       className="w-full"
       value={value}
@@ -51,15 +52,27 @@ function ProfileThemeSwitch() {
         }
       }}
     >
-      <ToggleGroupItem value="light" className="flex-1" aria-label={copy.profileThemeLight}>
+      <ToggleGroupItem
+        value="light"
+        className="flex-1 text-sm font-normal"
+        aria-label={copy.profileThemeLight}
+      >
         <Sun data-icon="inline-start" />
         {copy.profileThemeLight}
       </ToggleGroupItem>
-      <ToggleGroupItem value="dark" className="flex-1" aria-label={copy.profileThemeDark}>
+      <ToggleGroupItem
+        value="dark"
+        className="flex-1 text-sm font-normal"
+        aria-label={copy.profileThemeDark}
+      >
         <Moon data-icon="inline-start" />
         {copy.profileThemeDark}
       </ToggleGroupItem>
-      <ToggleGroupItem value="system" className="flex-1" aria-label={copy.profileThemeSystem}>
+      <ToggleGroupItem
+        value="system"
+        className="flex-1 text-sm font-normal"
+        aria-label={copy.profileThemeSystem}
+      >
         <Monitor data-icon="inline-start" />
         {copy.profileThemeSystem}
       </ToggleGroupItem>
@@ -74,8 +87,8 @@ export function ProfileSheet({ user }: Props) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" className="h-auto gap-1.5 px-2 py-1.5">
-          <Avatar className="size-9">
+        <Button variant="ghost" className="h-auto gap-1 px-1.5 py-1">
+          <Avatar className="size-10">
             {user.photo_url ? <AvatarImage src={user.photo_url} alt="" /> : null}
             <AvatarFallback>{avatarAcronym(user)}</AvatarFallback>
           </Avatar>
@@ -93,24 +106,28 @@ export function ProfileSheet({ user }: Props) {
           {subtitle ? <SheetDescription>{subtitle}</SheetDescription> : null}
         </SheetHeader>
 
-        <div className="flex flex-col gap-3 px-4 pb-2 pt-4">
-          <Button
-            variant="secondary"
-            className="h-auto min-h-[3.25rem] w-full flex-col items-start gap-1 px-4 py-3 text-left"
-            onClick={() => openFeedback()}
-          >
-            <span className="flex w-full items-center gap-2 text-sm font-medium">
-              <MessageCircle data-icon="inline-start" />
-              {copy.feedbackProfileCta}
-            </span>
-            <span className="w-full text-xs font-normal text-muted-foreground">
-              {copy.feedbackProfileHint}
-            </span>
-          </Button>
+        <div className="flex flex-col gap-4 px-4 pb-2 pt-4">
           <Field>
             <FieldLabel>{copy.profileAppearance}</FieldLabel>
             <ProfileThemeSwitch />
           </Field>
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            className="h-auto w-full justify-start px-5 py-4 text-left whitespace-normal"
+            onClick={() => openFeedback()}
+          >
+            <span className="flex w-full min-w-0 flex-col items-start gap-1.5">
+              <span className="flex items-center gap-2.5 text-sm font-medium">
+                <MessageCircle data-icon="inline-start" />
+                {copy.feedbackProfileCta}
+              </span>
+              <span className="pl-7 text-xs leading-normal font-normal text-muted-foreground">
+                {copy.feedbackProfileHint}
+              </span>
+            </span>
+          </Button>
         </div>
 
         <p className="pb-6 pt-2 text-center text-sm text-muted-foreground">

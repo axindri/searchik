@@ -56,7 +56,9 @@ npx shadcn@latest add <component> -y
 - **FieldGroup** + **Field** + **FieldLabel** / **FieldDescription** — not raw `div` grids for forms.
 - 2–7 mutually exclusive options: **ToggleGroup**.
 - Advanced sections: **Accordion** or **Collapsible**, not custom toggles.
-- Accordion triggers that need an icon: reuse **`AccordionSectionLabel`** (`features/topics/components/AccordionSectionLabel.tsx`) — icon `size-4 text-muted-foreground` + title in `gap-2`.
+- Accordion bodies that change size (topic **latest answer**): **`AccordionContent dynamic`** — CSS grid `0fr`/`1fr` so height follows content; remount inner block when snapshot text changes (`key`).
+- Accordion triggers that need an icon: reuse **`AccordionSectionLabel`** (`features/topics/components/AccordionSectionLabel.tsx`) — `text-base font-medium leading-snug` (same **block title** step as `CardTitle`); set `AccordionTrigger className="text-base leading-snug font-medium"`.
+- **Profile** theme switch: `ToggleGroup size="sm"` + `text-sm font-normal` on items (compact; not full touch-height).
 
 ### Components
 
@@ -87,6 +89,28 @@ Use **only** Tailwind steps from the project scale — no `text-[13px]`, arbitra
 
 When two texts sit on the **same row** (e.g. slider bounds and field hint), they must share the **same text step** (`text-sm` with `FieldDescription`, not `text-xs`).
 
+**App-wide bump:** `html { font-size: 106.25%; }` and `body { @apply text-base leading-normal }` in `globals.css` — slightly larger than default browser 16px. Prefer changing these tokens over per-screen `text-[…]`.
+
+### Mobile touch targets & controls
+
+Tune in **`src/app/globals.css`** (`:root`), consumed by shadcn **`Button`** and **`Toggle`** in `shared/ui/`:
+
+| CSS variable | Default | Used for |
+|--------------|---------|----------|
+| `--touch-target` | `2.75rem` (~44px) | Minimum comfortable tap height |
+| `--button-height` | `var(--touch-target)` | `Button` `size="default"` |
+| `--button-height-lg` | `3rem` (~48px) | `Button` `size="lg"` |
+| `--toggle-height` | `var(--touch-target)` | `Toggle` / `ToggleGroupItem` default |
+| `--toggle-height-lg` | `var(--button-height-lg)` | `ToggleGroup` `size="lg"` (e.g. часы / дни) |
+
+**Buttons:** `text-base` on narrow viewports, `md:text-sm` from `md` up (see `button.tsx`). Do not add arbitrary `min-h-*` on feature screens — adjust tokens or use `size="lg"`.
+
+**When to use `size="lg"`** on full-width actions: «Отслеживать» (create topic, onboarding), «Проверить сейчас», «Что-то не так с темой?», «Удалить тему», feedback submit.
+
+**Interval unit pickers (часы / дни):** `ToggleGroup` `size="sm"` + `variant="outline"` + `className="w-full"` + `text-sm` on items (compact; not full CTA height).
+
+Compact chrome (header ghost, icon-only) may keep `size="default"` or `size="icon-sm"`.
+
 ### Corner radius (scale)
 
 Corners come from **one** baseline: `--radius` in `src/app/globals.css` (derived tokens `--radius-sm` … `--radius-4xl` in `@theme`). Tune the whole app by editing `--radius`, not random per-screen overrides.
@@ -106,6 +130,9 @@ Baseline: `--radius: 1rem` — mobile-friendly, clearly rounded.
 ### Styling
 
 - Semantic tokens: `bg-background`, `text-muted-foreground`, `border-border` — avoid raw color utilities and manual `dark:` overrides on components.
+- Brand palette lives in `globals.css` (`:root` / `.dark`): **primary** = logo teal, **accent** = warm orange. Tune there only; components use `primary`, `muted`, etc.
+- `--switch-thumb-on`: light knob on **primary** switch track (not `primary-foreground`, which stays for button label contrast on filled buttons).
+- **ToggleGroup** `variant="outline"` selected: `primary` tint (`bg-primary/15` light, `/25` dark), not flat black/muted fill.
 - `className` for **layout** (flex, gap, w-full), not overriding component typography/colors. If you need a new text style, map it to the table above instead of adding one-off utilities.
 
 ### Telegram
@@ -117,7 +144,7 @@ Baseline: `--radius: 1rem` — mobile-friendly, clearly rounded.
 
 - **`FeedbackProvider`** wraps the app shell (`App.tsx`); sheet opened via `useFeedback().openFeedback(optionalTopicId)`.
 - **`FeedbackForm`**: shadcn **Select** (topics), **ToggleGroup** (presets from API), **Switch** + **Textarea** (freeform). If the user has **no topics**, only freeform is shown (`topic_id` omitted on submit).
-- User messages: **`appToast`** only (`shared/lib/toast.ts`), not inline error paragraphs in the form.
+- User messages: **`appToast.error` / `errorFrom`** only (`shared/lib/toast.ts`) — no success/info toasts; **`Toaster`** at `bottom-center` in `providers.tsx`.
 - Entry points: profile sheet, topic card footer actions, route `/feedback?topic_id=`.
 
 ### Topic cards

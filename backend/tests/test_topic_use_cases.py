@@ -5,6 +5,7 @@ import pytest
 from searchik.entities import User
 from searchik.exceptions import ConflictError, ValidationError
 from searchik.topics import service as topics_service
+from searchik.topics.constants import MAX_TOPICS_FREE
 from searchik.topics.ports import DeltaResult
 from tests.fakes import FakeClock, FakeNotifier, FakeSearch, FakeTopicRepo
 
@@ -71,6 +72,38 @@ async def test_create_with_conclusions_and_sources_passes_flags() -> None:
     assert topic.with_sources is True
     assert topic.with_emojis is True
     assert search.search_calls == [("llm news", True, True, True)]
+
+
+@pytest.mark.asyncio
+async def test_create_rejects_when_topic_quota_reached() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "should not run"
+    clock = FakeClock()
+    user = _user()
+    for index in range(MAX_TOPICS_FREE):
+        await repo.create(
+            user_id=user.id,
+            prompt=f"topic-{index}",
+            interval_hours=24,
+            initial_snapshot="snapshot",
+            now=clock.now(),
+        )
+    with pytest.raises(ValidationError, match="лимит"):
+        await topics_service.create_topic(
+            topic_repo=repo,
+            search=search,
+            notifier=notifier,
+            clock=clock,
+            user=user,
+            prompt="one more",
+            interval_hours=24,
+            format_found=_format_found,
+        )
+    assert len(repo.topics) == MAX_TOPICS_FREE
+    assert search.search_calls == []
+    assert len(notifier.sent) == 0
 
 
 @pytest.mark.asyncio

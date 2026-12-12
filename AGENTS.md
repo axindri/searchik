@@ -39,3 +39,4 @@ Do **not** add a second layering stack (`application/`, `domain/`, duplicate `ad
 - Chat with user: **Russian**
 - Code comments and backend user-facing API errors: **English** (unless existing module uses otherwise)
 - UI strings: `frontend/src/shared/config/copy.ts` (**Russian**)
+- Mobile type & button heights: `frontend/src/app/globals.css` tokens + [frontend/STANDARD.md](frontend/STANDARD.md#mobile-touch-targets--controls)

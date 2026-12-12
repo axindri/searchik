@@ -74,6 +74,9 @@ export function TopicCard({
   const [accordion, setAccordion] = useState<string>("");
   const progress = getTopicProgress(topic, nowMs);
   const answer = topic.last_snapshot?.trim() ?? "";
+  const answerContentKey = checking
+    ? "checking"
+    : `answer-${answer.length}-${answer.slice(0, 48)}`;
 
   useEffect(() => {
     if (checking) {
@@ -110,22 +113,29 @@ export function TopicCard({
           className="w-full"
         >
           <AccordionItem value="answer">
-            <AccordionTrigger>
+            <AccordionTrigger className="text-base leading-snug font-medium">
               <AccordionSectionLabel icon={Newspaper}>{copy.latestAnswer}</AccordionSectionLabel>
             </AccordionTrigger>
-            <AccordionContent>
-              <div className="flex flex-col gap-3">
-                {checking && !answer ? (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Spinner />
-                    {copy.checkingBusy}
+            <AccordionContent dynamic>
+              <div
+                key={answerContentKey}
+                className="flex flex-col gap-3"
+                aria-busy={checking}
+              >
+                {checking ? (
+                  <div
+                    className="flex h-12 items-center justify-center"
+                    role="status"
+                    aria-label={copy.checkingBusy}
+                  >
+                    <Spinner className="size-5" />
                   </div>
                 ) : answer ? (
                   <TopicAnswer text={answer} withSources={topic.with_sources} />
                 ) : (
                   <p className="text-sm text-muted-foreground">{copy.noAnswerYet}</p>
                 )}
-                {answer ? (
+                {answer && !checking ? (
                   <Button
                     variant="secondary"
                     className="w-full"
@@ -141,7 +151,7 @@ export function TopicCard({
           </AccordionItem>
 
           <AccordionItem value="settings">
-            <AccordionTrigger>
+            <AccordionTrigger className="text-base leading-snug font-medium">
               <AccordionSectionLabel icon={Settings}>
                 {copy.advancedSettings}
               </AccordionSectionLabel>
@@ -187,7 +197,12 @@ export function TopicCard({
         </Accordion>
 
         <div className="flex flex-col gap-2">
-          <Button disabled={topicBusy} className="w-full" onClick={() => onRunNow(topic)}>
+          <Button
+            size="lg"
+            disabled={topicBusy}
+            className="w-full"
+            onClick={() => onRunNow(topic)}
+          >
             {checking ? <Spinner data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}
             {checking ? copy.checkingBusy : copy.check}
           </Button>
@@ -196,7 +211,7 @@ export function TopicCard({
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" className="w-full" disabled={topicBusy}>
+              <Button variant="destructive" size="lg" className="w-full" disabled={topicBusy}>
                 <Trash2 data-icon="inline-start" />
                 {copy.delete}
               </Button>

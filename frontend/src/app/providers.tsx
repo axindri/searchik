@@ -10,7 +10,7 @@ export function AppProviders({ children }: Props) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       {children}
-      <Toaster position="top-center" closeButton />
+      <Toaster position="bottom-center" closeButton />
     </ThemeProvider>
   );
 }

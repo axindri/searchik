@@ -27,6 +27,7 @@ from searchik.topics.ports import NotifierPort
 from searchik.topics.ports import TopicRepository
 from searchik.topics.ports import SearchPort
 from searchik.topics.constants import TopicRunStatus
+from searchik.topics.limits import ensure_topic_quota
 
 logger = get_logger(__name__)
 
@@ -102,6 +103,7 @@ async def create_topic(
 ) -> Topic:
     interval = validate_interval_hours(interval_hours)
     trimmed = validate_topic_prompt(prompt)
+    await ensure_topic_quota(topic_repo, user)
     conclusions = bool(with_conclusions)
     sources = bool(with_sources)
     emojis = bool(with_emojis)

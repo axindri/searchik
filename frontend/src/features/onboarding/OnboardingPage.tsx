@@ -1,4 +1,4 @@
-import { Bell, PencilLine, Search } from "lucide-react";
+import { ArrowDown, Bell, PencilLine, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PageLayout } from "@/shared/ui/page-layout";
 import { Button } from "@/shared/ui/button";
@@ -14,7 +14,6 @@ import {
   Item,
   ItemContent,
   ItemDescription,
-  ItemGroup,
   ItemMedia,
   ItemTitle,
 } from "@/shared/ui/item";
@@ -37,19 +36,37 @@ export function OnboardingPage() {
           <CardDescription>{copy.onboardingTagline}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ItemGroup>
-            {steps.map(({ icon: Icon, title, hint }) => (
-              <Item key={title} variant="muted" size="sm">
-                <ItemMedia variant="icon">
-                  <Icon aria-hidden />
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>{title}</ItemTitle>
-                  <ItemDescription>{hint}</ItemDescription>
-                </ItemContent>
-              </Item>
+          <ol className="flex flex-col gap-0" aria-label={copy.promoHeader}>
+            {steps.map(({ icon: Icon, title, hint }, index) => (
+              <li key={title} className="flex flex-col">
+                <Item
+                  variant="outline"
+                  className="border-border bg-background py-3.5 shadow-sm ring-1 ring-foreground/8"
+                >
+                  <ItemMedia
+                    variant="icon"
+                    className="size-11 rounded-xl bg-primary/15 text-primary [&_svg]:size-5"
+                  >
+                    <Icon aria-hidden />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle className="text-base leading-snug">
+                      <span className="mr-1.5 tabular-nums text-muted-foreground">
+                        {index + 1}.
+                      </span>
+                      {title}
+                    </ItemTitle>
+                    <ItemDescription className="text-foreground/80">{hint}</ItemDescription>
+                  </ItemContent>
+                </Item>
+                {index < steps.length - 1 ? (
+                  <div className="flex justify-center py-2" aria-hidden>
+                    <ArrowDown className="size-5 text-primary" strokeWidth={2.25} />
+                  </div>
+                ) : null}
+              </li>
             ))}
-          </ItemGroup>
+          </ol>
         </CardContent>
         <CardFooter>
           <Button size="lg" className="w-full" onClick={() => navigate("/topics?tab=create")}>

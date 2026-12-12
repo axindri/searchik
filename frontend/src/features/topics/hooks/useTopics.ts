@@ -121,7 +121,6 @@ export function useTopics(initData: string) {
         setWithSources(false);
         setWithEmojis(false);
         setTab("list");
-        appToast.success(copy.watching);
       } catch (err) {
         const message = err instanceof Error ? err.message : "";
         if (message.includes("не создаём") || message.includes("нет подтверждённых")) {
@@ -189,7 +188,6 @@ export function useTopics(initData: string) {
     try {
       await deleteTopic(topic.id, authInitData);
       setTopics((prev) => prev.filter((item) => item.id !== topic.id));
-      appToast.success(copy.deleted);
     } catch (err) {
       appToast.errorFrom(copy.deleteFailed, err);
     }
@@ -199,13 +197,8 @@ export function useTopics(initData: string) {
     await runLocked(async () => {
       setRunningId(topic.id);
       try {
-        const previousSnapshot = topic.last_snapshot ?? "";
         const updated = await runTopicNow(topic.id, authInitData);
         setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-        const nextSnapshot = updated.last_snapshot ?? "";
-        if (nextSnapshot !== previousSnapshot) {
-          appToast.success(copy.checking);
-        }
       } catch (err) {
         appToast.errorFrom(copy.checkFailed, err);
       } finally {
@@ -222,7 +215,6 @@ export function useTopics(initData: string) {
       setSendingId(topic.id);
       try {
         await sendTopicSnapshot(topic.id, authInitData);
-        appToast.success(copy.sent);
       } catch (err) {
         appToast.errorFrom(copy.sendFailed, err);
       } finally {
