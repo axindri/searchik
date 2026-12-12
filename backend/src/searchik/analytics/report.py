@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from searchik.auth.models import User
+from searchik.telegram.messages import escape_md
 from searchik.topics.models import Topic
 
 
@@ -119,36 +120,60 @@ async def collect_snapshot(
     )
 
 
+def period_has_changes(snapshot: AnalyticsSnapshot) -> bool:
+    return snapshot.users_new > 0 or snapshot.topics_new > 0
+
+
+def _labels_md(labels: list[str]) -> str:
+    if not labels:
+        return escape_md("—")
+    return ", ".join(escape_md(label) for label in labels)
+
+
 def format_admin_report(snapshot: AnalyticsSnapshot, *, interval_minutes: int) -> str:
-    start = snapshot.period_start.strftime("%d.%m %H:%M")
-    end = snapshot.period_end.strftime("%d.%m %H:%M")
+    """Telegram MarkdownV2 with emojis (for send_telegram_message)."""
+    start = escape_md(snapshot.period_start.strftime("%d.%m %H:%M"))
+    end = escape_md(snapshot.period_end.strftime("%d.%m %H:%M"))
+    interval = escape_md(str(interval_minutes))
+
     lines = [
-        f"Searchik · отчёт за {interval_minutes} мин",
-        f"Период: {start} — {end}",
+        "📊 *Searchik · дайджест*",
+        f"🕐 _{start} — {end}_ · _{interval} мин_",
         "",
-        f"Пользователи: всего {snapshot.users_total} (+{snapshot.users_new})",
+        "👥 *Пользователи*",
+        (
+            f"Всего: *{snapshot.users_total}* · "
+            f"новых: *\\+{snapshot.users_new}*"
+        ),
     ]
-    if snapshot.users_new_labels:
-        lines.append("Новые: " + ", ".join(snapshot.users_new_labels))
-    elif snapshot.users_new > 0:
-        lines.append(f"Новые: {snapshot.users_new} (без @username в топ-10)")
-    lines.append(
-        "Первые 10 в базе: " + ", ".join(snapshot.users_first_ten_labels or ["—"])
-    )
-    lines.extend(
-        [
-            "",
-            f"Темы: всего {snapshot.topics_total} (+{snapshot.topics_new})",
-        ]
-    )
-    if snapshot.topics_new:
-        lines.append(f"Новых активных: {snapshot.topics_new_active}")
+    if snapshot.users_new > 0:
+        if snapshot.users_new_labels:
+            lines.append(f"🆕 {_labels_md(snapshot.users_new_labels)}")
+        else:
+            lines.append(
+                f"🆕 *{snapshot.users_new}* "
+                f"\\({escape_md('без @username в топ-10')}\\)"
+            )
+        if snapshot.users_first_ten_labels:
+            lines.append("")
+            lines.append(
+                f"📋 _{escape_md('Первые в базе')}:_ "
+                f"{_labels_md(snapshot.users_first_ten_labels)}"
+            )
+
+    lines.extend(["", "📰 *Темы*", f"Всего: *{snapshot.topics_total}* · новых: *\\+{snapshot.topics_new}*"])
+
+    if snapshot.topics_new > 0:
+        lines.append(f"✅ Активных: *{snapshot.topics_new_active}*")
         if snapshot.topics_new_samples:
-            lines.append("Примеры новых тем:")
-            lines.extend(f"• {sample}" for sample in snapshot.topics_new_samples)
-        rest = snapshot.topics_new - len(snapshot.topics_new_samples)
-        if rest > 0:
-            lines.append(f"… и ещё {rest}")
+            lines.append("")
+            lines.append(f"📝 *{escape_md('Новые темы')}:*")
+            for sample in snapshot.topics_new_samples:
+                lines.append(f"• {escape_md(sample)}")
+            rest = snapshot.topics_new - len(snapshot.topics_new_samples)
+            if rest > 0:
+                lines.append(f"_…{escape_md(f'и ещё {rest}')}_")
     else:
-        lines.append("Новых тем за период нет.")
+        lines.append(f"💤 _{escape_md('За период новых тем нет')}_")
+
     return "\n".join(lines)

@@ -27,7 +27,13 @@ class Settings(BaseSettings):
     worker_tick_seconds: int = 60
 
     admin_telegram_id: int | None = None
+    admin_bot_token: str = ""
     analytics_interval_minutes: int = 30
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def analytics_bot_token(self) -> str:
+        return self.admin_bot_token.strip()
 
     @computed_field  # type: ignore[prop-decorator]
     @property

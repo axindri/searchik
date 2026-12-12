@@ -6,11 +6,15 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 
 from searchik.analytics.models import AdminAnalyticsState
-from searchik.analytics.report import collect_snapshot, format_admin_report
+from searchik.analytics.report import (
+    collect_snapshot,
+    format_admin_report,
+    period_has_changes,
+)
 from searchik.config import get_settings
 from searchik.database import SessionLocal, init_db
 from searchik.logging import get_logger
-from searchik.telegram.messages import send_telegram_plain_message
+from searchik.telegram.messages import send_telegram_message
 
 logger = get_logger(__name__)
 
@@ -29,8 +33,12 @@ async def _load_or_init_cursor(db) -> AdminAnalyticsState:
 async def tick() -> None:
     settings = get_settings()
     admin_id = settings.admin_telegram_id
+    bot_token = settings.analytics_bot_token
     if not admin_id:
         logger.warning("ADMIN_TELEGRAM_ID not set — analytics tick skipped")
+        return
+    if not bot_token:
+        logger.warning("ADMIN_BOT_TOKEN not set — analytics tick skipped")
         return
 
     now = datetime.now(timezone.utc)
@@ -41,21 +49,32 @@ async def tick() -> None:
             since = since.replace(tzinfo=timezone.utc)
 
         snapshot = await collect_snapshot(db, since=since, until=now)
+        cursor.last_report_at = now
+
+        if not period_has_changes(snapshot):
+            await db.commit()
+            logger.info(
+                "Admin analytics skipped (no changes) users_new=%s topics_new=%s",
+                snapshot.users_new,
+                snapshot.topics_new,
+            )
+            return
+
         text = format_admin_report(
             snapshot,
             interval_minutes=settings.analytics_interval_minutes,
         )
 
-        sent = await send_telegram_plain_message(
-            settings.bot_token,
+        sent = await send_telegram_message(
+            bot_token,
             admin_id,
             text,
         )
         if not sent:
             logger.error("Admin analytics report not delivered chat_id=%s", admin_id)
+            await db.rollback()
             return
 
-        cursor.last_report_at = now
         await db.commit()
         logger.info(
             "Admin analytics sent users_total=%s users_new=%s topics_new=%s",
@@ -74,6 +93,10 @@ async def run_forever() -> None:
         settings.analytics_interval_minutes,
         settings.admin_telegram_id or "(disabled)",
     )
+    if settings.analytics_bot_token:
+        logger.info("Analytics uses ADMIN_BOT_TOKEN")
+    else:
+        logger.warning("Analytics: ADMIN_BOT_TOKEN missing — reports will not send")
     while True:
         try:
             await tick()
