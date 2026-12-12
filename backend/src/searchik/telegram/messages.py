@@ -1,0 +1,220 @@
+from __future__ import annotations
+
+import re
+
+import httpx
+
+from searchik.logging import get_logger
+from searchik.config import get_settings
+from searchik.topics.snapshot import parse_snapshot
+
+logger = get_logger(__name__)
+
+TELEGRAM_MESSAGE_MAX = 4096
+TOPIC_TITLE_MAX = 80
+_ELLIPSIS = "…"
+
+_MARKDOWN_SPECIAL = re.compile(r"([_*\[\]()~`>#+\-=|{}.!])")
+_BOLD_SEG_RE = re.compile(r"\*\*(.+?)\*\*")
+
+
+def escape_md(value: str) -> str:
+    text = value.replace("\\", "\\\\")
+    return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
+
+
+def format_inline_md(value: str) -> str:
+    """Keep **bold** terms; escape everything else for MarkdownV2."""
+    parts: list[str] = []
+    pos = 0
+    for match in _BOLD_SEG_RE.finditer(value):
+        parts.append(escape_md(value[pos : match.start()]))
+        parts.append(f"*{escape_md(match.group(1))}*")
+        pos = match.end()
+    parts.append(escape_md(value[pos:]))
+    return "".join(parts)
+
+
+def truncate_title(prompt: str, max_len: int = TOPIC_TITLE_MAX) -> str:
+    text = " ".join(prompt.split())
+    if len(text) <= max_len:
+        return text
+    if max_len <= 1:
+        return _ELLIPSIS
+    return text[: max_len - 1].rstrip(" .,;:—-") + _ELLIPSIS
+
+
+def _escape_link_url(url: str) -> str:
+    return url.replace("\\", "\\\\").replace(")", "\\)")
+
+
+def _inline_link(label: str, url: str) -> str:
+    return f"[{escape_md(label)}]({_escape_link_url(url)})"
+
+
+def _source_link_label(label: str | None, url: str) -> str:
+    cleaned = (label or "").strip()
+    if cleaned and cleaned.lower() not in {"источник", "source"}:
+        return cleaned
+    try:
+        from urllib.parse import urlparse
+
+        host = urlparse(url).netloc.removeprefix("www.")
+        return host or url
+    except Exception:
+        return url
+
+
+def _format_item_source(item) -> str | None:
+    if not item.source_url:
+        return None
+    label = _source_link_label(item.source_label, item.source_url)
+    return f"_{escape_md('Источник:')}_ {_inline_link(label, item.source_url)}"
+
+
+def _format_item_block(item) -> str:
+    lines: list[str] = []
+    head = "•"
+    if item.fact:
+        head += f" {format_inline_md(item.fact)}"
+    lines.append(head)
+    if item.conclusion:
+        lines.append(f"_{escape_md('Вывод: ' + item.conclusion)}_")
+    source_line = _format_item_source(item)
+    if source_line:
+        lines.append(source_line)
+    if item.date:
+        lines.append(f"_{escape_md(item.date)}_")
+    return "\n".join(lines)
+
+
+def format_result_body(body: str) -> str:
+    parsed = parse_snapshot(body)
+    if parsed.plain is not None:
+        return escape_md(parsed.plain) if parsed.plain else ""
+
+    blocks = [_format_item_block(item) for item in parsed.items]
+    return "\n\n".join(blocks)
+
+
+def _clip_body(body_md: str, budget: int) -> str:
+    if budget <= 0:
+        return ""
+    if len(body_md) <= budget:
+        return body_md
+
+    marker = escape_md(_ELLIPSIS)
+    soft = max(0, budget - len(marker) - 1)
+    kept: list[str] = []
+    used = 0
+    for line in body_md.splitlines():
+        need = len(line) if not kept else len(line) + 1
+        if used + need > soft:
+            break
+        kept.append(line)
+        used += need
+
+    if not kept:
+        return body_md[: max(0, budget - len(marker))] + marker
+
+    return "\n".join(kept) + "\n" + marker
+
+
+def _bot_tag(bot_username: str | None = None) -> str:
+    username = (bot_username or get_settings().bot_username).lstrip("@").strip()
+    if not username:
+        return ""
+    return f"\n\n@{escape_md(username)}"
+
+
+def _compose(
+    header: str,
+    body: str,
+    *,
+    bot_username: str | None = None,
+) -> str:
+    footer = _bot_tag(bot_username)
+    body_md = format_result_body(body)
+    reserved = len(header) + len(footer)
+    budget = max(0, TELEGRAM_MESSAGE_MAX - reserved)
+    return header + _clip_body(body_md, budget) + footer
+
+
+def message_found(
+    prompt: str,
+    body: str,
+    *,
+    bot_username: str | None = None,
+) -> str:
+    title = escape_md(truncate_title(prompt))
+    header = f"🔎 *Вот что нашлось*\n_{title}_\n\n"
+    return _compose(header, body, bot_username=bot_username)
+
+
+def message_watching(
+    prompt: str,
+    *,
+    bot_username: str | None = None,
+) -> str:
+    title = escape_md(truncate_title(prompt))
+    text = (
+        "👀 *Следим*\n"
+        "Напишу, когда появится новое\\.\n\n"
+        f"_{title}_"
+        f"{_bot_tag(bot_username)}"
+    )
+    if len(text) <= TELEGRAM_MESSAGE_MAX:
+        return text
+    return text[:TELEGRAM_MESSAGE_MAX]
+
+
+def message_update(
+    prompt: str,
+    summary: str,
+    *,
+    bot_username: str | None = None,
+) -> str:
+    title = escape_md(truncate_title(prompt))
+    header = f"✨ *Есть новое*\n_{title}_\n\n"
+    return _compose(header, summary, bot_username=bot_username)
+
+
+async def send_telegram_message(
+    bot_token: str,
+    chat_id: int,
+    text: str,
+) -> bool:
+    if chat_id <= 1:
+        logger.warning(
+            "Skip Telegram notify: invalid chat_id=%s (set DEBUG_TELEGRAM_ID for local)",
+            chat_id,
+        )
+        return False
+
+    payload_text = text if len(text) <= TELEGRAM_MESSAGE_MAX else text[:TELEGRAM_MESSAGE_MAX]
+
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": payload_text,
+        "parse_mode": "MarkdownV2",
+        "disable_web_page_preview": True,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(url, json=payload)
+    except httpx.HTTPError:
+        logger.exception("Telegram sendMessage network error chat_id=%s", chat_id)
+        return False
+
+    if response.status_code >= 400:
+        logger.error(
+            "Telegram sendMessage failed chat_id=%s: %s %s",
+            chat_id,
+            response.status_code,
+            response.text,
+        )
+        return False
+
+    logger.info("Telegram message sent chat_id=%s", chat_id)
+    return True

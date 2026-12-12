@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from searchik.domain.errors import ValidationError
-from searchik.domain.rules import TOPIC_FORBIDDEN_MESSAGE, validate_topic_prompt
+from searchik.exceptions import ValidationError
+from searchik.topics.rules import TOPIC_FORBIDDEN_MESSAGE, validate_topic_prompt
 
 
 def test_allows_normal_topic() -> None:

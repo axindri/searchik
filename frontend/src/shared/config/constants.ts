@@ -1,0 +1,28 @@
+import { settings } from "@/shared/lib/settings";
+
+export const API_PATHS = {
+  health: "/api/health",
+  authTelegram: "/api/auth/telegram",
+  me: "/api/me",
+  topics: "/api/topics",
+} as const;
+
+export const TELEGRAM_INIT_DATA_HEADER = "X-Telegram-Init-Data";
+
+export const DEBUG_INIT_DATA = "debug";
+
+export const TELEGRAM_BOT_USERNAME = settings.botUsername;
+
+export const TELEGRAM_BOT_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp`;
+
+export const HOUR_INTERVAL = {
+  min: 1,
+  max: 24,
+  step: 1,
+} as const;
+
+export const DAY_INTERVAL = {
+  min: 1,
+  max: 30,
+  step: 1,
+} as const;

@@ -8,6 +8,9 @@ server {
     ssl_protocols       TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers on;
 
+    # Inherit Docker DNS from http{}; keep variables so recreate refreshes IPs.
+    # (resolver 127.0.0.11 is set in nginx.conf http block)
+
     location /api/ {
         limit_req zone=api_limit burst=20 nodelay;
         set $backend_upstream backend:8000;
@@ -19,6 +22,7 @@ server {
         proxy_set_header X-Forwarded-Proto https;
         proxy_connect_timeout 10s;
         proxy_read_timeout 60s;
+        proxy_set_header Connection "";
     }
 
     location / {
@@ -29,5 +33,6 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Connection "";
     }
 }

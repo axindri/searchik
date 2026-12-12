@@ -1,0 +1,431 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from searchik.logging import get_logger
+from searchik.entities import Topic, TopicRun, User
+from searchik.exceptions import (
+    ConflictError,
+    NotFoundError,
+    NotifyError,
+    SearchError,
+    ValidationError,
+)
+from searchik.topics.rules import (
+    TOPIC_FORBIDDEN_MESSAGE,
+    compute_next_run_at,
+    is_moderation_refusal,
+    is_no_new_snapshot,
+    validate_interval_hours,
+    validate_topic_prompt,
+)
+from searchik.topics.ports import Clock
+from searchik.topics.ports import NotifierPort
+from searchik.topics.ports import TopicRepository
+from searchik.topics.ports import SearchPort
+from searchik.topics.constants import TopicRunStatus
+
+logger = get_logger(__name__)
+
+FormatFound = Callable[[str, str], str]
+FormatUpdate = Callable[[str, str], str]
+
+
+@dataclass(frozen=True)
+class PreviewResult:
+    snapshot: str
+    notified: bool = False
+
+
+async def list_topics(topic_repo: TopicRepository, user: User) -> list[Topic]:
+    return await topic_repo.list_for_user(user.id)
+
+
+async def create_topic(
+    *,
+    topic_repo: TopicRepository,
+    search: SearchPort,
+    notifier: NotifierPort,
+    clock: Clock,
+    user: User,
+    prompt: str,
+    interval_hours: int,
+    initial_snapshot: str | None = None,
+    with_conclusions: bool = False,
+    with_sources: bool = False,
+    format_found: FormatFound,
+) -> Topic:
+    interval = validate_interval_hours(interval_hours)
+    trimmed = validate_topic_prompt(prompt)
+    conclusions = bool(with_conclusions)
+    sources = bool(with_sources)
+    snapshot = (initial_snapshot or "").strip()
+    if not snapshot:
+        try:
+            snapshot = (
+                await search.search(
+                    trimmed,
+                    with_conclusions=conclusions,
+                    with_sources=sources,
+                )
+            ).strip()
+        except Exception as exc:
+            raise SearchError(str(exc)) from exc
+    if not snapshot:
+        raise SearchError("Empty search result")
+    if is_moderation_refusal(snapshot):
+        raise ValidationError(snapshot)
+
+    now = clock.now()
+    topic = await topic_repo.create(
+        user_id=user.id,
+        prompt=trimmed,
+        interval_hours=interval,
+        initial_snapshot=snapshot,
+        now=now,
+        with_conclusions=conclusions,
+        with_sources=sources,
+    )
+    await notifier.send(user.telegram_id, format_found(topic.prompt, snapshot))
+    return topic
+
+
+async def update_topic(
+    *,
+    topic_repo: TopicRepository,
+    clock: Clock,
+    user: User,
+    topic_id: int,
+    prompt: str | None = None,
+    interval_hours: int | None = None,
+    is_active: bool | None = None,
+    with_conclusions: bool | None = None,
+    with_sources: bool | None = None,
+) -> Topic:
+    topic = await topic_repo.get_for_user(user.id, topic_id)
+    if topic is None:
+        raise NotFoundError("Topic not found")
+
+    if prompt is not None:
+        topic.prompt = validate_topic_prompt(prompt)
+
+    if interval_hours is not None:
+        interval = validate_interval_hours(interval_hours)
+        topic.interval_hours = interval
+        if topic.last_run_at is not None:
+            topic.next_run_at = compute_next_run_at(interval, from_time=topic.last_run_at)
+        else:
+            topic.next_run_at = clock.now()
+
+    if is_active is not None:
+        topic.is_active = is_active
+        if topic.is_active and topic.next_run_at is None:
+            topic.next_run_at = clock.now()
+
+    if with_conclusions is not None:
+        topic.with_conclusions = bool(with_conclusions)
+
+    if with_sources is not None:
+        topic.with_sources = bool(with_sources)
+
+    return await topic_repo.save(topic)
+
+
+async def delete_topic(
+    topic_repo: TopicRepository, user: User, topic_id: int
+) -> None:
+    topic = await topic_repo.get_for_user(user.id, topic_id)
+    if topic is None:
+        raise NotFoundError("Topic not found")
+    await topic_repo.delete(user.id, topic_id)
+
+
+async def list_topic_runs(
+    topic_repo: TopicRepository, user: User, topic_id: int, *, limit: int = 20
+) -> list[TopicRun]:
+    topic = await topic_repo.get_for_user(user.id, topic_id)
+    if topic is None:
+        raise NotFoundError("Topic not found")
+    return await topic_repo.list_runs(user.id, topic_id, limit=limit)
+
+
+async def find_now(
+    *,
+    search: SearchPort,
+    prompt: str,
+    with_conclusions: bool = False,
+    with_sources: bool = False,
+) -> PreviewResult:
+    trimmed = validate_topic_prompt(prompt)
+    try:
+        snapshot = await search.search(
+            trimmed,
+            with_conclusions=bool(with_conclusions),
+            with_sources=bool(with_sources),
+        )
+    except Exception as exc:
+        raise SearchError(str(exc)) from exc
+    if not snapshot:
+        raise SearchError("Empty search result")
+    if is_moderation_refusal(snapshot):
+        raise ValidationError(snapshot)
+    return PreviewResult(snapshot=snapshot, notified=False)
+
+
+async def send_found_text(
+    *,
+    notifier: NotifierPort,
+    user: User,
+    prompt: str,
+    text: str,
+    format_found: FormatFound,
+) -> None:
+    sent = await notifier.send(user.telegram_id, format_found(prompt, text))
+    if not sent:
+        raise NotifyError("Failed to send Telegram message")
+
+
+async def send_topic_snapshot(
+    *,
+    topic_repo: TopicRepository,
+    notifier: NotifierPort,
+    user: User,
+    topic_id: int,
+    format_found: FormatFound,
+) -> Topic:
+    topic = await topic_repo.get_for_user(user.id, topic_id)
+    if topic is None:
+        raise NotFoundError("Topic not found")
+    snapshot = (topic.last_snapshot or "").strip()
+    if not snapshot:
+        raise ConflictError("Snapshot is empty — run a check first")
+    sent = await notifier.send(user.telegram_id, format_found(topic.prompt, snapshot))
+    if not sent:
+        raise NotifyError("Failed to send Telegram message")
+    return topic
+
+
+async def _resolve_telegram_id(
+    topic_repo: TopicRepository, topic: Topic
+) -> int | None:
+    if topic.telegram_id is not None:
+        return topic.telegram_id
+    loaded = await topic_repo.get_for_user_with_telegram(topic.user_id, topic.id)
+    if loaded is None or loaded.telegram_id is None:
+        return None
+    topic.telegram_id = loaded.telegram_id
+    return loaded.telegram_id
+
+
+async def _finish_error_run(
+    *,
+    topic_repo: TopicRepository,
+    clock: Clock,
+    topic: Topic,
+    run_id: int,
+    error: str,
+) -> Topic:
+    now = clock.now()
+    topic.last_run_at = now
+    await topic_repo.save(topic)
+    await topic_repo.update_run(
+        run_id,
+        status=TopicRunStatus.ERROR.value,
+        finished_at=now,
+        error=error[:2000],
+    )
+    return topic
+
+
+async def process_topic(
+    *,
+    topic_repo: TopicRepository,
+    search: SearchPort,
+    notifier: NotifierPort,
+    clock: Clock,
+    topic: Topic,
+    format_update: FormatUpdate,
+) -> Topic:
+    started = clock.now()
+    run = await topic_repo.add_run(
+        topic_id=topic.id,
+        started_at=started,
+        status=TopicRunStatus.ERROR.value,
+    )
+
+    try:
+        try:
+            validate_topic_prompt(topic.prompt)
+        except ValidationError as exc:
+            return await _finish_error_run(
+                topic_repo=topic_repo,
+                clock=clock,
+                topic=topic,
+                run_id=run.id,
+                error=str(exc),
+            )
+
+        conclusions = bool(topic.with_conclusions)
+        sources = bool(topic.with_sources)
+        new_snapshot = await search.search(
+            topic.prompt,
+            with_conclusions=conclusions,
+            with_sources=sources,
+        )
+        if is_moderation_refusal(new_snapshot):
+            return await _finish_error_run(
+                topic_repo=topic_repo,
+                clock=clock,
+                topic=topic,
+                run_id=run.id,
+                error=TOPIC_FORBIDDEN_MESSAGE,
+            )
+
+        previous = topic.last_snapshot
+        is_baseline = not previous or not previous.strip()
+        now = clock.now()
+
+        if is_baseline:
+            topic.last_snapshot = new_snapshot
+            topic.last_run_at = now
+            await topic_repo.save(topic)
+            await topic_repo.update_run(
+                run.id,
+                status=TopicRunStatus.BASELINE.value,
+                finished_at=now,
+                raw_output=new_snapshot,
+                delta_summary=None,
+            )
+            return topic
+
+        delta = await search.compare_delta(
+            user_prompt=topic.prompt,
+            previous_snapshot=previous,
+            new_snapshot=new_snapshot,
+            with_conclusions=conclusions,
+            with_sources=sources,
+        )
+
+        has_updates = bool(
+            delta.has_delta
+            and (delta.summary or "").strip()
+            and not is_no_new_snapshot(delta.summary)
+            and not is_no_new_snapshot(new_snapshot)
+        )
+
+        topic.last_run_at = now
+        if has_updates:
+            topic.last_snapshot = new_snapshot
+        await topic_repo.save(topic)
+
+        if has_updates:
+            await topic_repo.update_run(
+                run.id,
+                status=TopicRunStatus.OK.value,
+                finished_at=now,
+                raw_output=new_snapshot,
+                delta_summary=delta.summary,
+            )
+            chat_id = await _resolve_telegram_id(topic_repo, topic)
+            if chat_id is not None:
+                sent = await notifier.send(
+                    chat_id, format_update(topic.prompt, delta.summary)
+                )
+                if not sent:
+                    logger.warning(
+                        "Delta notify failed topic_id=%s chat_id=%s",
+                        topic.id,
+                        chat_id,
+                    )
+            else:
+                logger.warning(
+                    "Delta notify skipped: no telegram_id topic_id=%s user_id=%s",
+                    topic.id,
+                    topic.user_id,
+                )
+        else:
+            await topic_repo.update_run(
+                run.id,
+                status=TopicRunStatus.NO_DELTA.value,
+                finished_at=now,
+                raw_output=new_snapshot,
+                delta_summary=None,
+            )
+        return topic
+    except Exception as exc:
+        return await _finish_error_run(
+            topic_repo=topic_repo,
+            clock=clock,
+            topic=topic,
+            run_id=run.id,
+            error=str(exc),
+        )
+
+
+async def run_topic_now(
+    *,
+    topic_repo: TopicRepository,
+    search: SearchPort,
+    notifier: NotifierPort,
+    clock: Clock,
+    user_id: int,
+    topic_id: int,
+    format_update: FormatUpdate,
+) -> Topic:
+    topic = await topic_repo.get_for_user_with_telegram(user_id, topic_id)
+    if topic is None:
+        raise NotFoundError("Topic not found")
+    topic = await process_topic(
+        topic_repo=topic_repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        topic=topic,
+        format_update=format_update,
+    )
+    topic.next_run_at = compute_next_run_at(topic.interval_hours, from_time=clock.now())
+    return await topic_repo.save(topic)
+
+
+async def run_due_topics(
+    *,
+    topic_repo: TopicRepository,
+    search: SearchPort,
+    notifier: NotifierPort,
+    clock: Clock,
+    format_update: FormatUpdate,
+    limit: int = 20,
+) -> int:
+    now = clock.now()
+    claimed = await topic_repo.claim_due(now=now, limit=limit)
+    for claimed_topic in claimed:
+        try:
+            # Same load path as manual run-now: topic + user.telegram_id.
+            topic = await topic_repo.get_for_user_with_telegram(
+                claimed_topic.user_id, claimed_topic.id
+            )
+            if topic is None:
+                logger.warning(
+                    "Due topic missing after claim topic_id=%s user_id=%s",
+                    claimed_topic.id,
+                    claimed_topic.user_id,
+                )
+                continue
+            topic.next_run_at = claimed_topic.next_run_at
+            if topic.telegram_id is None:
+                topic.telegram_id = claimed_topic.telegram_id
+            await process_topic(
+                topic_repo=topic_repo,
+                search=search,
+                notifier=notifier,
+                clock=clock,
+                topic=topic,
+                format_update=format_update,
+            )
+        except Exception:
+            logger.exception(
+                "Due topic processing failed topic_id=%s", claimed_topic.id
+            )
+            continue
+    return len(claimed)

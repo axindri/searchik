@@ -1,5 +1,16 @@
 /// <reference types="vite/client" />
 
+declare const __APP_VERSION__: string;
+
+interface ImportMetaEnv {
+  readonly VITE_API_BASE_URL?: string;
+  readonly VITE_BOT_USERNAME?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
 interface TelegramWebAppUser {
   id: number;
   first_name?: string;

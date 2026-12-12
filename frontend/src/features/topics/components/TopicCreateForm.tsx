@@ -1,0 +1,163 @@
+import type { FormEvent } from "react";
+import { Bell, CalendarDays, Clock, Settings } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/shared/ui/accordion";
+import { Button } from "@/shared/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+} from "@/shared/ui/field";
+import { Slider } from "@/shared/ui/slider";
+import { Spinner } from "@/shared/ui/spinner";
+import { Switch } from "@/shared/ui/switch";
+import { Textarea } from "@/shared/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { copy } from "@/shared/config/copy";
+import { formatUnitValue, sliderBounds } from "@/shared/lib/interval";
+import type { IntervalUnit } from "@/shared/model/types";
+
+type Props = {
+  prompt: string;
+  unit: IntervalUnit;
+  unitValue: number;
+  withConclusions: boolean;
+  withSources: boolean;
+  busy: boolean;
+  saving: boolean;
+  onPromptChange: (value: string) => void;
+  onSwitchUnit: (unit: IntervalUnit) => void;
+  onUnitValueChange: (value: number) => void;
+  onWithConclusionsChange: (value: boolean) => void;
+  onWithSourcesChange: (value: boolean) => void;
+  onSubmit: (event: FormEvent) => void;
+};
+
+export function TopicCreateForm({
+  prompt,
+  unit,
+  unitValue,
+  withConclusions,
+  withSources,
+  busy,
+  saving,
+  onPromptChange,
+  onSwitchUnit,
+  onUnitValueChange,
+  onWithConclusionsChange,
+  onWithSourcesChange,
+  onSubmit,
+}: Props) {
+  const bounds = sliderBounds(unit);
+
+  return (
+    <form onSubmit={onSubmit}>
+      <Card>
+        <CardHeader>
+          <CardTitle>{copy.newThemeHeader}</CardTitle>
+          <CardDescription>{copy.themePlaceholder}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="topic-prompt">{copy.themeFieldHeader}</FieldLabel>
+              <Textarea
+                id="topic-prompt"
+                placeholder={copy.themePlaceholder}
+                value={prompt}
+                onChange={(e) => onPromptChange(e.target.value)}
+                rows={4}
+                className="min-h-28 resize-none"
+              />
+            </Field>
+
+            <FieldSet>
+              <Field>
+                <FieldLabel>{copy.howOften}</FieldLabel>
+                <FieldDescription>
+                  {copy.intervalHint} {formatUnitValue(unit, unitValue)}
+                </FieldDescription>
+                <ToggleGroup
+                  type="single"
+                  value={unit}
+                  onValueChange={(value) => value && onSwitchUnit(value as IntervalUnit)}
+                  variant="outline"
+                  className="w-full"
+                >
+                  <ToggleGroupItem value="hours" className="flex-1" aria-label={copy.hours}>
+                    <Clock data-icon="inline-start" />
+                    {copy.hours}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="days" className="flex-1" aria-label={copy.days}>
+                    <CalendarDays data-icon="inline-start" />
+                    {copy.days}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+                <Slider
+                  className="mt-4"
+                  min={bounds.min}
+                  max={bounds.max}
+                  step={bounds.step}
+                  value={[unitValue]}
+                  onValueChange={(values) => onUnitValueChange(values[0] ?? bounds.min)}
+                />
+              </Field>
+            </FieldSet>
+
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="advanced">
+                <AccordionTrigger>
+                  <span className="flex items-center gap-2">
+                    <Settings className="size-4 text-muted-foreground" />
+                    {copy.advancedSettings}
+                  </span>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <FieldGroup className="gap-4">
+                    <Field orientation="horizontal">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <FieldLabel className="font-normal">{copy.withConclusions}</FieldLabel>
+                        <FieldDescription>{copy.withConclusionsHint}</FieldDescription>
+                      </div>
+                      <Switch
+                        checked={withConclusions}
+                        onCheckedChange={onWithConclusionsChange}
+                      />
+                    </Field>
+                    <Field orientation="horizontal">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <FieldLabel className="font-normal">{copy.withSources}</FieldLabel>
+                        <FieldDescription>{copy.withSourcesHint}</FieldDescription>
+                      </div>
+                      <Switch checked={withSources} onCheckedChange={onWithSourcesChange} />
+                    </Field>
+                  </FieldGroup>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </FieldGroup>
+        </CardContent>
+        <CardFooter>
+          <Button type="submit" size="lg" className="w-full" disabled={busy || saving}>
+            {saving ? <Spinner data-icon="inline-start" /> : <Bell data-icon="inline-start" />}
+            {copy.watchTheme}
+          </Button>
+        </CardFooter>
+      </Card>
+    </form>
+  );
+}

@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from searchik.application import process_topic as process_uc
-from searchik.application import topics as topics_uc
-from searchik.domain.entities import User
-from searchik.domain.errors import ConflictError
-from searchik.ports.search import DeltaResult
+from searchik.entities import User
+from searchik.exceptions import ConflictError
+from searchik.topics import service as topics_service
+from searchik.topics.ports import DeltaResult
 from tests.fakes import FakeClock, FakeNotifier, FakeSearch, FakeTopicRepo
 
 
@@ -29,7 +28,7 @@ async def test_create_searches_and_sends_first_snapshot() -> None:
     search = FakeSearch()
     search.snapshot = "initial findings"
     clock = FakeClock()
-    topic = await topics_uc.create_topic(
+    topic = await topics_service.create_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -55,7 +54,7 @@ async def test_create_with_conclusions_and_sources_passes_flags() -> None:
     search = FakeSearch()
     search.snapshot = "with options"
     clock = FakeClock()
-    topic = await topics_uc.create_topic(
+    topic = await topics_service.create_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -80,7 +79,7 @@ async def test_create_with_provided_snapshot_sends_it() -> None:
     search.snapshot = "should not use"
     clock = FakeClock()
     snapshot = "provided snapshot"
-    topic = await topics_uc.create_topic(
+    topic = await topics_service.create_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -111,7 +110,7 @@ async def test_process_without_delta_does_not_notify() -> None:
         now=clock.now(),
     )
     topic.telegram_id = 42
-    result = await process_uc.process_topic(
+    result = await topics_service.process_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -139,7 +138,7 @@ async def test_process_no_new_snapshot_keeps_previous() -> None:
         now=clock.now(),
     )
     topic.telegram_id = 42
-    result = await process_uc.process_topic(
+    result = await topics_service.process_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -167,7 +166,7 @@ async def test_process_with_delta_notifies_once() -> None:
         now=clock.now(),
     )
     topic.telegram_id = 42
-    await process_uc.process_topic(
+    await topics_service.process_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -179,6 +178,38 @@ async def test_process_with_delta_notifies_once() -> None:
     assert notifier.sent[0] == (42, "update:topic:something new")
     assert search.search_calls == [("topic", False, False)]
     assert search.delta_calls == [(False, False)]
+
+
+@pytest.mark.asyncio
+async def test_run_due_topics_notifies_like_manual() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "new snap"
+    search.delta = DeltaResult(has_delta=True, summary="due delta")
+    clock = FakeClock()
+    topic = await repo.create(
+        user_id=1,
+        prompt="topic",
+        interval_hours=1,
+        initial_snapshot="old",
+        now=clock.now(),
+    )
+    topic.telegram_id = 42
+    topic.next_run_at = clock.now()
+    await repo.save(topic)
+
+    count = await topics_service.run_due_topics(
+        topic_repo=repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        format_update=_format_update,
+        limit=20,
+    )
+    assert count == 1
+    assert len(notifier.sent) == 1
+    assert notifier.sent[0] == (42, "update:topic:due delta")
 
 
 @pytest.mark.asyncio
@@ -199,7 +230,7 @@ async def test_process_with_conclusions_and_sources_passes_flags() -> None:
         with_sources=True,
     )
     topic.telegram_id = 42
-    await process_uc.process_topic(
+    await topics_service.process_topic(
         topic_repo=repo,
         search=search,
         notifier=notifier,
@@ -224,7 +255,7 @@ async def test_send_empty_snapshot_refuses() -> None:
         now=clock.now(),
     )
     with pytest.raises(ConflictError):
-        await topics_uc.send_topic_snapshot(
+        await topics_service.send_topic_snapshot(
             topic_repo=repo,
             notifier=notifier,
             user=_user(),

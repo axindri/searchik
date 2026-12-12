@@ -5,47 +5,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "src" / "searchik"
 
-FORBIDDEN_DOMAIN = {
+FORBIDDEN_IN_SERVICE = {
     "fastapi",
     "sqlalchemy",
     "httpx",
     "openai",
-    "searchik.adapters",
-    "searchik.api",
-    "searchik.db",
-    "searchik.models",
-    "searchik.schemas",
-    "searchik.services",
-    "searchik.worker",
-}
-
-FORBIDDEN_APPLICATION = {
-    "fastapi",
-    "sqlalchemy",
-    "httpx",
-    "openai",
-    "searchik.adapters",
-    "searchik.api",
-    "searchik.db",
-    "searchik.models",
-    "searchik.schemas",
-    "searchik.services",
-    "searchik.worker",
 }
 
 
-def _imports_in(package: str) -> list[tuple[Path, str]]:
-    base = ROOT / package
-    found: list[tuple[Path, str]] = []
-    for path in base.rglob("*.py"):
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    found.append((path, alias.name))
-            elif isinstance(node, ast.ImportFrom):
-                module = node.module or ""
-                found.append((path, module))
+def _imports_in(path: Path) -> list[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                found.append(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            found.append(node.module or "")
     return found
 
 
@@ -56,19 +32,12 @@ def _violates(module: str, forbidden: set[str]) -> bool:
     return False
 
 
-def test_domain_does_not_import_outer_layers() -> None:
-    violations = [
-        (path, module)
-        for path, module in _imports_in("domain")
-        if _violates(module, FORBIDDEN_DOMAIN)
-    ]
-    assert violations == [], f"domain layer leaks: {violations}"
-
-
-def test_application_does_not_import_fastapi_or_sqlalchemy() -> None:
-    violations = [
-        (path, module)
-        for path, module in _imports_in("application")
-        if _violates(module, FORBIDDEN_APPLICATION)
-    ]
-    assert violations == [], f"application layer leaks: {violations}"
+def test_domain_services_do_not_import_fastapi_or_sqlalchemy() -> None:
+    for rel in ("auth/service.py", "topics/service.py"):
+        path = ROOT / rel
+        violations = [
+            module
+            for module in _imports_in(path)
+            if _violates(module, FORBIDDEN_IN_SERVICE)
+        ]
+        assert violations == [], f"{rel} leaks: {violations}"

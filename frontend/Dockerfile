@@ -4,6 +4,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+
+ARG VITE_BOT_USERNAME=searc4ik_bot
+ENV VITE_BOT_USERNAME=$VITE_BOT_USERNAME
+
 RUN npm run build
 
 FROM nginx:1.27-alpine

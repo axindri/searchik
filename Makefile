@@ -3,9 +3,10 @@
 redeploy:
 	docker compose down -v
 	git pull
-	docker compose up --build -d
+	docker compose up --build -d --force-recreate
+	docker compose exec -T nginx nginx -s reload || true
 
 deploy:
-	docker compose down
 	git pull
-	docker compose up --build -d
+	docker compose up --build -d --force-recreate
+	docker compose exec -T nginx nginx -s reload || true

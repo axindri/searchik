@@ -1,4 +1,4 @@
-from searchik.adapters.telegram.messages import (
+from searchik.telegram.messages import (
     TELEGRAM_MESSAGE_MAX,
     TOPIC_TITLE_MAX,
     escape_md,

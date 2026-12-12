@@ -3,9 +3,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from itertools import count
 
-from searchik.domain.entities import Topic, TopicRun, User
-from searchik.domain.rules import compute_next_run_at
-from searchik.ports.search import DeltaResult
+from searchik.entities import Topic, TopicRun, User
+from searchik.topics.rules import compute_next_run_at
+from searchik.topics.ports import DeltaResult
 
 
 class FakeClock:
@@ -95,7 +95,25 @@ class FakeTopicRepo:
     async def get_for_user_with_telegram(
         self, user_id: int, topic_id: int
     ) -> Topic | None:
-        return await self.get_for_user(user_id, topic_id)
+        topic = await self.get_for_user(user_id, topic_id)
+        if topic is None:
+            return None
+        # Mirror SQLAlchemy mapper: always expose telegram_id for notify path.
+        return Topic(
+            id=topic.id,
+            user_id=topic.user_id,
+            prompt=topic.prompt,
+            interval_hours=topic.interval_hours,
+            is_active=topic.is_active,
+            with_conclusions=topic.with_conclusions,
+            with_sources=topic.with_sources,
+            last_run_at=topic.last_run_at,
+            next_run_at=topic.next_run_at,
+            last_snapshot=topic.last_snapshot,
+            created_at=topic.created_at,
+            updated_at=topic.updated_at,
+            telegram_id=topic.telegram_id,
+        )
 
     async def create(
         self,

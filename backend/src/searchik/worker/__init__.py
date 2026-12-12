@@ -1,1 +1,1 @@
-"""Worker package entry. Implementation lives in adapters.worker."""
+"""Background worker: claim due topics and process deltas."""

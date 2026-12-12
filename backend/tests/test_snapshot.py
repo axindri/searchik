@@ -1,4 +1,4 @@
-from searchik.domain.snapshot import parse_snapshot
+from searchik.topics.snapshot import parse_snapshot
 
 
 def test_parse_date_fact_and_source() -> None:

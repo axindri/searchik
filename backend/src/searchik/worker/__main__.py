@@ -1,4 +1,4 @@
-from searchik.adapters.worker.runner import main
+from searchik.worker.runner import main
 
 if __name__ == "__main__":
     main()
