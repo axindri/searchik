@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 import { Bell, CalendarDays, Clock, Settings } from "lucide-react";
+import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
 import {
   Accordion,
   AccordionContent,
@@ -148,10 +149,9 @@ export function TopicCreateForm({
             <Accordion type="single" collapsible className="w-full">
               <AccordionItem value="advanced">
                 <AccordionTrigger>
-                  <span className="flex items-center gap-2">
-                    <Settings className="size-4 text-muted-foreground" />
+                  <AccordionSectionLabel icon={Settings}>
                     {copy.advancedSettings}
-                  </span>
+                  </AccordionSectionLabel>
                 </AccordionTrigger>
                 <AccordionContent>
                   <FieldGroup className="gap-4">

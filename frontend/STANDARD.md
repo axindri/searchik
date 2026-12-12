@@ -18,7 +18,7 @@ Full reference: [shadcn/ui docs](https://ui.shadcn.com). Project uses **radix-no
 
 ```
 app/           App.tsx, providers.tsx, globals.css
-features/      screens + hooks (session, layout, onboarding, topics)
+features/      topics, feedback, layout, session, onboarding (hooks + screens)
 shared/
   api/         http.ts, client.ts
   config/      constants.ts, copy.ts (RU user strings)
@@ -56,6 +56,7 @@ npx shadcn@latest add <component> -y
 - **FieldGroup** + **Field** + **FieldLabel** / **FieldDescription** — not raw `div` grids for forms.
 - 2–7 mutually exclusive options: **ToggleGroup**.
 - Advanced sections: **Accordion** or **Collapsible**, not custom toggles.
+- Accordion triggers that need an icon: reuse **`AccordionSectionLabel`** (`features/topics/components/AccordionSectionLabel.tsx`) — icon `size-4 text-muted-foreground` + title in `gap-2`.
 
 ### Components
 
@@ -110,12 +111,28 @@ Baseline: `--radius: 1rem` — mobile-friendly, clearly rounded.
 ### Telegram
 
 - `initTelegram()` only in session/bootstrap (`shared/lib/telegram.ts`).
-- Auth via `initData` header to API; **ProfileSheet** shows profile fields from API, theme switch, app version — not raw initData.
+- Auth via `initData` header to API; **ProfileSheet** shows profile fields from API, theme switch, app version, **feedback** entry — not raw initData.
+
+### Feedback
+
+- **`FeedbackProvider`** wraps the app shell (`App.tsx`); sheet opened via `useFeedback().openFeedback(optionalTopicId)`.
+- **`FeedbackForm`**: shadcn **Select** (topics), **ToggleGroup** (presets from API), **Switch** + **Textarea** (freeform). If the user has **no topics**, only freeform is shown (`topic_id` omitted on submit).
+- User messages: **`appToast`** only (`shared/lib/toast.ts`), not inline error paragraphs in the form.
+- Entry points: profile sheet, topic card footer actions, route `/feedback?topic_id=`.
+
+### Topic cards
+
+- Keep run / feedback / delete actions in **`CardContent`** under the accordion — avoid **`CardFooter`** + extra **`Separator`** above it (double border with accordion items).
+
+### Snapshot text
+
+- Answer rendering uses **`shared/lib/snapshot.ts`** — keep parsing rules aligned with backend **`topics/snapshot.py`** (bullets, dates, sources).
 
 ## Routes
 
 - `/` — onboarding (new users redirected here once)
 - `/topics` — main app (`?tab=create` for new topic)
+- `/feedback` — standalone feedback page (optional `topic_id` query)
 - Auth gate in `app/App.tsx` (loading / error / app shell)
 
 ## Commands
@@ -132,5 +149,6 @@ Local API: backend with `DEBUG=true` on port 8000 for debug auth.
 ## Do not
 
 - Add Mantine, Telegram UI kit, or parallel component libraries.
-- Put API calls inside presentational components — use feature hooks.
+- Put API calls inside presentational components — use feature hooks (`useTopics`, `useSession`, …). Exception: **`FeedbackForm`** loads its own data when the sheet opens.
+- Recreate removed legacy folders (`features/themes/`, duplicate topic forms).
 - Commit secrets; `VITE_*` only for public build-time vars.

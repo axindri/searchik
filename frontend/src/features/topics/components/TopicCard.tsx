@@ -1,6 +1,7 @@
 import { Newspaper, RefreshCw, Send, Settings, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TopicFeedbackButton } from "@/features/feedback/TopicFeedbackButton";
+import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
 import { TopicAnswer } from "@/features/topics/components/TopicAnswer";
 import {
   Accordion,
@@ -110,10 +111,7 @@ export function TopicCard({
         >
           <AccordionItem value="answer">
             <AccordionTrigger>
-              <span className="flex items-center gap-2">
-                <Newspaper className="size-4 shrink-0 text-muted-foreground" />
-                {copy.latestAnswer}
-              </span>
+              <AccordionSectionLabel icon={Newspaper}>{copy.latestAnswer}</AccordionSectionLabel>
             </AccordionTrigger>
             <AccordionContent>
               <div className="flex flex-col gap-3">
@@ -144,10 +142,9 @@ export function TopicCard({
 
           <AccordionItem value="settings">
             <AccordionTrigger>
-              <span className="flex items-center gap-2">
-                <Settings className="size-4 shrink-0 text-muted-foreground" />
+              <AccordionSectionLabel icon={Settings}>
                 {copy.advancedSettings}
-              </span>
+              </AccordionSectionLabel>
             </AccordionTrigger>
             <AccordionContent>
               <FieldGroup className="gap-4">

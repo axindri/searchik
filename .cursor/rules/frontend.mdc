@@ -17,6 +17,7 @@ Follow [frontend/STANDARD.md](../../frontend/STANDARD.md) as the source of truth
 - **Typography:** bind copy to the size scale in [STANDARD.md](../../frontend/STANDARD.md#typography-size-scale) — `text-xs` / `text-sm` / `text-base` / `text-lg` only; same role = same step (e.g. slider edge labels match `FieldDescription`). Prefer Field/Label primitives over raw `span` font classes.
 - **Radius:** follow [STANDARD.md](../../frontend/STANDARD.md#corner-radius-scale) — `rounded-md` … `rounded-4xl` from theme; change `--radius` in `globals.css` instead of one-off corners. Count badges on tabs: `Badge variant="outline"` + `bg-background`, not `secondary`.
 - **Icons in Button:** `data-icon`, no extra icon size classes.
-- **Copy:** Russian in `shared/config/copy.ts`; toasts via `shared/lib/toast.ts` (sonner).
+- **Copy:** Russian in `shared/config/copy.ts`; toasts via `shared/lib/toast.ts` (sonner) — no standalone error text blocks where a toast fits.
+- **Feedback:** `FeedbackProvider`, `FeedbackForm` + sheet; presets from API; `AccordionSectionLabel` for topic accordions.
 - **Telegram:** bootstrap only in `shared/lib/telegram.ts`; UI does not depend on TG theme vars.
 - Before new UI, check installed components; run `npx shadcn@latest docs <name>` if unsure.

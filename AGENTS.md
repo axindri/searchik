@@ -18,11 +18,21 @@ Auto-attached by file path (see `.cursor/rules/`):
 
 ## Repo map
 
-- `backend/` — API + domain (`searchik` package), `uv.lock`
+- `backend/` — API (`searchik` package), `uv.lock`
 - `frontend/` — Vite SPA, `components.json` for shadcn
-- `worker/` — background jobs (same backend deps)
-- `docker-compose.yml` — services; env from `.env` only
+- `worker/` — Docker image for background processes (copies `backend/`)
+- `docker-compose.yml` — `postgres`, `backend`, `worker`, `analytics-worker`, `frontend`, `nginx`; env from `.env` only
 - `.env.example` — template for local/docker env
+
+### Backend packages (active)
+
+Feature folders under `src/searchik/`: `auth/`, `topics/`, `feedback/`, `analytics/`. External IO: `telegram/`, `yandex/`. CLI: `worker/` (topic ticks), `analytics/` (admin reports). Entry: `main.py`.
+
+Do **not** add a second layering stack (`application/`, `domain/`, duplicate `adapters/`) — use the feature-folder layout from [backend/STANDARD.md](backend/STANDARD.md).
+
+### Frontend features (active)
+
+`features/topics`, `features/feedback`, `features/layout`, `features/session`, `features/onboarding`. Global feedback UI: `FeedbackProvider` in `App.tsx`. No legacy `features/themes/`.
 
 ## Language
 

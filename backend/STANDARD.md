@@ -26,11 +26,24 @@ Canonical conventions for the Python API and worker. Agents and humans should fo
 | `<feature>/models.py` | ORM tables |
 | `<feature>/schemas.py` | Pydantic request/response DTOs |
 | `<feature>/mappers.py` | ORM ↔ entity ↔ schema |
-| `<feature>/ports.py` | Protocols (repository, notifier, search, clock) |
+| `<feature>/ports.py` | Protocols (repository, notifier, search, clock) where needed |
 | `<feature>/rules.py` | Pure domain rules / validation |
-| `adapters/` or `telegram/`, `yandex/` | External IO implementations |
+| `telegram/`, `yandex/` | Telegram + Yandex search implementations |
+| `analytics/` | Admin analytics / feedback notify worker (`python -m searchik.analytics`) |
+| `worker/` | Scheduled topic runs (`python -m searchik.worker`) |
+| `auth/seed.py` | Debug user bootstrap when `DEBUG=true` (lifespan) |
 
 **Do not** put business logic in routers or SQL in services. **Do not** import routers from services.
+
+**Do not** add parallel package trees (`searchik.application`, `searchik.domain`, nested `adapters/` duplicates) — one feature module per capability (`topics/`, `feedback/`, …).
+
+### Schema changes
+
+`database.init_db()` runs `create_all` plus idempotent `ALTER TABLE … ADD COLUMN IF NOT EXISTS` (and occasional `ALTER COLUMN`) for existing deployments. Prefer additive migrations there until a dedicated migration tool is introduced.
+
+### User-visible API errors
+
+Comments and internal errors: **English**. Strings shown in the Telegram mini-app (`topics/rules.py`, some `ValidationError` messages) may be **Russian** — keep each module consistent; Telegram bot copy stays in `telegram/messages.py`.
 
 ## API
 
