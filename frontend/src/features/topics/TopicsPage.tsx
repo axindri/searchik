@@ -4,6 +4,7 @@ import { TopicList } from "@/features/topics/components/TopicList";
 import { useTopics } from "@/features/topics/hooks/useTopics";
 import { copy } from "@/shared/config/copy";
 import { cn } from "@/shared/lib/utils";
+import { iconMonoClass } from "@/shared/ui/app-icon";
 import { Badge } from "@/shared/ui/badge";
 import { PageLayout } from "@/shared/ui/page-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -79,7 +80,7 @@ export function TopicsPage({ initData }: Props) {
                   value="list"
                   className="!h-full min-h-9 w-full gap-2 rounded-xl border border-transparent px-2 py-0 data-active:border-border/60 data-active:shadow-none dark:data-active:border-border/60"
                 >
-                  <Rows3 data-icon="inline-start" />
+                  <Rows3 data-icon="inline-start" className={iconMonoClass} />
                   {copy.themesTab}
                   <Badge
                     variant="outline"
@@ -92,7 +93,7 @@ export function TopicsPage({ initData }: Props) {
                   value="create"
                   className="!h-full min-h-9 w-full gap-2 rounded-xl border border-transparent px-2 py-0 data-active:border-border/60 data-active:shadow-none dark:data-active:border-border/60"
                 >
-                  <ListPlus data-icon="inline-start" />
+                  <ListPlus data-icon="inline-start" className={iconMonoClass} />
                   {copy.newTab}
                 </TabsTrigger>
               </TabsList>

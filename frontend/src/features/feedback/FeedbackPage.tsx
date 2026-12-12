@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FeedbackForm } from "@/features/feedback/FeedbackForm";
 import { copy } from "@/shared/config/copy";
+import { iconMonoClass } from "@/shared/ui/app-icon";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { PageLayout } from "@/shared/ui/page-layout";
@@ -20,7 +21,7 @@ export function FeedbackPage({ initData }: Props) {
   return (
     <PageLayout className="gap-4 py-6">
       <Button variant="ghost" className="w-fit px-0" onClick={() => navigate(-1)}>
-        <ArrowLeft data-icon="inline-start" />
+        <ArrowLeft data-icon="inline-start" className={iconMonoClass} />
         {copy.back}
       </Button>
 

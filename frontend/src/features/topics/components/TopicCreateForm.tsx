@@ -39,6 +39,7 @@ import {
   sliderBounds,
 } from "@/shared/lib/interval";
 import type { IntervalUnit } from "@/shared/model/types";
+import { iconMonoClass } from "@/shared/ui/app-icon";
 
 type Props = {
   prompt: string;
@@ -122,7 +123,7 @@ export function TopicCreateForm({
                     className="flex-1 text-sm font-normal"
                     aria-label={copy.hours}
                   >
-                    <Clock data-icon="inline-start" />
+                    <Clock data-icon="inline-start" className={iconMonoClass} />
                     {copy.hours}
                   </ToggleGroupItem>
                   <ToggleGroupItem
@@ -130,7 +131,7 @@ export function TopicCreateForm({
                     className="flex-1 text-sm font-normal"
                     aria-label={copy.days}
                   >
-                    <CalendarDays data-icon="inline-start" />
+                    <CalendarDays data-icon="inline-start" className={iconMonoClass} />
                     {copy.days}
                   </ToggleGroupItem>
                 </ToggleGroup>

@@ -18,12 +18,19 @@ import {
   ItemTitle,
 } from "@/shared/ui/item";
 import { copy } from "@/shared/config/copy";
+import { cn } from "@/shared/lib/utils";
+import { AppIcon, iconMonoClass, iconToneMediaBg, type AppIconTone } from "@/shared/ui/app-icon";
 
-const steps = [
-  { icon: PencilLine, title: copy.promoStepTopic, hint: copy.promoStepTopicHint },
-  { icon: Search, title: copy.promoStepSearch, hint: copy.promoStepSearchHint },
-  { icon: Bell, title: copy.promoStepNotify, hint: copy.promoStepNotifyHint },
-] as const;
+const steps: {
+  icon: typeof PencilLine;
+  tone: AppIconTone;
+  title: string;
+  hint: string;
+}[] = [
+  { icon: PencilLine, tone: "edit", title: copy.promoStepTopic, hint: copy.promoStepTopicHint },
+  { icon: Search, tone: "search", title: copy.promoStepSearch, hint: copy.promoStepSearchHint },
+  { icon: Bell, tone: "notify", title: copy.promoStepNotify, hint: copy.promoStepNotifyHint },
+];
 
 export function OnboardingPage() {
   const navigate = useNavigate();
@@ -37,7 +44,7 @@ export function OnboardingPage() {
         </CardHeader>
         <CardContent>
           <ol className="flex flex-col gap-0" aria-label={copy.promoHeader}>
-            {steps.map(({ icon: Icon, title, hint }, index) => (
+            {steps.map(({ icon, tone, title, hint }, index) => (
               <li key={title} className="flex flex-col">
                 <Item
                   variant="outline"
@@ -45,9 +52,9 @@ export function OnboardingPage() {
                 >
                   <ItemMedia
                     variant="icon"
-                    className="size-11 rounded-xl bg-primary/15 text-primary [&_svg]:size-5"
+                    className={cn("size-11 rounded-xl", iconToneMediaBg(tone))}
                   >
-                    <Icon aria-hidden />
+                    <AppIcon icon={icon} tone={tone} className="size-5" />
                   </ItemMedia>
                   <ItemContent>
                     <ItemTitle className="text-base leading-snug">
@@ -61,7 +68,7 @@ export function OnboardingPage() {
                 </Item>
                 {index < steps.length - 1 ? (
                   <div className="flex justify-center py-2" aria-hidden>
-                    <ArrowDown className="size-5 text-primary" strokeWidth={2.25} />
+                    <ArrowDown className={cn("size-5", iconMonoClass)} strokeWidth={2.25} />
                   </div>
                 ) : null}
               </li>

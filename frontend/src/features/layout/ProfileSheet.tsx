@@ -19,6 +19,7 @@ import { copy } from "@/shared/config/copy";
 import { APP_VERSION } from "@/shared/config/version";
 import { avatarAcronym, displayName, profileSubtitle } from "@/shared/lib/userDisplay";
 import type { UserProfile } from "@/shared/model/types";
+import { iconMonoClass } from "@/shared/ui/app-icon";
 
 type Props = {
   user: UserProfile;
@@ -57,7 +58,7 @@ function ProfileThemeSwitch() {
         className="flex-1 text-sm font-normal"
         aria-label={copy.profileThemeLight}
       >
-        <Sun data-icon="inline-start" />
+        <Sun data-icon="inline-start" className={iconMonoClass} />
         {copy.profileThemeLight}
       </ToggleGroupItem>
       <ToggleGroupItem
@@ -65,7 +66,7 @@ function ProfileThemeSwitch() {
         className="flex-1 text-sm font-normal"
         aria-label={copy.profileThemeDark}
       >
-        <Moon data-icon="inline-start" />
+        <Moon data-icon="inline-start" className={iconMonoClass} />
         {copy.profileThemeDark}
       </ToggleGroupItem>
       <ToggleGroupItem
@@ -73,7 +74,7 @@ function ProfileThemeSwitch() {
         className="flex-1 text-sm font-normal"
         aria-label={copy.profileThemeSystem}
       >
-        <Monitor data-icon="inline-start" />
+        <Monitor data-icon="inline-start" className={iconMonoClass} />
         {copy.profileThemeSystem}
       </ToggleGroupItem>
     </ToggleGroup>
@@ -92,7 +93,7 @@ export function ProfileSheet({ user }: Props) {
             {user.photo_url ? <AvatarImage src={user.photo_url} alt="" /> : null}
             <AvatarFallback>{avatarAcronym(user)}</AvatarFallback>
           </Avatar>
-          <ChevronDown data-icon="inline-end" />
+          <ChevronDown data-icon="inline-end" className={iconMonoClass} />
           <span className="sr-only">{copy.profileOpen}</span>
         </Button>
       </SheetTrigger>

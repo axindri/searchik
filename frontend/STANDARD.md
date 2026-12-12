@@ -67,6 +67,8 @@ npx shadcn@latest add <component> -y
 - Overlays need accessible titles (`SheetTitle`, `DialogTitle`, …).
 - **Button** loading: `Spinner` + `data-icon` + `disabled` (no `isLoading` prop).
 - Icons in **Button**: `data-icon="inline-start|inline-end"`; avoid `size-4` on icons inside shadcn components.
+- **Color icons** only on **onboarding** step cards (`AppIcon` + tones in `shared/ui/app-icon.tsx`). Everywhere else: inherit / `text-muted-foreground` / `iconMonoClass` — never `iconToneClass` on **primary** buttons (chart stroke blends into `bg-primary` and looks missing).
+- **Monochrome** (`iconMonoClass`): bottom tab bar, hours/days interval, theme light/dark/system, nav chrome.
 
 ### Typography (size scale)
 

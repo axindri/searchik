@@ -10,7 +10,7 @@ type Props = {
 export function AccordionSectionLabel({ icon: Icon, children }: Props) {
   return (
     <span className="flex items-center gap-2 text-base leading-snug font-medium">
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       {children}
     </span>
   );
