@@ -20,6 +20,9 @@ class Topic(Base):
     with_sources: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False
     )
+    with_emojis: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     next_run_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True

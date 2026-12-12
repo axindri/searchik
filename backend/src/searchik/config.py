@@ -26,6 +26,9 @@ class Settings(BaseSettings):
 
     worker_tick_seconds: int = 60
 
+    admin_telegram_id: int | None = None
+    analytics_interval_minutes: int = 30
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def database_url(self) -> str:

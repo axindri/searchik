@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 
 
 _BULLET_PREFIX_RE = re.compile(r"^(?:•|\*(?!\*)|[+\-–—]|\d+[.)])\s+")
@@ -30,6 +31,37 @@ class SnapshotItem:
 class ParsedSnapshot:
     items: list[SnapshotItem]
     plain: str | None = None
+
+
+_DATE_FORMATS = ("%d.%m.%Y", "%d.%m.%y")
+
+
+def _parse_item_date(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    text = value.strip()
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def sort_items_by_date_desc(items: list[SnapshotItem]) -> list[SnapshotItem]:
+    """Newest dated items first; items without a parseable date keep order at the end."""
+
+    def sort_key(pair: tuple[int, SnapshotItem]) -> tuple[int, float, int]:
+        index, item = pair
+        parsed = _parse_item_date(item.date)
+        if parsed is None:
+            return (1, 0.0, index)
+        return (0, -parsed.timestamp(), index)
+
+    return [
+        item
+        for _, item in sorted(enumerate(items), key=sort_key)
+    ]
 
 
 def split_conclusion(fact: str) -> tuple[str, str | None]:
@@ -103,4 +135,4 @@ def parse_snapshot(text: str) -> ParsedSnapshot:
 
     if not items:
         return ParsedSnapshot(items=[], plain=raw)
-    return ParsedSnapshot(items=items, plain=None)
+    return ParsedSnapshot(items=sort_items_by_date_desc(items), plain=None)

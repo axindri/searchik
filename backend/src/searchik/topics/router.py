@@ -56,6 +56,7 @@ async def preview_topic(
             prompt=body.prompt,
             with_conclusions=body.with_conclusions,
             with_sources=body.with_sources,
+            with_emojis=body.with_emojis,
         )
     except DomainError as exc:
         logger.exception("Preview search failed user_id=%s", user.id)
@@ -105,6 +106,7 @@ async def create_topic(
             initial_snapshot=body.initial_snapshot,
             with_conclusions=body.with_conclusions,
             with_sources=body.with_sources,
+            with_emojis=body.with_emojis,
             format_found=format_found,
         )
     except DomainError as exc:
@@ -178,6 +180,7 @@ async def update_topic(
             is_active=payload.get("is_active"),
             with_conclusions=payload.get("with_conclusions"),
             with_sources=payload.get("with_sources"),
+            with_emojis=payload.get("with_emojis"),
         )
     except DomainError as exc:
         raise http_from_domain(exc) from exc

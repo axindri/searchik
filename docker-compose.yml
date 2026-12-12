@@ -52,6 +52,18 @@ services:
         condition: service_healthy
     logging: *default-logging
 
+  analytics-worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    command: ["python", "-m", "searchik.analytics"]
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+
   frontend:
     build:
       context: ./frontend

@@ -17,6 +17,7 @@ def topic_to_domain(row: TopicORM, *, with_telegram: bool = False) -> Topic:
         is_active=bool(row.is_active),
         with_conclusions=bool(row.with_conclusions),
         with_sources=bool(getattr(row, "with_sources", False)),
+        with_emojis=bool(getattr(row, "with_emojis", False)),
         last_run_at=row.last_run_at,
         next_run_at=row.next_run_at,
         last_snapshot=row.last_snapshot,

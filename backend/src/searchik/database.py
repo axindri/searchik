@@ -33,6 +33,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db() -> None:
+    from searchik.analytics.models import AdminAnalyticsState  # noqa: F401
     from searchik.auth.models import User  # noqa: F401
     from searchik.topics.models import Topic, TopicRun  # noqa: F401
 
@@ -49,6 +50,13 @@ async def init_db() -> None:
             text(
                 "ALTER TABLE topics "
                 "ADD COLUMN IF NOT EXISTS with_sources "
+                "BOOLEAN NOT NULL DEFAULT false"
+            )
+        )
+        await conn.execute(
+            text(
+                "ALTER TABLE topics "
+                "ADD COLUMN IF NOT EXISTS with_emojis "
                 "BOOLEAN NOT NULL DEFAULT false"
             )
         )

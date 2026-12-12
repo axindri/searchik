@@ -42,7 +42,7 @@ async def test_create_searches_and_sends_first_snapshot() -> None:
     assert topic.last_run_at == clock.now()
     assert topic.with_conclusions is False
     assert topic.with_sources is False
-    assert search.search_calls == [("llm news", False, False)]
+    assert search.search_calls == [("llm news", False, False, False)]
     assert len(notifier.sent) == 1
     assert notifier.sent[0] == (42, "found:llm news:initial findings")
 
@@ -64,11 +64,13 @@ async def test_create_with_conclusions_and_sources_passes_flags() -> None:
         interval_hours=1,
         with_conclusions=True,
         with_sources=True,
+        with_emojis=True,
         format_found=_format_found,
     )
     assert topic.with_conclusions is True
     assert topic.with_sources is True
-    assert search.search_calls == [("llm news", True, True)]
+    assert topic.with_emojis is True
+    assert search.search_calls == [("llm news", True, True, True)]
 
 
 @pytest.mark.asyncio
@@ -198,8 +200,8 @@ async def test_process_with_delta_notifies_once() -> None:
     )
     assert len(notifier.sent) == 1
     assert notifier.sent[0] == (42, "update:topic:something new")
-    assert search.search_calls == [("topic", False, False)]
-    assert search.delta_calls == [(False, False)]
+    assert search.search_calls == [("topic", False, False, False)]
+    assert search.delta_calls == [(False, False, False)]
 
 
 @pytest.mark.asyncio
@@ -250,6 +252,7 @@ async def test_process_with_conclusions_and_sources_passes_flags() -> None:
         now=clock.now(),
         with_conclusions=True,
         with_sources=True,
+        with_emojis=True,
     )
     topic.telegram_id = 42
     await topics_service.process_topic(
@@ -260,8 +263,8 @@ async def test_process_with_conclusions_and_sources_passes_flags() -> None:
         topic=topic,
         format_update=_format_update,
     )
-    assert search.search_calls == [("topic", True, True)]
-    assert search.delta_calls == [(True, True)]
+    assert search.search_calls == [("topic", True, True, True)]
+    assert search.delta_calls == [(True, True, True)]
 
 
 @pytest.mark.asyncio

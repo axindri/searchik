@@ -21,6 +21,15 @@ def test_delta_prompt_with_conclusions_includes_vyvod() -> None:
     assert "Вывод:" in with_c
 
 
+def test_search_prompt_emojis_toggle() -> None:
+    off = search_system_prompt(with_emojis=False)
+    on = search_system_prompt(with_emojis=True)
+    assert "НЕ используй эмодзи" in off
+    assert "эмодзи" in on
+    assert "НЕ используй эмодзи" not in on
+    assert "📺" in on
+
+
 def test_search_prompt_sources_toggle() -> None:
     off = search_system_prompt(with_sources=False)
     on = search_system_prompt(with_sources=True)

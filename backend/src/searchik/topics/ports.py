@@ -32,6 +32,7 @@ class TopicRepository(Protocol):
         now: datetime,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> Topic: ...
 
     async def save(self, topic: Topic) -> Topic: ...
@@ -81,6 +82,7 @@ class SearchPort(Protocol):
         *,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> str: ...
 
     async def compare_delta(
@@ -91,6 +93,7 @@ class SearchPort(Protocol):
         new_snapshot: str,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> DeltaResult: ...
 
 

@@ -55,12 +55,14 @@ async def create_topic(
     initial_snapshot: str | None = None,
     with_conclusions: bool = False,
     with_sources: bool = False,
+    with_emojis: bool = False,
     format_found: FormatFound,
 ) -> Topic:
     interval = validate_interval_hours(interval_hours)
     trimmed = validate_topic_prompt(prompt)
     conclusions = bool(with_conclusions)
     sources = bool(with_sources)
+    emojis = bool(with_emojis)
     snapshot = (initial_snapshot or "").strip()
     if not snapshot:
         try:
@@ -69,6 +71,7 @@ async def create_topic(
                     trimmed,
                     with_conclusions=conclusions,
                     with_sources=sources,
+                    with_emojis=emojis,
                 )
             ).strip()
         except Exception as exc:
@@ -84,6 +87,7 @@ async def create_topic(
         now=now,
         with_conclusions=conclusions,
         with_sources=sources,
+        with_emojis=emojis,
     )
     await notifier.send(user.telegram_id, format_found(topic.prompt, snapshot))
     return topic
@@ -100,6 +104,7 @@ async def update_topic(
     is_active: bool | None = None,
     with_conclusions: bool | None = None,
     with_sources: bool | None = None,
+    with_emojis: bool | None = None,
 ) -> Topic:
     topic = await topic_repo.get_for_user(user.id, topic_id)
     if topic is None:
@@ -126,6 +131,9 @@ async def update_topic(
 
     if with_sources is not None:
         topic.with_sources = bool(with_sources)
+
+    if with_emojis is not None:
+        topic.with_emojis = bool(with_emojis)
 
     return await topic_repo.save(topic)
 
@@ -154,6 +162,7 @@ async def find_now(
     prompt: str,
     with_conclusions: bool = False,
     with_sources: bool = False,
+    with_emojis: bool = False,
 ) -> PreviewResult:
     trimmed = validate_topic_prompt(prompt)
     try:
@@ -161,6 +170,7 @@ async def find_now(
             trimmed,
             with_conclusions=bool(with_conclusions),
             with_sources=bool(with_sources),
+            with_emojis=bool(with_emojis),
         )
     except Exception as exc:
         raise SearchError(str(exc)) from exc
@@ -263,10 +273,12 @@ async def process_topic(
 
         conclusions = bool(topic.with_conclusions)
         sources = bool(topic.with_sources)
+        emojis = bool(topic.with_emojis)
         new_snapshot = await search.search(
             topic.prompt,
             with_conclusions=conclusions,
             with_sources=sources,
+            with_emojis=emojis,
         )
         if is_moderation_refusal(new_snapshot):
             return await _finish_error_run(
@@ -311,6 +323,7 @@ async def process_topic(
             new_snapshot=new_snapshot,
             with_conclusions=conclusions,
             with_sources=sources,
+            with_emojis=emojis,
         )
 
         has_updates = bool(

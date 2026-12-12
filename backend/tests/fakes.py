@@ -32,8 +32,8 @@ class FakeSearch:
     def __init__(self) -> None:
         self.snapshot = "found text"
         self.delta = DeltaResult(has_delta=False, summary="")
-        self.search_calls: list[tuple[str, bool, bool]] = []
-        self.delta_calls: list[tuple[bool, bool]] = []
+        self.search_calls: list[tuple[str, bool, bool, bool]] = []
+        self.delta_calls: list[tuple[bool, bool, bool]] = []
 
     async def search(
         self,
@@ -41,8 +41,11 @@ class FakeSearch:
         *,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> str:
-        self.search_calls.append((prompt, with_conclusions, with_sources))
+        self.search_calls.append(
+            (prompt, with_conclusions, with_sources, with_emojis)
+        )
         return self.snapshot
 
     async def compare_delta(
@@ -53,8 +56,9 @@ class FakeSearch:
         new_snapshot: str,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> DeltaResult:
-        self.delta_calls.append((with_conclusions, with_sources))
+        self.delta_calls.append((with_conclusions, with_sources, with_emojis))
         return self.delta
 
 
@@ -107,6 +111,7 @@ class FakeTopicRepo:
             is_active=topic.is_active,
             with_conclusions=topic.with_conclusions,
             with_sources=topic.with_sources,
+            with_emojis=topic.with_emojis,
             last_run_at=topic.last_run_at,
             next_run_at=topic.next_run_at,
             last_snapshot=topic.last_snapshot,
@@ -125,6 +130,7 @@ class FakeTopicRepo:
         now: datetime,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
         topic = Topic(
@@ -135,6 +141,7 @@ class FakeTopicRepo:
             is_active=True,
             with_conclusions=with_conclusions,
             with_sources=with_sources,
+            with_emojis=with_emojis,
             last_snapshot=snapshot,
             last_run_at=now if snapshot else None,
             next_run_at=compute_next_run_at(interval_hours, from_time=now)

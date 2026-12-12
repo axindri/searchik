@@ -24,6 +24,7 @@ type Props = {
   onToggleActive: (topic: Topic) => void;
   onToggleConclusions: (topic: Topic) => void;
   onToggleSources: (topic: Topic) => void;
+  onToggleEmojis: (topic: Topic) => void;
   onRunNow: (topic: Topic) => void;
   onSendSnapshot: (topic: Topic) => void;
   onRemove: (topic: Topic) => void;
@@ -39,6 +40,7 @@ export function TopicList({
   onToggleActive,
   onToggleConclusions,
   onToggleSources,
+  onToggleEmojis,
   onRunNow,
   onSendSnapshot,
   onRemove,
@@ -86,6 +88,7 @@ export function TopicList({
             onToggleActive={onToggleActive}
             onToggleConclusions={onToggleConclusions}
             onToggleSources={onToggleSources}
+            onToggleEmojis={onToggleEmojis}
             onRunNow={onRunNow}
             onSendSnapshot={onSendSnapshot}
             onRemove={onRemove}

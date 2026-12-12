@@ -13,6 +13,7 @@ _RESULT_FORMAT_CORE = (
 - верни валидный markdown без code fences и без заголовков «##»
 - каждый пункт с новой строки, начинай с «• » (НЕ дефисом -)
 - 3–7 пунктов: только конкретные новости/события по теме пользователя
+- порядок пунктов: сначала самые свежие по дате публикации/события (убывание)
 - если известна дата публикации или события — в начале пункта: «[ДД.ММ.ГГГГ] »
 - [ДД.ММ.ГГГГ] = дата из источника; НЕ дата запроса и НЕ «сегодня», если событие было раньше
 - выделяй **только** ключевые слова, имена, названия, даты через **слово**
@@ -36,23 +37,38 @@ _CONCLUSIONS_ON = """- после факта: «. Вывод: …» — одно
   без повтора факта, без общих фраз («интересная новость»)"""
 _CONCLUSIONS_OFF = """- НЕ пиши блок «Вывод:»"""
 
+_EMOJIS_ON = """- после «• » поставь один уместный эмодзи по смыслу пункта (перед [ДД.ММ.ГГГГ] или текстом)
+- не больше одного эмодзи на пункт; не ставь эмодзи в «Вывод:» и в блоке источника"""
+_EMOJIS_OFF = """- НЕ используй эмодзи и смайлики"""
+
 _EXAMPLE_BASE = (
     "• [18.12.2025] На Netflix вышел **5 сезон** сериала. "
     "Все серии доступны сразу"
 )
+_EXAMPLE_EMOJI_PREFIX = "• 📺 "
 _EXAMPLE_SOURCE = " — источник: https://example.com/news/season-5"
 _EXAMPLE_CONCLUSION = ". Вывод: можно начинать смотреть — сезон уже в каталоге"
 
 
-def result_format(*, with_conclusions: bool = False, with_sources: bool = False) -> str:
+def result_format(
+    *,
+    with_conclusions: bool = False,
+    with_sources: bool = False,
+    with_emojis: bool = False,
+) -> str:
     parts = [_RESULT_FORMAT_CORE]
     parts.append(_CONCLUSIONS_ON if with_conclusions else _CONCLUSIONS_OFF)
     parts.append(_SOURCES_ON if with_sources else _SOURCES_OFF)
-    example = _EXAMPLE_BASE
+    parts.append(_EMOJIS_ON if with_emojis else _EMOJIS_OFF)
+    example_body = _EXAMPLE_BASE
     if with_conclusions:
-        example += _EXAMPLE_CONCLUSION
+        example_body += _EXAMPLE_CONCLUSION
     if with_sources:
-        example += _EXAMPLE_SOURCE
+        example_body += _EXAMPLE_SOURCE
+    if with_emojis:
+        example = example_body.replace("• ", _EXAMPLE_EMOJI_PREFIX, 1)
+    else:
+        example = example_body
     parts.append(f"\nПример пункта:\n{example}")
     return "\n".join(parts)
 
@@ -150,12 +166,14 @@ def search_system_prompt(
     *,
     with_conclusions: bool = False,
     with_sources: bool = False,
+    with_emojis: bool = False,
     as_of: date | None = None,
 ) -> str:
     today = format_today(as_of)
     fmt = result_format(
         with_conclusions=with_conclusions,
         with_sources=with_sources,
+        with_emojis=with_emojis,
     )
     freshness = _FRESHNESS_RULES.format(today=today)
     return f"{_INJECTION_GUARD}\n\n{_SEARCH_BASE}\n{freshness}\n{fmt}\n"
@@ -165,10 +183,12 @@ def delta_system_prompt(
     *,
     with_conclusions: bool = False,
     with_sources: bool = False,
+    with_emojis: bool = False,
 ) -> str:
     fmt = result_format(
         with_conclusions=with_conclusions,
         with_sources=with_sources,
+        with_emojis=with_emojis,
     )
     return _DELTA_BASE.format(result_format=fmt)
 

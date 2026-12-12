@@ -42,6 +42,8 @@ export const copy = {
   withConclusionsHint: "Краткий вывод по каждой новости",
   withSources: "С источниками",
   withSourcesHint: "Ссылка на новость или сайт у каждого пункта",
+  withEmojis: "Со смайликами",
+  withEmojisHint: "Один эмодзи у каждой новости по смыслу",
   foundHeader: "Что нашлось",
   findNow: "Найти сейчас",
   finding: "Ищем…",

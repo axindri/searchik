@@ -45,6 +45,7 @@ type Props = {
   unitValue: number;
   withConclusions: boolean;
   withSources: boolean;
+  withEmojis: boolean;
   busy: boolean;
   saving: boolean;
   onPromptChange: (value: string) => void;
@@ -52,6 +53,7 @@ type Props = {
   onUnitValueChange: (value: number) => void;
   onWithConclusionsChange: (value: boolean) => void;
   onWithSourcesChange: (value: boolean) => void;
+  onWithEmojisChange: (value: boolean) => void;
   onSubmit: (event: FormEvent) => void;
 };
 
@@ -61,6 +63,7 @@ export function TopicCreateForm({
   unitValue,
   withConclusions,
   withSources,
+  withEmojis,
   busy,
   saving,
   onPromptChange,
@@ -68,6 +71,7 @@ export function TopicCreateForm({
   onUnitValueChange,
   onWithConclusionsChange,
   onWithSourcesChange,
+  onWithEmojisChange,
   onSubmit,
 }: Props) {
   const bounds = sliderBounds(unit);
@@ -167,6 +171,13 @@ export function TopicCreateForm({
                         <FieldDescription>{copy.withSourcesHint}</FieldDescription>
                       </div>
                       <Switch checked={withSources} onCheckedChange={onWithSourcesChange} />
+                    </Field>
+                    <Field orientation="horizontal">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <FieldLabel className="font-normal">{copy.withEmojis}</FieldLabel>
+                        <FieldDescription>{copy.withEmojisHint}</FieldDescription>
+                      </div>
+                      <Switch checked={withEmojis} onCheckedChange={onWithEmojisChange} />
                     </Field>
                   </FieldGroup>
                 </AccordionContent>

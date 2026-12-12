@@ -28,6 +28,7 @@ class Topic:
     is_active: bool = True
     with_conclusions: bool = False
     with_sources: bool = False
+    with_emojis: bool = False
     last_run_at: datetime | None = None
     next_run_at: datetime | None = None
     last_snapshot: str | None = None

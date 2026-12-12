@@ -51,6 +51,7 @@ type Props = {
   onToggleActive: (topic: Topic) => void;
   onToggleConclusions: (topic: Topic) => void;
   onToggleSources: (topic: Topic) => void;
+  onToggleEmojis: (topic: Topic) => void;
   onRunNow: (topic: Topic) => void;
   onSendSnapshot: (topic: Topic) => void;
   onRemove: (topic: Topic) => void;
@@ -65,6 +66,7 @@ export function TopicCard({
   onToggleActive,
   onToggleConclusions,
   onToggleSources,
+  onToggleEmojis,
   onRunNow,
   onSendSnapshot,
   onRemove,
@@ -160,6 +162,17 @@ export function TopicCard({
                     checked={topic.with_sources}
                     disabled={topicBusy}
                     onCheckedChange={() => onToggleSources(topic)}
+                  />
+                </Field>
+                <Field orientation="horizontal">
+                  <div className="flex flex-1 flex-col gap-1">
+                    <FieldLabel className="font-normal">{copy.withEmojis}</FieldLabel>
+                    <FieldDescription>{copy.withEmojisHint}</FieldDescription>
+                  </div>
+                  <Switch
+                    checked={topic.with_emojis}
+                    disabled={topicBusy}
+                    onCheckedChange={() => onToggleEmojis(topic)}
                   />
                 </Field>
               </FieldGroup>

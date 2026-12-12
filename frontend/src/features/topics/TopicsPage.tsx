@@ -41,6 +41,7 @@ export function TopicsPage({ initData }: Props) {
             onToggleActive={(t) => void topics.toggleActive(t)}
             onToggleConclusions={(t) => void topics.toggleConclusions(t)}
             onToggleSources={(t) => void topics.toggleSources(t)}
+            onToggleEmojis={(t) => void topics.toggleEmojis(t)}
             onRunNow={(t) => void topics.onRunNow(t)}
             onSendSnapshot={(t) => void topics.onSendSnapshot(t)}
             onRemove={(t) => void topics.removeTopic(t)}
@@ -54,6 +55,7 @@ export function TopicsPage({ initData }: Props) {
             unitValue={topics.unitValue}
             withConclusions={topics.withConclusions}
             withSources={topics.withSources}
+            withEmojis={topics.withEmojis}
             busy={topics.saving}
             saving={topics.saving}
             onPromptChange={topics.onPromptChange}
@@ -61,6 +63,7 @@ export function TopicsPage({ initData }: Props) {
             onUnitValueChange={topics.onUnitValueChange}
             onWithConclusionsChange={topics.onWithConclusionsChange}
             onWithSourcesChange={topics.onWithSourcesChange}
+            onWithEmojisChange={topics.onWithEmojisChange}
             onSubmit={(e) => void topics.onSubmit(e)}
           />
         </TabsContent>

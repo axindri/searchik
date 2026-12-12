@@ -179,6 +179,47 @@ def message_update(
     return _compose(header, summary, bot_username=bot_username)
 
 
+async def send_telegram_plain_message(
+    bot_token: str,
+    chat_id: int,
+    text: str,
+) -> bool:
+    """Admin / stats: plain text without MarkdownV2."""
+    if chat_id <= 1:
+        logger.warning(
+            "Skip Telegram notify: invalid chat_id=%s",
+            chat_id,
+        )
+        return False
+
+    payload_text = text if len(text) <= TELEGRAM_MESSAGE_MAX else text[:TELEGRAM_MESSAGE_MAX]
+
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": payload_text,
+        "disable_web_page_preview": True,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(url, json=payload)
+    except httpx.HTTPError:
+        logger.exception("Telegram plain send network error chat_id=%s", chat_id)
+        return False
+
+    if response.status_code >= 400:
+        logger.error(
+            "Telegram plain send failed chat_id=%s: %s %s",
+            chat_id,
+            response.status_code,
+            response.text,
+        )
+        return False
+
+    logger.info("Telegram plain message sent chat_id=%s", chat_id)
+    return True
+
+
 async def send_telegram_message(
     bot_token: str,
     chat_id: int,

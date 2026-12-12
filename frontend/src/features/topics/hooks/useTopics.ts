@@ -39,6 +39,7 @@ export function useTopics(initData: string) {
   const [unitValue, setUnitValue] = useState(1);
   const [withConclusions, setWithConclusions] = useState(false);
   const [withSources, setWithSources] = useState(false);
+  const [withEmojis, setWithEmojis] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const authInitData = initData || DEBUG_INIT_DATA;
@@ -110,6 +111,7 @@ export function useTopics(initData: string) {
             interval_hours: intervalHours,
             with_conclusions: withConclusions,
             with_sources: withSources,
+            with_emojis: withEmojis,
           },
           authInitData,
         );
@@ -117,6 +119,7 @@ export function useTopics(initData: string) {
         setPrompt("");
         setWithConclusions(false);
         setWithSources(false);
+        setWithEmojis(false);
         setTab("list");
         appToast.success(copy.watching);
       } catch (err) {
@@ -161,6 +164,19 @@ export function useTopics(initData: string) {
       const updated = await updateTopic(
         topic.id,
         { with_sources: !topic.with_sources },
+        authInitData,
+      );
+      setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (err) {
+      appToast.errorFrom(copy.saveFailed, err);
+    }
+  }
+
+  async function toggleEmojis(topic: Topic) {
+    try {
+      const updated = await updateTopic(
+        topic.id,
+        { with_emojis: !topic.with_emojis },
         authInitData,
       );
       setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
@@ -227,6 +243,7 @@ export function useTopics(initData: string) {
     unitValue,
     withConclusions,
     withSources,
+    withEmojis,
     nowMs,
     showTabbar,
     onTabChange,
@@ -234,6 +251,7 @@ export function useTopics(initData: string) {
     toggleActive,
     toggleConclusions,
     toggleSources,
+    toggleEmojis,
     removeTopic,
     onRunNow,
     onSendSnapshot,
@@ -242,5 +260,6 @@ export function useTopics(initData: string) {
     onUnitValueChange: setUnitValue,
     onWithConclusionsChange: setWithConclusions,
     onWithSourcesChange: setWithSources,
+    onWithEmojisChange: setWithEmojis,
   };
 }

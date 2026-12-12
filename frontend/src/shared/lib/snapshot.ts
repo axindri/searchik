@@ -16,6 +16,47 @@ const DATE_BRACKET_RE = /^\[([^\]]+)\]\s*/;
 const SOURCE_RE = /\s+[—\-–]\s*источник\s*:\s*(.+)$/i;
 const URL_RE = /https?:\/\/[^\s<>\]]+/i;
 const CONCLUSION_RE = /(?:^|[.!?]\s+|;\s+)Вывод:\s*(.+)$/i;
+const SNAPSHOT_DATE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/;
+
+function parseItemDate(value: string | null): number | null {
+  if (!value?.trim()) {
+    return null;
+  }
+  const match = value.trim().match(SNAPSHOT_DATE_RE);
+  if (!match) {
+    return null;
+  }
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  let year = Number(match[3]);
+  if (match[3].length === 2) {
+    year += year >= 70 ? 1900 : 2000;
+  }
+  const ts = Date.UTC(year, month - 1, day);
+  if (Number.isNaN(ts)) {
+    return null;
+  }
+  return ts;
+}
+
+function sortItemsByDateDesc(items: SnapshotItem[]): SnapshotItem[] {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const aDate = parseItemDate(a.item.date);
+      const bDate = parseItemDate(b.item.date);
+      const aRank = aDate === null ? 1 : 0;
+      const bRank = bDate === null ? 1 : 0;
+      if (aRank !== bRank) {
+        return aRank - bRank;
+      }
+      if (aDate !== null && bDate !== null && aDate !== bDate) {
+        return bDate - aDate;
+      }
+      return a.index - b.index;
+    })
+    .map(({ item }) => item);
+}
 
 export function splitConclusion(fact: string): {
   fact: string;
@@ -101,5 +142,5 @@ export function parseSnapshot(text: string): ParsedSnapshot {
   if (items.length === 0) {
     return { items: [], plain: raw };
   }
-  return { items, plain: null };
+  return { items: sortItemsByDateDesc(items), plain: null };
 }

@@ -51,6 +51,7 @@ def search_topic(
     *,
     with_conclusions: bool = False,
     with_sources: bool = False,
+    with_emojis: bool = False,
 ) -> str:
     client = _client(settings)
     response = client.responses.create(
@@ -61,6 +62,7 @@ def search_topic(
                 "content": search_system_prompt(
                     with_conclusions=with_conclusions,
                     with_sources=with_sources,
+                    with_emojis=with_emojis,
                 ),
             },
             {
@@ -101,6 +103,7 @@ def compare_delta(
     new_snapshot: str,
     with_conclusions: bool = False,
     with_sources: bool = False,
+    with_emojis: bool = False,
 ) -> dict[str, Any]:
     if not previous_snapshot or not previous_snapshot.strip():
         return {"has_delta": False, "summary": ""}
@@ -117,6 +120,7 @@ def compare_delta(
                 "content": delta_system_prompt(
                     with_conclusions=with_conclusions,
                     with_sources=with_sources,
+                    with_emojis=with_emojis,
                 ),
             },
             {

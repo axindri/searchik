@@ -55,6 +55,7 @@ class SqlAlchemyTopicRepository:
         now: datetime,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
         row = TopicORM(
@@ -64,6 +65,7 @@ class SqlAlchemyTopicRepository:
             is_active=True,
             with_conclusions=with_conclusions,
             with_sources=with_sources,
+            with_emojis=with_emojis,
             last_snapshot=snapshot,
             last_run_at=now if snapshot else None,
             next_run_at=compute_next_run_at(interval_hours, from_time=now)
@@ -85,6 +87,7 @@ class SqlAlchemyTopicRepository:
         row.is_active = topic.is_active
         row.with_conclusions = topic.with_conclusions
         row.with_sources = topic.with_sources
+        row.with_emojis = topic.with_emojis
         row.last_run_at = topic.last_run_at
         row.next_run_at = topic.next_run_at
         row.last_snapshot = topic.last_snapshot

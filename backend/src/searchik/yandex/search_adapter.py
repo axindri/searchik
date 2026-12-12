@@ -22,6 +22,7 @@ class YandexSearchAdapter:
         *,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> str:
         self._ensure_configured()
         try:
@@ -31,6 +32,7 @@ class YandexSearchAdapter:
                 prompt,
                 with_conclusions=with_conclusions,
                 with_sources=with_sources,
+                with_emojis=with_emojis,
             )
         except SearchError:
             raise
@@ -45,6 +47,7 @@ class YandexSearchAdapter:
         new_snapshot: str,
         with_conclusions: bool = False,
         with_sources: bool = False,
+        with_emojis: bool = False,
     ) -> DeltaResult:
         self._ensure_configured()
         try:
@@ -56,6 +59,7 @@ class YandexSearchAdapter:
                 new_snapshot=new_snapshot,
                 with_conclusions=with_conclusions,
                 with_sources=with_sources,
+                with_emojis=with_emojis,
             )
         except Exception as exc:
             raise SearchError(str(exc)) from exc
