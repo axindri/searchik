@@ -16,7 +16,7 @@ import {
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { copy } from "@/shared/config/copy";
-import { APP_VERSION } from "@/shared/config/version";
+import { APP_VERSION, formatAppReleaseTime } from "@/shared/config/version";
 import { avatarAcronym, displayName, profileSubtitle } from "@/shared/lib/userDisplay";
 import type { UserProfile } from "@/shared/model/types";
 import { iconMonoClass } from "@/shared/ui/app-icon";
@@ -84,6 +84,7 @@ function ProfileThemeSwitch() {
 export function ProfileSheet({ user }: Props) {
   const subtitle = profileSubtitle(user);
   const { openFeedback } = useFeedback();
+  const releaseTime = formatAppReleaseTime();
 
   return (
     <Sheet>
@@ -134,6 +135,14 @@ export function ProfileSheet({ user }: Props) {
 
         <p className="pb-6 pt-2 text-center text-sm text-muted-foreground">
           {copy.profileAppVersion} {APP_VERSION}
+          {releaseTime ? (
+            <>
+              <br />
+              <span className="text-xs tabular-nums">
+                {copy.profileAppReleased} {releaseTime}
+              </span>
+            </>
+          ) : null}
         </p>
       </SheetContent>
     </Sheet>

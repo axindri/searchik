@@ -39,6 +39,7 @@ import { Spinner } from "@/shared/ui/spinner";
 import { Switch } from "@/shared/ui/switch";
 import { copy } from "@/shared/config/copy";
 import { formatIntervalHours } from "@/shared/lib/interval";
+import { topicPromptPreview } from "@/shared/lib/topicPrompt";
 import { getTopicProgress } from "@/shared/lib/topicProgress";
 import type { Topic } from "@/shared/model/types";
 
@@ -77,6 +78,7 @@ export function TopicCard({
   const answerContentKey = checking
     ? "checking"
     : `answer-${answer.length}-${answer.slice(0, 48)}`;
+  const { preview: promptPreview, isLong: promptIsLong } = topicPromptPreview(topic.prompt);
 
   useEffect(() => {
     if (checking) {
@@ -88,15 +90,26 @@ export function TopicCard({
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
         <div className="min-w-0 flex-1">
-          <CardTitle
-            className="line-clamp-2 text-base leading-snug break-words"
-            title={topic.prompt}
-          >
-            {topic.prompt}
-          </CardTitle>
+          {promptIsLong ? (
+            <p className="text-base leading-snug font-medium break-words">{promptPreview}</p>
+          ) : (
+            <CardTitle className="text-base leading-snug break-words">{topic.prompt}</CardTitle>
+          )}
           <CardDescription className="line-clamp-1">
             {formatIntervalHours(topic.interval_hours)} · {progress.nextLabel}
           </CardDescription>
+          {promptIsLong ? (
+            <Accordion type="single" collapsible className="mt-2 w-full">
+              <AccordionItem value="prompt-full" className="border-0">
+                <AccordionTrigger className="text-sm font-normal leading-snug py-1.5 hover:no-underline">
+                  {copy.topicPromptFull}
+                </AccordionTrigger>
+                <AccordionContent className="pb-0">
+                  <p className="text-base leading-relaxed break-words">{topic.prompt}</p>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          ) : null}
         </div>
         <Switch
           size="md"

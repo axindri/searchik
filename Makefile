@@ -1,7 +1,9 @@
 .PHONY: redeploy deploy
 
 GIT_SHA := $(shell git rev-parse --short=8 HEAD 2>/dev/null || echo unknown)
+BUILD_TIME := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 export GIT_SHA
+export BUILD_TIME
 
 redeploy:
 	docker compose down -v --remove-orphans

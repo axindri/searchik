@@ -18,11 +18,14 @@ export function TopicAnswer({ text, withSources = false }: Props) {
   return (
     <ul className="topic-answer-list flex flex-col gap-4">
       {parsed.items.map((item, index) => (
-        <li key={`${index}-${item.fact.slice(0, 24)}`} className="topic-answer-item text-sm">
+        <li
+          key={`${index}-${item.fact.slice(0, 24)}`}
+          className={`topic-answer-item text-sm${item.date ? "" : " topic-answer-item--no-date"}`}
+        >
           <span className="topic-answer-marker text-muted-foreground" aria-hidden>
             •
           </span>
-          <div className="topic-answer-body-col flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="topic-answer-body-col min-w-0">
             {item.date ? (
               <span className="topic-answer-date text-xs text-muted-foreground tabular-nums">
                 {item.date}

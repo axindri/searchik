@@ -30,7 +30,9 @@ export const DAY_INTERVAL = {
 
 /** Keep in sync with backend `topics/constants.py`. */
 export const TOPIC_PROMPT_MIN_LENGTH = 3;
-export const TOPIC_PROMPT_MAX_LENGTH = 4000;
+export const TOPIC_PROMPT_MAX_LENGTH = 400;
+/** Collapsed topic title in list cards (no ellipsis; full text in accordion). */
+export const TOPIC_PROMPT_PREVIEW_MAX_CHARS = 100;
 
 /** Keep in sync with backend `feedback/constants.py`. */
 export const FEEDBACK_MESSAGE_MAX_LENGTH = 500;
