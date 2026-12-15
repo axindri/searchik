@@ -70,6 +70,13 @@ uv run uvicorn searchik.main:app --reload --host 0.0.0.0 --port 8000
 
 After dependency changes: `uv lock` and commit `uv.lock`.
 
+## Topic snapshots (LLM → UI / Telegram)
+
+- **Model output:** canonical **Snapshot DSL** in `yandex/prompts.py` — lines `• [ДД.ММ.ГГГГ] факт с **bold**. Вывод: … — источник: https://…`. No Telegram MarkdownV2/HTML in LLM text (`*italic*`, `>`, tags break parsing).
+- **Parse:** `topics/snapshot.py` (+ mirror `frontend/src/shared/lib/snapshot.ts`).
+- **Telegram:** `telegram/messages.py` maps parsed items to Bot API [MarkdownV2](https://core.telegram.org/bots/api#formatting-options) (`escape_md`, links, blockquote for conclusions).
+- **Admin analytics** markdown in `analytics/report.py` is unrelated to user snapshots.
+
 ## Style
 
 - Type hints on public functions.

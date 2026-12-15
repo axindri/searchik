@@ -162,23 +162,20 @@
 
 @layer components {
   .topic-answer-item {
-    display: grid;
-    grid-template-columns: 0.75rem 1fr;
-    column-gap: 0.5rem;
-    row-gap: 0.25rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
     line-height: 1.45;
   }
 
-  .topic-answer-item::before {
-    content: "•";
-    grid-row: 1 / -1;
-    color: var(--muted-foreground);
+  .topic-answer-marker {
+    flex-shrink: 0;
+    padding-top: 0.125rem;
   }
 
-  .topic-answer-fact,
-  .topic-answer-conclusion,
-  .topic-answer-source,
-  .topic-answer-date {
-    grid-column: 2;
+  .topic-answer-conclusion {
+    margin: 0;
+    padding-left: 0.625rem;
+    border-left: 2px solid oklch(from var(--chart-2) l c h / 40%);
   }
 }

@@ -16,31 +16,41 @@ export function TopicAnswer({ text, withSources = false }: Props) {
   }
 
   return (
-    <ul className="topic-answer-list flex flex-col gap-3">
+    <ul className="topic-answer-list flex flex-col gap-4">
       {parsed.items.map((item, index) => (
         <li key={`${index}-${item.fact.slice(0, 24)}`} className="topic-answer-item text-sm">
-          {item.fact ? <InlineMd text={item.fact} className="topic-answer-fact" /> : null}
-          {item.conclusion ? (
-            <em className="topic-answer-conclusion text-muted-foreground">
-              {copy.conclusionPrefix} {item.conclusion}
-            </em>
-          ) : null}
-          {withSources && item.sourceUrl ? (
-            <em className="topic-answer-source text-muted-foreground">
-              {copy.sourcePrefix}{" "}
-              <a
-                className="text-primary underline underline-offset-2"
-                href={item.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {sourceLinkLabel(item.sourceLabel, item.sourceUrl)}
-              </a>
-            </em>
-          ) : null}
-          {item.date ? (
-            <span className="topic-answer-date text-xs text-muted-foreground">{item.date}</span>
-          ) : null}
+          <span className="topic-answer-marker text-muted-foreground" aria-hidden>
+            •
+          </span>
+          <div className="topic-answer-body-col flex min-w-0 flex-1 flex-col gap-1.5">
+            {item.date ? (
+              <span className="topic-answer-date text-xs text-muted-foreground tabular-nums">
+                {item.date}
+              </span>
+            ) : null}
+            {item.fact ? (
+              <InlineMd text={item.fact} className="topic-answer-fact leading-relaxed" />
+            ) : null}
+            {item.conclusion ? (
+              <p className="topic-answer-conclusion text-sm leading-normal text-muted-foreground">
+                <span className="sr-only">{copy.conclusionPrefix}</span>
+                {copy.conclusionPrefix} {item.conclusion}
+              </p>
+            ) : null}
+            {withSources && item.sourceUrl ? (
+              <p className="topic-answer-source text-xs leading-normal text-muted-foreground">
+                {copy.sourcePrefix}{" "}
+                <a
+                  className="text-primary underline underline-offset-2"
+                  href={item.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {sourceLinkLabel(item.sourceLabel, item.sourceUrl)}
+                </a>
+              </p>
+            ) : null}
+          </div>
         </li>
       ))}
     </ul>

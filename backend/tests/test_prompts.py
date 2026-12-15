@@ -27,7 +27,7 @@ def test_search_prompt_emojis_toggle() -> None:
     assert "НЕ используй эмодзи" in off
     assert "эмодзи" in on
     assert "НЕ используй эмодзи" not in on
-    assert "📺" in on
+    assert "📈" in on
 
 
 def test_search_prompt_sources_toggle() -> None:
@@ -83,3 +83,11 @@ def test_search_prompt_forbids_verbose_no_news() -> None:
 def test_search_prompt_example_avoids_emily_bias() -> None:
     prompt = search_system_prompt()
     assert "Эмили в Париже" not in prompt
+
+
+def test_search_prompt_includes_readability_block() -> None:
+    prompt = search_system_prompt(with_conclusions=True)
+    assert "ЧИТАЕМОСТЬ ПУНКТА" in prompt
+    assert "~140" in prompt or "140" in prompt
+    assert "2–4" in prompt or "2-4" in prompt
+    assert "Telegram/HTML" in prompt or "Telegram" in prompt

@@ -74,17 +74,18 @@ def _format_item_source(item) -> str | None:
 
 def _format_item_block(item) -> str:
     lines: list[str] = []
+    if item.date:
+        lines.append(f"_{escape_md(item.date)}_")
     head = "•"
     if item.fact:
         head += f" {format_inline_md(item.fact)}"
     lines.append(head)
     if item.conclusion:
-        lines.append(f"_{escape_md('Вывод: ' + item.conclusion)}_")
+        conclusion_line = f"💡 {escape_md('Вывод: ' + item.conclusion)}"
+        lines.append(f">{conclusion_line}")
     source_line = _format_item_source(item)
     if source_line:
         lines.append(source_line)
-    if item.date:
-        lines.append(f"_{escape_md(item.date)}_")
     return "\n".join(lines)
 
 
