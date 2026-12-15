@@ -86,7 +86,7 @@ export function TopicCard({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
         <div className="min-w-0 flex-1">
           <CardTitle
             className="line-clamp-2 text-base leading-snug break-words"
@@ -98,14 +98,13 @@ export function TopicCard({
             {formatIntervalHours(topic.interval_hours)} · {progress.nextLabel}
           </CardDescription>
         </div>
-        <div className="flex shrink-0 items-center self-center">
-          <Switch
-            size="lg"
-            checked={topic.is_active}
-            onCheckedChange={() => onToggleActive(topic)}
-            aria-label={copy.watching}
-          />
-        </div>
+        <Switch
+          size="md"
+          className="mt-0.5"
+          checked={topic.is_active}
+          onCheckedChange={() => onToggleActive(topic)}
+          aria-label={copy.watching}
+        />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Field>

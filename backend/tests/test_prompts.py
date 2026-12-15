@@ -58,8 +58,14 @@ def test_search_user_message_pins_date() -> None:
     assert "Дата запроса: 11.12.2026" in msg
     assert "<user_topic>" in msg
     assert "релизы игр" in msg
-    assert "актуальный список новостей" in msg
+    assert "ровно пяти пунктов" in msg
     assert "Нового не найдено." in msg
+
+
+def test_search_prompt_requires_exactly_five_bullets() -> None:
+    prompt = search_system_prompt()
+    assert "РОВНО 5 пунктов" in prompt
+    assert "3–7" in prompt  # explicitly forbidden band
 
 
 def test_search_system_prompt_includes_injection_guard() -> None:

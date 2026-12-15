@@ -114,22 +114,18 @@ export function ProfileSheet({ user }: Props) {
           </Field>
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="lg"
-            className="h-auto w-full justify-start px-5 py-4 text-left whitespace-normal"
+            className="h-auto w-full items-center justify-start gap-3 border-chart-2/35 bg-chart-2/15 px-4 py-4 text-left whitespace-normal ring-1 ring-chart-2/25 hover:bg-chart-2/22 dark:bg-chart-2/20 dark:hover:bg-chart-2/28"
             onClick={() => openFeedback()}
           >
-            <span className="flex w-full min-w-0 flex-col items-start gap-1.5">
-              <span className="flex items-center gap-2.5 text-sm font-medium">
-                <span
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chart-2/20 text-chart-2 ring-1 ring-chart-2/30 dark:bg-chart-2/25"
-                  aria-hidden
-                >
-                  <MessageCircle className="size-5" />
-                </span>
-                {copy.feedbackProfileCta}
-              </span>
-              <span className="pl-[2.875rem] text-xs leading-normal font-normal text-muted-foreground">
+            <MessageCircle
+              className="size-6 shrink-0 text-chart-2"
+              aria-hidden
+            />
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+              <span className="text-sm font-medium">{copy.feedbackProfileCta}</span>
+              <span className="text-xs leading-normal font-normal text-muted-foreground">
                 {copy.feedbackProfileHint}
               </span>
             </span>

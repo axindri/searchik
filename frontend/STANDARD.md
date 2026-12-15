@@ -69,7 +69,7 @@ npx shadcn@latest add <component> -y
 - Icons in **Button**: `data-icon="inline-start|inline-end"`; avoid `size-4` on icons inside shadcn components.
 - **Color icons** only on **onboarding** step cards (`AppIcon` + tones in `shared/ui/app-icon.tsx`). Everywhere else: inherit / `text-muted-foreground` / `iconMonoClass` — never `iconToneClass` on **primary** buttons (chart stroke blends into `bg-primary` and looks missing).
 - **Monochrome** (`iconMonoClass`): bottom tab bar, hours/days interval, theme light/dark/system, nav chrome.
-- **Topic list** (`TopicCard`): prompt in header — `line-clamp-2` + `break-words` + native `title` with full text; meta `line-clamp-1`. Pause/active control — **`Switch` `size="lg"`** in header only (accordion switches stay `default`).
+- **Topic list** (`TopicCard`): prompt in header — `line-clamp-2` + `break-words` + native `title` with full text; meta `line-clamp-1`. Pause/active — **`Switch` `size="md"`** in header (between default and touch `lg`).
 
 ### Typography (size scale)
 
