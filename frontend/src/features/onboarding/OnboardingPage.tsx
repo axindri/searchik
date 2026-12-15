@@ -57,12 +57,7 @@ export function OnboardingPage() {
                     <AppIcon icon={icon} tone={tone} className="size-5" />
                   </ItemMedia>
                   <ItemContent>
-                    <ItemTitle className="text-base leading-snug">
-                      <span className="mr-1.5 tabular-nums text-muted-foreground">
-                        {index + 1}.
-                      </span>
-                      {title}
-                    </ItemTitle>
+                    <ItemTitle className="text-base leading-snug">{title}</ItemTitle>
                     <ItemDescription className="text-foreground/80">{hint}</ItemDescription>
                   </ItemContent>
                 </Item>

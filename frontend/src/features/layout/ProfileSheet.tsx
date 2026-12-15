@@ -121,10 +121,15 @@ export function ProfileSheet({ user }: Props) {
           >
             <span className="flex w-full min-w-0 flex-col items-start gap-1.5">
               <span className="flex items-center gap-2.5 text-sm font-medium">
-                <MessageCircle data-icon="inline-start" />
+                <span
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chart-2/20 text-chart-2 ring-1 ring-chart-2/30 dark:bg-chart-2/25"
+                  aria-hidden
+                >
+                  <MessageCircle className="size-5" />
+                </span>
                 {copy.feedbackProfileCta}
               </span>
-              <span className="pl-7 text-xs leading-normal font-normal text-muted-foreground">
+              <span className="pl-[2.875rem] text-xs leading-normal font-normal text-muted-foreground">
                 {copy.feedbackProfileHint}
               </span>
             </span>
