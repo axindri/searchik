@@ -83,7 +83,7 @@ export function TopicCreateForm({
       <Card>
         <CardHeader>
           <CardTitle className="text-base leading-snug">{copy.newThemeHeader}</CardTitle>
-          <CardDescription>{copy.themePlaceholder}</CardDescription>
+          <CardDescription>{copy.themeCreateHint}</CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup>
