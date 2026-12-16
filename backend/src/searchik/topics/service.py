@@ -341,6 +341,13 @@ async def process_topic(
                 return topic
             if is_no_new_snapshot(new_snapshot):
                 error = TOPIC_NO_NEWS_MESSAGE
+                logger.warning(
+                    "Baseline no news topic_id=%s category_tag=%s prompt_len=%s llm_len=%s",
+                    topic.id,
+                    topic.category_tag,
+                    len(topic.prompt),
+                    len(new_snapshot or ""),
+                )
                 _schedule_failed_initial(topic, clock, error)
                 topic.last_run_at = now
                 await topic_repo.save(topic)
@@ -550,5 +557,6 @@ async def run_due_topics(
             logger.exception(
                 "Due topic processing failed topic_id=%s", claimed_topic.id
             )
+            await topic_repo.rollback()
             continue
     return len(claimed)

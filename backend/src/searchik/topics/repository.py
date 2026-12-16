@@ -211,7 +211,11 @@ class SqlAlchemyTopicRepository:
         row.finished_at = finished_at
         if raw_output is not None:
             row.raw_output = raw_output
-        row.delta_summary = delta_summary
+        if delta_summary is not None:
+            row.delta_summary = delta_summary
         if error is not None:
             row.error = error
         await self._db.commit()
+
+    async def rollback(self) -> None:
+        await self._db.rollback()

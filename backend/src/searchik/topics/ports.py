@@ -78,6 +78,8 @@ class TopicRepository(Protocol):
         error: str | None = None,
     ) -> None: ...
 
+    async def rollback(self) -> None: ...
+
 
 @dataclass(frozen=True)
 class DeltaResult:

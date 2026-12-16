@@ -111,7 +111,7 @@ export const TOPIC_CATEGORIES: TopicCategoryDef[] = [
     label: "Кино",
     emoji: "🎬",
     hashtag: "Кино",
-    defaultPrompt: "Премьеры фильмов в российском прокате и новинки Kinopoisk и Okko",
+    defaultPrompt: "Новости кино: премьеры в российском прокате и на стримингах",
   },
   {
     tag: "health",
@@ -146,7 +146,7 @@ export const TOPIC_CATEGORIES: TopicCategoryDef[] = [
     label: "Игры",
     emoji: "🎮",
     hashtag: "Игры",
-    defaultPrompt: "Крупные релизы игр и результаты турниров по CS2 и Dota 2",
+    defaultPrompt: "Новости видеоигр и киберспорта CS2 и Dota 2",
   },
   {
     tag: "auto",

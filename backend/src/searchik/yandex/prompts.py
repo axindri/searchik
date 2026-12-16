@@ -194,7 +194,7 @@ def search_user_message(
 ) -> str:
     today = format_today(as_of)
     topic_block = wrap_user_topic(user_prompt)
-    category_block = category_prompt_block(category_tag)
+    category_block = category_prompt_block(category_tag, for_search=True)
     terse_block = terse_topic_prompt_block(user_prompt)
     search_hints = _web_search_query_hints(user_prompt, category_tag)
     extra_blocks = "".join(

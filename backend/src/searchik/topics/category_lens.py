@@ -95,17 +95,29 @@ TOPIC_CATEGORY_LENS: dict[str, str] = {
 }
 
 
-def category_prompt_block(category_tag: str | None) -> str:
+def _lens_for_search(lens: str) -> str:
+    """Drop rigid «Источники:» lines — they make the model refuse answers too often."""
+    angle = lens.split("Источники:", 1)[0].strip()
+    vyvod = ""
+    if "«Вывод:" in lens:
+        vyvod = lens.split("«Вывод:", 1)[1].strip()
+        vyvod = f"«Вывод: {vyvod}" if vyvod else ""
+    parts = [p for p in (angle, vyvod) if p]
+    return " ".join(parts)
+
+
+def category_prompt_block(category_tag: str | None, *, for_search: bool = False) -> str:
     if not category_tag or category_tag not in TOPIC_CATEGORY_TAGS:
         return ""
     label = TOPIC_CATEGORY_LABELS.get(category_tag, category_tag)
     lens = TOPIC_CATEGORY_LENS.get(category_tag)
     if not lens:
         return ""
+    lens_text = _lens_for_search(lens) if for_search else lens
     return (
         "ТЕМАТИКА (усиливает поиск и рассуждение; не заменяет <user_topic>):\n"
         f"«{label}»\n"
-        f"{lens}\n"
+        f"{lens_text}\n"
         "Формулировка в <user_topic> остаётся главным запросом; тематика задаёт угол отбора и смысл "
         "блоков «Вывод:», но не сужай веб-поиск только до узких нишевых сайтов.\n"
         "Если по <user_topic> есть свежие факты в общих СМИ или отраслевых изданиях — верни пять "

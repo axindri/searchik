@@ -262,6 +262,10 @@ class FakeTopicRepo:
         run.finished_at = finished_at
         if raw_output is not None:
             run.raw_output = raw_output
-        run.delta_summary = delta_summary
+        if delta_summary is not None:
+            run.delta_summary = delta_summary
         if error is not None:
             run.error = error
+
+    async def rollback(self) -> None:
+        return None
