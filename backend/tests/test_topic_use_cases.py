@@ -5,7 +5,7 @@ import pytest
 from searchik.entities import User
 from searchik.exceptions import ConflictError, ValidationError
 from searchik.topics import service as topics_service
-from searchik.topics.constants import MAX_TOPICS_FREE, TopicSetupState
+from searchik.topics.constants import MAX_TOPICS_FREE, TopicSearchStatus
 from searchik.topics.ports import DeltaResult
 from tests.fakes import FakeClock, FakeNotifier, FakeSearch, FakeTopicRepo, FakeUserRepo
 
@@ -42,7 +42,7 @@ async def test_create_queues_topic_for_worker_without_search() -> None:
         interval_hours=1,
     )
     assert topic.last_snapshot is None
-    assert topic.setup_state == TopicSetupState.QUEUED.value
+    assert topic.search_status == TopicSearchStatus.QUEUED.value
     assert topic.next_run_at == clock.now()
     assert topic.last_run_at is None
     assert search.search_calls == []
@@ -129,7 +129,7 @@ async def test_create_with_provided_snapshot_sends_it() -> None:
         format_found=_format_found,
     )
     assert topic.last_snapshot == snapshot
-    assert topic.setup_state == TopicSetupState.READY.value
+    assert topic.search_status == TopicSearchStatus.IDLE.value
     assert len(notifier.sent) == 1
     assert snapshot in notifier.sent[0][1]
     assert search.search_calls == []
@@ -150,7 +150,7 @@ async def test_process_baseline_notifies_once() -> None:
         now=clock.now(),
     )
     topic.telegram_id = 42
-    topic.setup_state = TopicSetupState.RUNNING.value
+    topic.search_status = TopicSearchStatus.RUNNING.value
     await topics_service.process_topic(
         topic_repo=repo,
         user_repo=_user_repo(),
@@ -163,7 +163,7 @@ async def test_process_baseline_notifies_once() -> None:
     )
     assert len(notifier.sent) == 1
     assert notifier.sent[0] == (42, "found:topic:• fact one", False)
-    assert topic.setup_state == TopicSetupState.READY.value
+    assert topic.search_status == TopicSearchStatus.IDLE.value
     assert topic.last_snapshot == "• fact one"
 
 
@@ -256,7 +256,7 @@ async def test_process_with_delta_notifies_once() -> None:
 
 
 @pytest.mark.asyncio
-async def test_run_due_topics_notifies_like_manual() -> None:
+async def test_claim_due_process_notifies_like_manual() -> None:
     repo = FakeTopicRepo()
     notifier = FakeNotifier()
     search = FakeSearch()
@@ -274,19 +274,48 @@ async def test_run_due_topics_notifies_like_manual() -> None:
     topic.next_run_at = clock.now()
     await repo.save(topic)
 
-    count = await topics_service.run_due_topics(
+    claimed = await topics_service.claim_due_topics(
+        topic_repo=repo, clock=clock, limit=20
+    )
+    assert len(claimed) == 1
+    loaded = await repo.get_for_user_with_telegram(claimed[0].user_id, claimed[0].id)
+    assert loaded is not None
+    loaded.next_run_at = claimed[0].next_run_at
+    await topics_service.process_topic(
         topic_repo=repo,
         user_repo=_user_repo(),
         search=search,
         notifier=notifier,
         clock=clock,
+        topic=loaded,
         format_update=_format_update,
         format_found=_format_found,
-        limit=20,
     )
-    assert count == 1
     assert len(notifier.sent) == 1
     assert notifier.sent[0] == (42, "update:topic:due delta", False)
+
+
+@pytest.mark.asyncio
+async def test_run_topic_now_enqueues_without_search() -> None:
+    repo = FakeTopicRepo()
+    search = FakeSearch()
+    clock = FakeClock()
+    topic = await repo.create(
+        user_id=1,
+        prompt="topic",
+        interval_hours=1,
+        initial_snapshot="old",
+        now=clock.now(),
+    )
+    topic = await topics_service.run_topic_now(
+        topic_repo=repo,
+        clock=clock,
+        user_id=1,
+        topic_id=topic.id,
+    )
+    assert topic.search_status == TopicSearchStatus.QUEUED.value
+    assert topic.next_run_at == clock.now()
+    assert search.search_calls == []
 
 
 @pytest.mark.asyncio

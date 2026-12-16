@@ -19,7 +19,7 @@ from searchik.telegram import message_found, message_update, message_watching
 from searchik.telegram.notifier import TelegramNotifier
 from searchik.topics.ports import Clock, NotifierPort, SearchPort, TopicRepository
 from searchik.topics.repository import SqlAlchemyTopicRepository
-from searchik.yandex import LlmSearchAdapter
+from searchik.llm import LlmSearchAdapter
 
 
 def _is_debug_init_data(init_data: str) -> bool:

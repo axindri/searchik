@@ -7,38 +7,43 @@ from searchik.config import get_settings
 from searchik.logging import get_logger
 from searchik.database import SessionLocal, init_db
 from searchik.telegram import message_found, message_update
-from searchik.telegram.notifier import TelegramNotifier
 from searchik.topics import service as topics_service
-from searchik.auth.repository import SqlAlchemyUserRepository
 from searchik.topics.repository import SqlAlchemyTopicRepository
-from searchik.yandex import LlmSearchAdapter
+from searchik.worker.processor import process_claimed_topics
 
 logger = get_logger(__name__)
 
 
 async def tick() -> None:
     settings = get_settings()
+    clock = SystemClock()
     async with SessionLocal() as db:
-        count = await topics_service.run_due_topics(
+        claimed = await topics_service.claim_due_topics(
             topic_repo=SqlAlchemyTopicRepository(db),
-            user_repo=SqlAlchemyUserRepository(db),
-            search=LlmSearchAdapter(settings),
-            notifier=TelegramNotifier(settings.bot_token),
-            clock=SystemClock(),
-            format_update=message_update,
-            format_found=message_found,
+            clock=clock,
             limit=20,
         )
-        if count:
-            logger.info("Claimed %s due topics", count)
+    if not claimed:
+        return
+    count = await process_claimed_topics(
+        session_factory=SessionLocal,
+        claimed=claimed,
+        settings=settings,
+        clock=clock,
+        format_update=message_update,
+        format_found=message_found,
+        concurrency=settings.worker_concurrency,
+    )
+    logger.info("Processed %s due topics", count)
 
 
 async def run_forever() -> None:
     settings = get_settings()
     await init_db()
     logger.info(
-        "Worker started tick=%ss model=%s",
+        "Worker started tick=%ss concurrency=%s model=%s",
         settings.worker_tick_seconds,
+        settings.worker_concurrency,
         settings.llm_chat_model,
     )
     while True:

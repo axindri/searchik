@@ -29,10 +29,10 @@ class Topic(Base):
         DateTime(timezone=True), nullable=True, index=True
     )
     last_snapshot: Mapped[str | None] = mapped_column(Text, nullable=True)
-    setup_state: Mapped[str] = mapped_column(
-        String(16), nullable=False, default="ready", server_default="ready"
+    search_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="idle", server_default="idle"
     )
-    setup_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    search_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

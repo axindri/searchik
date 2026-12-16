@@ -1,6 +1,6 @@
 from searchik.topics.rules import is_terse_topic_prompt
-from searchik.yandex.prompts import search_system_prompt, search_user_message
-from searchik.yandex.terse_topic import terse_topic_prompt_block
+from searchik.llm.prompts import search_system_prompt, search_user_message
+from searchik.llm.terse_topic import terse_topic_prompt_block
 
 
 def test_is_terse_topic_prompt_short_labels() -> None:

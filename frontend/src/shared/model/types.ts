@@ -34,8 +34,8 @@ export type Topic = {
   last_run_at: string | null;
   next_run_at: string | null;
   last_snapshot: string | null;
-  setup_state?: "ready" | "queued" | "running" | "failed";
-  setup_error?: string | null;
+  search_status?: "idle" | "queued" | "running" | "failed";
+  search_error?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
 };

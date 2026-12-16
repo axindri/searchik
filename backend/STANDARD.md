@@ -28,7 +28,7 @@ Canonical conventions for the Python API and worker. Agents and humans should fo
 | `<feature>/mappers.py` | ORM ↔ entity ↔ schema |
 | `<feature>/ports.py` | Protocols (repository, notifier, search, clock) where needed |
 | `<feature>/rules.py` | Pure domain rules / validation |
-| `telegram/`, `yandex/` | Telegram + Yandex search implementations |
+| `telegram/`, `llm/` | Telegram + LLM search implementations |
 | `analytics/` | Admin analytics / feedback notify worker (`python -m searchik.analytics`) |
 | `worker/` | Scheduled topic runs (`python -m searchik.worker`) |
 | `auth/seed.py` | Debug user bootstrap when `DEBUG=true` (lifespan) |
@@ -72,7 +72,7 @@ After dependency changes: `uv lock` and commit `uv.lock`.
 
 ## Topic snapshots (LLM → UI / Telegram)
 
-- **Model output:** canonical **Snapshot DSL** in `yandex/prompts.py` — lines `• [ДД.ММ.ГГГГ] факт с **bold**. Вывод: … — источник: https://…`. No Telegram MarkdownV2/HTML in LLM text (`*italic*`, `>`, tags break parsing).
+- **Model output:** canonical **Snapshot DSL** in `llm/prompts.py` — lines `• [ДД.ММ.ГГГГ] факт с **bold**. Вывод: … — источник: https://…`. No Telegram MarkdownV2/HTML in LLM text (`*italic*`, `>`, tags break parsing).
 - **Parse:** `topics/snapshot.py` (+ mirror `frontend/src/shared/lib/snapshot.ts`).
 - **Telegram:** `telegram/messages.py` maps parsed items to Bot API [MarkdownV2](https://core.telegram.org/bots/api#formatting-options) (`escape_md`, links, blockquote for conclusions).
 - **Admin analytics** markdown in `analytics/report.py` is unrelated to user snapshots.

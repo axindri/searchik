@@ -41,8 +41,10 @@ class TopicRunStatus(str, Enum):
     BASELINE = "baseline"
 
 
-class TopicSetupState(str, Enum):
-    READY = "ready"
+class TopicSearchStatus(str, Enum):
+    """Worker-backed search lifecycle exposed to the mini-app."""
+
+    IDLE = "idle"
     QUEUED = "queued"
     RUNNING = "running"
     FAILED = "failed"

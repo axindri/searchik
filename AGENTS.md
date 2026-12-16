@@ -26,7 +26,7 @@ Auto-attached by file path (see `.cursor/rules/`):
 
 ### Backend packages (active)
 
-Feature folders under `src/searchik/`: `auth/`, `topics/`, `feedback/`, `analytics/`. External IO: `telegram/`, `yandex/`. CLI: `worker/` (topic ticks), `analytics/` (admin reports). Entry: `main.py`.
+Feature folders under `src/searchik/`: `auth/`, `topics/`, `feedback/`, `analytics/`. External IO: `telegram/`, `llm/`. CLI: `worker/` (topic ticks), `analytics/` (admin reports). Entry: `main.py`.
 
 Do **not** add a second layering stack (`application/`, `domain/`, duplicate `adapters/`) — use the feature-folder layout from [backend/STANDARD.md](backend/STANDARD.md).
 

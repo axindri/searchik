@@ -26,7 +26,7 @@ from searchik.topics.ports import NotifierPort
 from searchik.topics.ports import SearchPort
 from searchik.topics.ports import TopicRepository
 from searchik.topics.ports import UserRepository
-from searchik.topics.constants import TopicRunStatus, TopicSetupState
+from searchik.topics.constants import TopicRunStatus, TopicSearchStatus
 from searchik.topics.limits import ensure_topic_quota
 
 logger = get_logger(__name__)
@@ -55,29 +55,43 @@ def _log_llm_topic_prompt(
     )
 
 
-def _schedule_ready_topic(topic: Topic, clock: Clock) -> None:
-    topic.setup_state = TopicSetupState.READY.value
-    topic.setup_error = None
+def _schedule_idle_topic(topic: Topic, clock: Clock) -> None:
+    topic.search_status = TopicSearchStatus.IDLE.value
+    topic.search_error = None
     topic.next_run_at = compute_next_run_at(
         topic.interval_hours, from_time=clock.now()
     )
 
 
-def _schedule_failed_initial(topic: Topic, clock: Clock, error: str) -> None:
+def _mark_search_failed(topic: Topic, clock: Clock, error: str) -> None:
     """Terminal failed first fetch: no worker reschedule (avoid LLM retry loops)."""
-    topic.setup_state = TopicSetupState.FAILED.value
-    topic.setup_error = error[:2000]
+    topic.search_status = TopicSearchStatus.FAILED.value
+    topic.search_error = error[:2000]
     topic.next_run_at = None
 
 
-def _requeue_failed_setup_after_user_edit(topic: Topic, clock: Clock) -> None:
-    if topic.setup_state != TopicSetupState.FAILED.value:
+def _requeue_failed_search_after_user_edit(topic: Topic, clock: Clock) -> None:
+    if topic.search_status != TopicSearchStatus.FAILED.value:
         return
     if (topic.last_snapshot or "").strip():
         return
-    topic.setup_state = TopicSetupState.QUEUED.value
-    topic.setup_error = None
+    topic.search_status = TopicSearchStatus.QUEUED.value
+    topic.search_error = None
     topic.next_run_at = clock.now()
+
+
+async def enqueue_topic_search(
+    *,
+    topic_repo: TopicRepository,
+    clock: Clock,
+    topic: Topic,
+) -> Topic:
+    if topic.search_status == TopicSearchStatus.RUNNING.value:
+        raise ConflictError("Topic search is already running")
+    topic.search_status = TopicSearchStatus.QUEUED.value
+    topic.search_error = None
+    topic.next_run_at = clock.now()
+    return await topic_repo.save(topic)
 
 
 async def list_topics(topic_repo: TopicRepository, user: User) -> list[Topic]:
@@ -170,7 +184,7 @@ async def update_topic(
         setup_edit = True
 
     if setup_edit:
-        _requeue_failed_setup_after_user_edit(topic, clock)
+        _requeue_failed_search_after_user_edit(topic, clock)
 
     if interval_hours is not None:
         interval = validate_interval_hours(interval_hours)
@@ -185,7 +199,7 @@ async def update_topic(
         if (
             topic.is_active
             and topic.next_run_at is None
-            and topic.setup_state != TopicSetupState.FAILED.value
+            and topic.search_status != TopicSearchStatus.FAILED.value
         ):
             topic.next_run_at = clock.now()
 
@@ -253,7 +267,10 @@ async def _finish_error_run(
     now = clock.now()
     topic.last_run_at = now
     if not (topic.last_snapshot or "").strip():
-        _schedule_failed_initial(topic, clock, error)
+        _mark_search_failed(topic, clock, error)
+    else:
+        topic.search_status = TopicSearchStatus.IDLE.value
+        topic.search_error = error[:500]
     await topic_repo.save(topic)
     await topic_repo.update_run(
         run_id,
@@ -328,7 +345,7 @@ async def process_topic(
         if is_baseline:
             if is_moderation_refusal(new_snapshot):
                 error = TOPIC_FORBIDDEN_MESSAGE
-                _schedule_failed_initial(topic, clock, error)
+                _mark_search_failed(topic, clock, error)
                 topic.last_run_at = now
                 await topic_repo.save(topic)
                 await topic_repo.update_run(
@@ -348,7 +365,7 @@ async def process_topic(
                     len(topic.prompt),
                     len(new_snapshot or ""),
                 )
-                _schedule_failed_initial(topic, clock, error)
+                _mark_search_failed(topic, clock, error)
                 topic.last_run_at = now
                 await topic_repo.save(topic)
                 await topic_repo.update_run(
@@ -362,7 +379,7 @@ async def process_topic(
             try:
                 usable = require_usable_search_snapshot(new_snapshot)
             except ValidationError as exc:
-                _schedule_failed_initial(topic, clock, str(exc))
+                _mark_search_failed(topic, clock, str(exc))
                 topic.last_run_at = now
                 await topic_repo.save(topic)
                 await topic_repo.update_run(
@@ -375,7 +392,7 @@ async def process_topic(
                 return topic
             topic.last_snapshot = usable
             topic.last_run_at = now
-            _schedule_ready_topic(topic, clock)
+            _schedule_idle_topic(topic, clock)
             await topic_repo.save(topic)
             await topic_repo.update_run(
                 run.id,
@@ -429,6 +446,8 @@ async def process_topic(
         )
 
         topic.last_run_at = now
+        topic.search_status = TopicSearchStatus.IDLE.value
+        topic.search_error = None
         if has_updates:
             topic.last_snapshot = new_snapshot
         await topic_repo.save(topic)
@@ -473,9 +492,6 @@ async def process_topic(
             )
         return topic
     except Exception as exc:
-        if not (topic.last_snapshot or "").strip():
-            _schedule_failed_initial(topic, clock, str(exc))
-            await topic_repo.save(topic)
         return await _finish_error_run(
             topic_repo=topic_repo,
             clock=clock,
@@ -488,75 +504,20 @@ async def process_topic(
 async def run_topic_now(
     *,
     topic_repo: TopicRepository,
-    user_repo: UserRepository,
-    search: SearchPort,
-    notifier: NotifierPort,
     clock: Clock,
     user_id: int,
     topic_id: int,
-    format_update: FormatUpdate,
 ) -> Topic:
-    topic = await topic_repo.get_for_user_with_telegram(user_id, topic_id)
+    topic = await topic_repo.get_for_user(user_id, topic_id)
     if topic is None:
         raise NotFoundError("Topic not found")
-    topic = await process_topic(
-        topic_repo=topic_repo,
-        user_repo=user_repo,
-        search=search,
-        notifier=notifier,
-        clock=clock,
-        topic=topic,
-        format_update=format_update,
-        format_found=None,
-    )
-    if (topic.last_snapshot or "").strip() and topic.next_run_at is None:
-        _schedule_ready_topic(topic, clock)
-    return await topic_repo.save(topic)
+    return await enqueue_topic_search(topic_repo=topic_repo, clock=clock, topic=topic)
 
 
-async def run_due_topics(
+async def claim_due_topics(
     *,
     topic_repo: TopicRepository,
-    user_repo: UserRepository,
-    search: SearchPort,
-    notifier: NotifierPort,
     clock: Clock,
-    format_update: FormatUpdate,
-    format_found: FormatFound,
     limit: int = 20,
-) -> int:
-    now = clock.now()
-    claimed = await topic_repo.claim_due(now=now, limit=limit)
-    for claimed_topic in claimed:
-        try:
-            # Same load path as manual run-now: topic + user.telegram_id.
-            topic = await topic_repo.get_for_user_with_telegram(
-                claimed_topic.user_id, claimed_topic.id
-            )
-            if topic is None:
-                logger.warning(
-                    "Due topic missing after claim topic_id=%s user_id=%s",
-                    claimed_topic.id,
-                    claimed_topic.user_id,
-                )
-                continue
-            topic.next_run_at = claimed_topic.next_run_at
-            if topic.telegram_id is None:
-                topic.telegram_id = claimed_topic.telegram_id
-            await process_topic(
-                topic_repo=topic_repo,
-                user_repo=user_repo,
-                search=search,
-                notifier=notifier,
-                clock=clock,
-                topic=topic,
-                format_update=format_update,
-                format_found=format_found,
-            )
-        except Exception:
-            logger.exception(
-                "Due topic processing failed topic_id=%s", claimed_topic.id
-            )
-            await topic_repo.rollback()
-            continue
-    return len(claimed)
+) -> list[Topic]:
+    return await topic_repo.claim_due(now=clock.now(), limit=limit)

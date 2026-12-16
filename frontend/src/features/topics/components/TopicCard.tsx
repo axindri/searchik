@@ -1,7 +1,7 @@
 import { Newspaper, Pencil, RefreshCw, Send, Trash2 } from "lucide-react";
 import { memo, useCallback, useEffect, useState } from "react";
 import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
-import { useTopicSetupPoll } from "@/features/topics/hooks/useTopicSetupPoll";
+import { useTopicSearchPoll } from "@/features/topics/hooks/useTopicSearchPoll";
 import { TopicAnswer } from "@/features/topics/components/TopicAnswer";
 import {
   Accordion,
@@ -43,7 +43,11 @@ import { Badge } from "@/shared/ui/badge";
 import { formatIntervalHours } from "@/shared/lib/interval";
 import { topicPromptEllipsis, topicPromptPreview } from "@/shared/lib/topicPrompt";
 import { getTopicProgress } from "@/shared/lib/topicProgress";
-import { isTopicPreparing, isTopicSetupFailed } from "@/shared/lib/topicSetup";
+import {
+  isTopicSearchBusy,
+  isTopicSearchFailed,
+  topicSearchBusyLabel,
+} from "@/shared/lib/topicSearch";
 import type { Topic } from "@/shared/model/types";
 
 type Props = {
@@ -84,8 +88,8 @@ function topicCardPropsEqual(prev: Props, next: Props): boolean {
     a.interval_hours === b.interval_hours &&
     a.is_active === b.is_active &&
     a.with_sources === b.with_sources &&
-    a.setup_state === b.setup_state &&
-    a.setup_error === b.setup_error &&
+    a.search_status === b.search_status &&
+    a.search_error === b.search_error &&
     a.last_snapshot === b.last_snapshot &&
     a.last_run_at === b.last_run_at &&
     a.next_run_at === b.next_run_at
@@ -114,13 +118,14 @@ function TopicCardInner({
     [onTopicPatch],
   );
 
-  useTopicSetupPoll({ topic, initData, onUpdated: handleTopicPatch });
+  useTopicSearchPoll({ topic, initData, onUpdated: handleTopicPatch });
   const [accordion, setAccordion] = useState<string>("");
   const progress = getTopicProgress(topic, nowMs);
-  const preparing = isTopicPreparing(topic);
-  const setupFailed = isTopicSetupFailed(topic);
+  const searchBusy = isTopicSearchBusy(topic);
+  const searchFailed = isTopicSearchFailed(topic);
+  const busyLabel = topicSearchBusyLabel(topic);
   const answer = topic.last_snapshot?.trim() ?? "";
-  const showBusy = checking || preparing;
+  const showBusy = checking || searchBusy;
   const answerContentKey = showBusy
     ? "checking"
     : `answer-${answer.length}-${answer.slice(0, 48)}`;
@@ -206,23 +211,23 @@ function TopicCardInner({
                   <div
                     className="flex flex-col items-center justify-center gap-2 py-2"
                     role="status"
-                    aria-label={preparing ? copy.topicPreparing : copy.checkingBusy}
+                    aria-label={searchBusy ? busyLabel : copy.checkingBusy}
                   >
                     <Spinner className="size-5" />
-                    {preparing ? (
+                    {searchBusy ? (
                       <p className="text-sm text-muted-foreground text-center">
-                        {copy.noAnswerPreparing}
+                        {busyLabel}
                       </p>
                     ) : null}
                   </div>
                 ) : answer ? (
                   <TopicAnswer text={answer} withSources={topic.with_sources} />
-                ) : setupFailed ? (
+                ) : searchFailed ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-sm text-destructive">
-                      {topic.setup_error?.trim() || copy.topicSetupFailed}
+                      {topic.search_error?.trim() || copy.topicSearchFailed}
                     </p>
-                    <p className="text-sm text-muted-foreground">{copy.topicSetupFailedHint}</p>
+                    <p className="text-sm text-muted-foreground">{copy.topicSearchFailedHint}</p>
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">{copy.noAnswerYet}</p>

@@ -5,6 +5,16 @@ from searchik.topics.models import Topic as TopicORM
 from searchik.topics.models import TopicRun as TopicRunORM
 
 
+def _normalize_search_status(row: TopicORM) -> str:
+    raw = getattr(row, "search_status", None)
+    if not raw:
+        legacy = getattr(row, "setup_state", None)
+        raw = legacy or "idle"
+    if raw == "ready":
+        return "idle"
+    return raw or "idle"
+
+
 def topic_to_domain(row: TopicORM, *, with_telegram: bool = False) -> Topic:
     telegram_id = None
     if with_telegram and row.user is not None:
@@ -22,8 +32,9 @@ def topic_to_domain(row: TopicORM, *, with_telegram: bool = False) -> Topic:
         last_run_at=row.last_run_at,
         next_run_at=row.next_run_at,
         last_snapshot=row.last_snapshot,
-        setup_state=getattr(row, "setup_state", "ready") or "ready",
-        setup_error=getattr(row, "setup_error", None),
+        search_status=_normalize_search_status(row),
+        search_error=getattr(row, "search_error", None)
+        or getattr(row, "setup_error", None),
         created_at=row.created_at,
         updated_at=row.updated_at,
         telegram_id=telegram_id,

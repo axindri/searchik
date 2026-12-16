@@ -79,23 +79,15 @@ async def run_topic_now(
     topic_id: int,
     user: CurrentUser,
     topic_repo: TopicRepo,
-    user_repo: UserRepo,
-    search: AppSearch,
-    notifier: AppNotifier,
     clock: AppClock,
-    format_update: FormatUpdateFn,
 ) -> TopicOut:
     try:
         require_admin_user(user)
         topic = await topics_service.run_topic_now(
             topic_repo=topic_repo,
-            user_repo=user_repo,
-            search=search,
-            notifier=notifier,
             clock=clock,
             user_id=user.id,
             topic_id=topic_id,
-            format_update=format_update,
         )
     except DomainError as exc:
         raise http_from_domain(exc) from exc

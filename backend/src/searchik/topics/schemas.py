@@ -58,7 +58,7 @@ class TopicOut(BaseModel):
     last_run_at: datetime | None = None
     next_run_at: datetime | None = None
     last_snapshot: str | None = None
-    setup_state: str = "ready"
-    setup_error: str | None = None
+    search_status: str = "idle"
+    search_error: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None

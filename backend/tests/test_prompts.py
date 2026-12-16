@@ -1,6 +1,6 @@
 from datetime import date
 
-from searchik.yandex.prompts import (
+from searchik.llm.prompts import (
     delta_system_prompt,
     delta_user_message,
     search_system_prompt,

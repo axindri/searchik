@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from searchik.yandex.client import _normalize_no_news
-from searchik.yandex.prompts import NO_NEWS_EXACT
+from searchik.llm.client import _normalize_no_news
+from searchik.llm.prompts import NO_NEWS_EXACT
 
 
 def test_normalize_verbose_no_news() -> None:

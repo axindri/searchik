@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
 import { fetchTopic } from "@/shared/api/client";
-import { isTopicPreparing } from "@/shared/lib/topicSetup";
+import { isTopicSearchBusy } from "@/shared/lib/topicSearch";
 import type { Topic } from "@/shared/model/types";
 
 const POLL_MS = 4_000;
 
 function topicSyncToken(topic: Topic): string {
   return [
-    topic.setup_state ?? "",
-    topic.setup_error ?? "",
+    topic.search_status ?? "",
+    topic.search_error ?? "",
     topic.last_snapshot ?? "",
     topic.last_run_at ?? "",
     topic.next_run_at ?? "",
@@ -21,8 +21,8 @@ type Options = {
   onUpdated: (topic: Topic) => void;
 };
 
-/** Poll a single topic while initial setup is in progress (no full-list refresh). */
-export function useTopicSetupPoll({ topic, initData, onUpdated }: Options): void {
+/** Poll one topic while search is queued or running (no full-list refresh). */
+export function useTopicSearchPoll({ topic, initData, onUpdated }: Options): void {
   const onUpdatedRef = useRef(onUpdated);
   onUpdatedRef.current = onUpdated;
   const lastTokenRef = useRef(topicSyncToken(topic));
@@ -32,7 +32,7 @@ export function useTopicSetupPoll({ topic, initData, onUpdated }: Options): void
   }, [topic]);
 
   useEffect(() => {
-    if (!isTopicPreparing(topic)) {
+    if (!isTopicSearchBusy(topic)) {
       return;
     }
 
@@ -61,5 +61,5 @@ export function useTopicSetupPoll({ topic, initData, onUpdated }: Options): void
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [topic.id, topic.setup_state, initData]);
+  }, [topic.id, topic.search_status, initData]);
 }

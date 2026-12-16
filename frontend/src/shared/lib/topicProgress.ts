@@ -1,5 +1,9 @@
 import type { Topic } from "@/shared/model/types";
-import { isTopicPreparing, isTopicSetupFailed } from "@/shared/lib/topicSetup";
+import {
+  isTopicSearchBusy,
+  isTopicSearchFailed,
+  topicSearchBusyLabel,
+} from "@/shared/lib/topicSearch";
 import { copy } from "@/shared/config/copy";
 
 export type TopicProgress = {
@@ -39,17 +43,17 @@ export function getTopicProgress(topic: Topic, nowMs = Date.now()): TopicProgres
     };
   }
 
-  if (isTopicPreparing(topic)) {
+  if (isTopicSearchBusy(topic)) {
     return {
       value: 50,
-      nextLabel: copy.topicPreparing,
+      nextLabel: topicSearchBusyLabel(topic),
     };
   }
 
-  if (isTopicSetupFailed(topic)) {
+  if (isTopicSearchFailed(topic)) {
     return {
       value: 0,
-      nextLabel: copy.topicSetupFailed,
+      nextLabel: copy.topicSearchFailed,
     };
   }
 

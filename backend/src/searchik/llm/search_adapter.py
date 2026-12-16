@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-import searchik.yandex.client as yandex_client
+import searchik.llm.client as llm_client
 from searchik.config import Settings
 from searchik.exceptions import SearchError
 from searchik.topics.ports import DeltaResult
@@ -30,7 +30,7 @@ class LlmSearchAdapter:
         self._ensure_configured()
         try:
             return await asyncio.to_thread(
-                yandex_client.search_topic,
+                llm_client.search_topic,
                 self._settings,
                 prompt,
                 with_conclusions=with_conclusions,
@@ -57,7 +57,7 @@ class LlmSearchAdapter:
         self._ensure_configured()
         try:
             data = await asyncio.to_thread(
-                yandex_client.compare_delta,
+                llm_client.compare_delta,
                 self._settings,
                 user_prompt=user_prompt,
                 previous_snapshot=previous_snapshot,

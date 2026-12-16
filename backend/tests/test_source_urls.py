@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 from searchik.topics.source_urls import sanitize_source_url
-from searchik.yandex.source_urls import (
+from searchik.llm.source_urls import (
     extract_citation_urls,
     reconcile_snapshot_sources,
 )

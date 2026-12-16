@@ -7,7 +7,7 @@ from typing import Any
 from openai import OpenAI
 
 from searchik.config import Settings
-from searchik.yandex.prompts import (
+from searchik.llm.prompts import (
     NO_NEWS_EXACT,
     SNAPSHOT_MAX_CHARS,
     delta_system_prompt,

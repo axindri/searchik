@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from searchik.yandex.prompt_safety import sanitize_user_text_for_llm, wrap_user_topic
-from searchik.yandex.prompts import delta_user_message, search_user_message
+from searchik.llm.prompt_safety import sanitize_user_text_for_llm, wrap_user_topic
+from searchik.llm.prompts import delta_user_message, search_user_message
 
 
 def test_sanitize_neutralizes_delimiter_breakout() -> None:

@@ -3,8 +3,8 @@ from __future__ import annotations
 from datetime import date
 
 from searchik.topics.category_lens import TOPIC_CATEGORY_LABELS, category_prompt_block
-from searchik.yandex.prompt_safety import wrap_snapshot, wrap_user_topic
-from searchik.yandex.terse_topic import _TERSE_TOPIC_SYSTEM, terse_topic_prompt_block
+from searchik.llm.prompt_safety import wrap_snapshot, wrap_user_topic
+from searchik.llm.terse_topic import _TERSE_TOPIC_SYSTEM, terse_topic_prompt_block
 
 SNAPSHOT_MAX_CHARS = 2500
 

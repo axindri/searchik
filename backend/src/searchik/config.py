@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     llm_request_timeout_seconds: int = 240
 
     worker_tick_seconds: int = 60
+    """Max topics processed in parallel per worker tick."""
+    worker_concurrency: int = 3
 
     """Comma-separated Telegram user IDs: admins (run-now) + analytics digest recipients."""
     admin_telegram_ids: str = ""
