@@ -72,6 +72,7 @@ export function TopicsPage({ initData }: Props) {
             busy={topics.saving}
             saving={topics.saving}
             onPromptChange={topics.onPromptChange}
+            onClearPrompt={topics.clearCreatePrompt}
             onCategoryChange={topics.onCategoryChange}
             onApplyTemplate={topics.applyTopicTemplate}
             onSwitchUnit={topics.switchUnit}

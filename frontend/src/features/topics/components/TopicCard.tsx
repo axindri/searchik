@@ -38,7 +38,11 @@ import { Progress } from "@/shared/ui/progress";
 import { Spinner } from "@/shared/ui/spinner";
 import { Switch } from "@/shared/ui/switch";
 import { copy } from "@/shared/config/copy";
-import { formatCategoryHashtag } from "@/shared/config/topicCategories";
+import {
+  formatCategoryDisplay,
+  topicCategoryChipClass,
+} from "@/shared/config/topicCategories";
+import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { formatIntervalHours } from "@/shared/lib/interval";
 import { topicPromptPreview } from "@/shared/lib/topicPrompt";
@@ -83,7 +87,7 @@ export function TopicCard({
     ? "checking"
     : `answer-${answer.length}-${answer.slice(0, 48)}`;
   const { preview: promptPreview, isLong: promptIsLong } = topicPromptPreview(topic.prompt);
-  const categoryHashtag = formatCategoryHashtag(topic.category_tag);
+  const categoryLabel = formatCategoryDisplay(topic.category_tag);
 
   useEffect(() => {
     if (checking) {
@@ -95,9 +99,15 @@ export function TopicCard({
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
         <div className="min-w-0 flex-1">
-          {categoryHashtag ? (
-            <Badge variant="outline" className="mb-2 rounded-4xl font-normal">
-              {categoryHashtag}
+          {categoryLabel ? (
+            <Badge
+              variant="outline"
+              className={cn(
+                "mb-2 gap-1 rounded-4xl border font-normal",
+                topicCategoryChipClass(topic.category_tag),
+              )}
+            >
+              {categoryLabel}
             </Badge>
           ) : null}
           {promptIsLong ? (

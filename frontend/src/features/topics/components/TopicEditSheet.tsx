@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { Bell, CalendarDays, Clock } from "lucide-react";
+import { Bell, CalendarDays, Clock, Trash2 } from "lucide-react";
 import {
   TOPIC_PROMPT_MAX_LENGTH,
   TOPIC_PROMPT_MIN_LENGTH,
 } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
+import { TopicCategoryChips } from "@/features/topics/components/TopicCategoryChips";
 import {
-  TOPIC_CATEGORIES,
-  formatCategoryHashtag,
+  topicCategoryByTag,
+  topicCategoryChipClass,
   type TopicCategoryTag,
 } from "@/shared/config/topicCategories";
+import { cn } from "@/shared/lib/utils";
 import { fromIntervalHours, formatUnitValue, formatUnitValueShort, sliderBounds, toIntervalHours } from "@/shared/lib/interval";
 import type { IntervalUnit, Topic } from "@/shared/model/types";
 import { iconMonoClass } from "@/shared/ui/app-icon";
@@ -68,7 +70,7 @@ export function TopicEditSheet({ topic, open, saving, onOpenChange, onSave }: Pr
   }
 
   const bounds = sliderBounds(unit);
-  const hashtag = formatCategoryHashtag(categoryTag);
+  const categoryDef = topicCategoryByTag(categoryTag);
 
   function handleSave() {
     const trimmed = prompt.trim();
@@ -97,42 +99,47 @@ export function TopicEditSheet({ topic, open, saving, onOpenChange, onSave }: Pr
 
         <div className="flex flex-col gap-4 px-4 py-2">
           <FieldGroup>
-            <Field className="gap-2">
+            <Field className="gap-1.5">
               <FieldLabel>{copy.topicCategoryLabel}</FieldLabel>
-              <ToggleGroup
-                type="single"
-                size="sm"
-                value={categoryTag ?? ""}
-                onValueChange={(value) =>
-                  setCategoryTag(value ? (value as TopicCategoryTag) : null)
-                }
-                variant="outline"
-                className="flex w-full flex-wrap gap-2"
-              >
-                {TOPIC_CATEGORIES.map((category) => (
-                  <ToggleGroupItem
-                    key={category.tag}
-                    value={category.tag}
-                    className="min-h-9 shrink-0 rounded-4xl px-3 text-sm font-normal"
-                  >
-                    #{category.hashtag}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              <TopicCategoryChips value={categoryTag} onChange={setCategoryTag} />
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="edit-topic-prompt" className="flex flex-wrap items-center gap-2">
-                {copy.themeFieldHeader}
-                {hashtag ? (
-                  <Badge variant="outline" className="rounded-4xl font-normal">
-                    {hashtag}
-                  </Badge>
-                ) : null}
-              </FieldLabel>
-              <FieldDescription className="mb-1">
-                {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
-              </FieldDescription>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel
+                  htmlFor="edit-topic-prompt"
+                  className="mb-0 flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                >
+                  {copy.themeFieldHeader}
+                  <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                    {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
+                  </span>
+                  {categoryDef ? (
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "gap-1 rounded-4xl border font-normal",
+                        topicCategoryChipClass(categoryDef.tag),
+                      )}
+                    >
+                      <span aria-hidden>{categoryDef.emoji}</span>
+                      <span>{categoryDef.label}</span>
+                    </Badge>
+                  ) : null}
+                </FieldLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-muted-foreground"
+                  disabled={!prompt.trim() || saving}
+                  aria-label={copy.clearTheme}
+                  onClick={() => setPrompt("")}
+                >
+                  <Trash2 data-icon="inline-start" />
+                  {copy.clear}
+                </Button>
+              </div>
               <Textarea
                 id="edit-topic-prompt"
                 value={prompt}

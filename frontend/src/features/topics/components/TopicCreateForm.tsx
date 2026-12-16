@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { Bell, CalendarDays, Clock, Settings } from "lucide-react";
+import { Bell, CalendarDays, Clock, Settings, Trash2 } from "lucide-react";
 import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
 import {
   Accordion,
@@ -33,8 +33,9 @@ import {
   TOPIC_PROMPT_MIN_LENGTH,
 } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
+import { TopicCategoryChips } from "@/features/topics/components/TopicCategoryChips";
 import {
-  TOPIC_CATEGORIES,
+  topicCategoryChipClass,
   type TopicCategoryDef,
   type TopicCategoryTag,
   type TopicTemplateDef,
@@ -62,6 +63,7 @@ type Props = {
   busy: boolean;
   saving: boolean;
   onPromptChange: (value: string) => void;
+  onClearPrompt: () => void;
   onCategoryChange: (tag: TopicCategoryTag | null) => void;
   onApplyTemplate: (template: TopicTemplateDef, tag: TopicCategoryTag) => void;
   onSwitchUnit: (unit: IntervalUnit) => void;
@@ -85,6 +87,7 @@ export function TopicCreateForm({
   busy,
   saving,
   onPromptChange,
+  onClearPrompt,
   onCategoryChange,
   onApplyTemplate,
   onSwitchUnit,
@@ -105,67 +108,73 @@ export function TopicCreateForm({
         </CardHeader>
         <CardContent>
           <FieldGroup>
-            <Field className="gap-2">
+            <Field className="gap-1.5">
               <FieldLabel>{copy.topicCategoryLabel}</FieldLabel>
-              <FieldDescription className="mb-0">{copy.topicCategoryHint}</FieldDescription>
-              <ToggleGroup
-                type="single"
-                size="sm"
-                value={categoryTag ?? ""}
-                onValueChange={(value) =>
-                  onCategoryChange(value ? (value as TopicCategoryTag) : null)
-                }
-                variant="outline"
-                className="flex w-full flex-wrap gap-2"
-              >
-                {TOPIC_CATEGORIES.map((category) => (
-                  <ToggleGroupItem
-                    key={category.tag}
-                    value={category.tag}
-                    className="min-h-9 shrink-0 rounded-4xl px-3 text-sm font-normal"
-                    aria-label={category.label}
-                  >
-                    #{category.hashtag}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              <TopicCategoryChips value={categoryTag} onChange={onCategoryChange} />
             </Field>
 
             {activeCategory ? (
-              <Field className="gap-2">
+              <Field className="gap-1.5">
                 <FieldLabel>{copy.topicTemplatesLabel}</FieldLabel>
-                <div className="flex flex-col gap-2">
-                  {activeCategory.templates.map((template) => (
-                    <Button
-                      key={template.id}
-                      type="button"
-                      variant="outline"
-                      className={cn(
-                        "h-auto min-h-11 w-full justify-start px-3 py-3 text-left whitespace-normal",
-                        selectedTemplateId === template.id &&
-                          "border-primary/50 bg-primary/10 ring-1 ring-primary/25",
-                      )}
-                      onClick={() => onApplyTemplate(template, activeCategory.tag)}
-                    >
-                      <span className="text-sm font-medium leading-snug">{template.label}</span>
-                    </Button>
-                  ))}
+                <div className="-mx-1 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex w-max min-w-full flex-nowrap gap-2 px-1">
+                    {activeCategory.templates.map((template) => (
+                      <Button
+                        key={template.id}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className={cn(
+                          "h-auto max-w-[min(18rem,calc(100vw-2.5rem))] min-h-9 shrink-0 justify-start rounded-4xl px-3 py-2 text-left whitespace-normal",
+                          selectedTemplateId === template.id &&
+                            "border-primary/50 bg-primary/10 ring-1 ring-primary/25",
+                        )}
+                        onClick={() => onApplyTemplate(template, activeCategory.tag)}
+                      >
+                        <span className="text-sm font-normal leading-snug">{template.label}</span>
+                      </Button>
+                    ))}
+                  </div>
                 </div>
               </Field>
             ) : null}
 
             <Field>
-              <FieldLabel htmlFor="topic-prompt" className="flex flex-wrap items-center gap-2">
-                {copy.themeFieldHeader}
-                {categoryTag && activeCategory ? (
-                  <Badge variant="outline" className="rounded-4xl font-normal">
-                    #{activeCategory.hashtag}
-                  </Badge>
-                ) : null}
-              </FieldLabel>
-              <FieldDescription className="mb-1">
-                {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
-              </FieldDescription>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel
+                  htmlFor="topic-prompt"
+                  className="mb-0 flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                >
+                  {copy.themeFieldHeader}
+                  <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                    {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
+                  </span>
+                  {categoryTag && activeCategory ? (
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "inline-flex gap-1 rounded-4xl border font-normal",
+                        topicCategoryChipClass(activeCategory.tag),
+                      )}
+                    >
+                      <span aria-hidden>{activeCategory.emoji}</span>
+                      <span>{activeCategory.label}</span>
+                    </Badge>
+                  ) : null}
+                </FieldLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-muted-foreground"
+                  disabled={!prompt.trim() || busy || saving}
+                  aria-label={copy.clearTheme}
+                  onClick={onClearPrompt}
+                >
+                  <Trash2 data-icon="inline-start" />
+                  {copy.clear}
+                </Button>
+              </div>
               <Textarea
                 id="topic-prompt"
                 placeholder={copy.themePlaceholder}

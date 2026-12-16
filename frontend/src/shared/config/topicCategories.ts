@@ -15,14 +15,27 @@ export type TopicTemplateDef = {
 export type TopicCategoryDef = {
   tag: TopicCategoryTag;
   label: string;
+  emoji: string;
   hashtag: string;
   templates: TopicTemplateDef[];
+};
+
+/** Per-category chip colors (category accents, not brand primary). */
+export const TOPIC_CATEGORY_CHIP_CLASS: Record<TopicCategoryTag, string> = {
+  sport:
+    "border-emerald-500/35 bg-emerald-500/12 text-emerald-950 dark:text-emerald-50 data-[state=on]:border-emerald-600/55 data-[state=on]:bg-emerald-500/28 data-[state=on]:shadow-sm",
+  politics:
+    "border-sky-500/35 bg-sky-500/12 text-sky-950 dark:text-sky-50 data-[state=on]:border-sky-600/55 data-[state=on]:bg-sky-500/28 data-[state=on]:shadow-sm",
+  it: "border-violet-500/35 bg-violet-500/12 text-violet-950 dark:text-violet-50 data-[state=on]:border-violet-600/55 data-[state=on]:bg-violet-500/28 data-[state=on]:shadow-sm",
+  finance:
+    "border-amber-500/40 bg-amber-500/14 text-amber-950 dark:text-amber-50 data-[state=on]:border-amber-600/55 data-[state=on]:bg-amber-500/30 data-[state=on]:shadow-sm",
 };
 
 export const TOPIC_CATEGORIES: TopicCategoryDef[] = [
   {
     tag: "sport",
     label: "Спорт",
+    emoji: "⚽",
     hashtag: "Спорт",
     templates: [
       {
@@ -48,6 +61,7 @@ export const TOPIC_CATEGORIES: TopicCategoryDef[] = [
   {
     tag: "politics",
     label: "Политика",
+    emoji: "🏛️",
     hashtag: "Политика",
     templates: [
       {
@@ -73,6 +87,7 @@ export const TOPIC_CATEGORIES: TopicCategoryDef[] = [
   {
     tag: "it",
     label: "IT",
+    emoji: "💻",
     hashtag: "IT",
     templates: [
       {
@@ -98,6 +113,7 @@ export const TOPIC_CATEGORIES: TopicCategoryDef[] = [
   {
     tag: "finance",
     label: "Финансы",
+    emoji: "💰",
     hashtag: "Финансы",
     templates: [
       {
@@ -137,4 +153,21 @@ export function formatCategoryHashtag(tag: string | null | undefined): string | 
     return null;
   }
   return `#${category.hashtag}`;
+}
+
+export function formatCategoryDisplay(tag: string | null | undefined): string | null {
+  const category = topicCategoryByTag(tag);
+  if (!category) {
+    return null;
+  }
+  return `${category.emoji} ${category.label}`;
+}
+
+export function topicCategoryChipClass(
+  tag: string | null | undefined,
+): string | undefined {
+  if (!tag) {
+    return undefined;
+  }
+  return TOPIC_CATEGORY_CHIP_CLASS[tag as TopicCategoryTag];
 }

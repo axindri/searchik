@@ -78,6 +78,11 @@ export function useTopics(initData: string) {
     setSelectedTemplateId(null);
   }
 
+  function clearCreatePrompt() {
+    setPrompt("");
+    setSelectedTemplateId(null);
+  }
+
   function applyTopicTemplate(template: TopicTemplateDef, tag: TopicCategoryTag) {
     const { unit: nextUnit, unitValue: nextUnitValue } = fromIntervalHours(
       template.intervalHours,
@@ -354,5 +359,6 @@ export function useTopics(initData: string) {
       setPrompt(value);
       setSelectedTemplateId(null);
     },
+    clearCreatePrompt,
   };
 }
