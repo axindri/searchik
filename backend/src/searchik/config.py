@@ -1,7 +1,7 @@
 from functools import lru_cache
 from urllib.parse import quote_plus
 
-from pydantic import AliasChoices, Field, computed_field
+from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,23 +18,12 @@ class Settings(BaseSettings):
     postgres_host: str = "postgres"
     postgres_port: int = 5432
 
-    llm_api_key: str = Field(
-        default="",
-        validation_alias=AliasChoices("LLM_API_KEY", "YANDEX_API_KEY"),
-    )
-    llm_base_url: str = Field(
-        default="https://api.timeweb.ai/v1",
-        validation_alias=AliasChoices("LLM_BASE_URL", "YANDEX_AI_ENDPOINT"),
-    )
-    llm_model: str = Field(
-        default="zai/glm-4.7-flashx",
-        validation_alias=AliasChoices("LLM_MODEL", "YANDEX_MODEL"),
-    )
-    """Optional region code for web_search user_location (e.g. 213). Empty = omit."""
-    llm_search_region: str = Field(
-        default="",
-        validation_alias=AliasChoices("LLM_SEARCH_REGION", "YANDEX_SEARCH_REGION"),
-    )
+    llm_api_key: str = ""
+    """Timeweb Cloud AI agent access_id (search/tools in control panel)."""
+    llm_agent_access_id: str = ""
+    llm_model: str = "agent"
+    """HTTP read timeout for a single LLM request (agent + search can be slow)."""
+    llm_request_timeout_seconds: int = 240
 
     worker_tick_seconds: int = 60
 
@@ -61,10 +50,18 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def llm_openai_base_url(self) -> str:
-        base = self.llm_base_url.rstrip("/")
-        if base.endswith("/v1"):
-            return base
-        return f"{base}/v1"
+        agent_id = self.llm_agent_access_id.strip()
+        if not agent_id:
+            return ""
+        return (
+            "https://agent.timeweb.cloud/api/v1/cloud-ai/agents"
+            f"/{agent_id}/v1"
+        )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def llm_chat_model(self) -> str:
+        return self.llm_model.strip() or "agent"
 
 
 @lru_cache

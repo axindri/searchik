@@ -2,6 +2,7 @@ from datetime import date
 
 from searchik.yandex.prompts import (
     delta_system_prompt,
+    delta_user_message,
     search_system_prompt,
     search_user_message,
 )
@@ -95,15 +96,17 @@ def test_search_prompt_includes_readability_block() -> None:
 
 def test_category_prompt_includes_lens() -> None:
     prompt = search_system_prompt(category_tag="sport")
-    assert "ТЕМАТИКА" in prompt
-    assert "«Спорт»" in prompt
-    assert "спортивные события" in prompt
+    assert "ТЕМАТИКА" not in prompt
     msg = search_user_message("мой клуб", category_tag="sport")
     assert "ТЕМАТИКА" in msg
     assert "«Спорт»" in msg
+    assert "спортивные события" in msg
+    assert "Подсказки для веб-поиска" in msg
     delta = delta_system_prompt(category_tag="it")
-    assert "«IT»" in delta
-    assert "технологии" in delta.lower()
+    assert "«IT»" not in delta
+    delta_user = delta_user_message("gpt-5", "prev", "new", category_tag="it")
+    assert "«IT»" in delta_user
+    assert "технологии" in delta_user.lower()
 
 
 def test_category_prompt_omitted_when_none_or_unknown() -> None:

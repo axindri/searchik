@@ -37,21 +37,29 @@ async def list_topics(
     return [_topic_out(item) for item in items]
 
 
+@router.get("/{topic_id}", response_model=TopicOut)
+async def get_topic(
+    topic_id: int,
+    user: CurrentUser,
+    topic_repo: TopicRepo,
+) -> TopicOut:
+    try:
+        topic = await topics_service.get_topic(topic_repo, user, topic_id)
+    except DomainError as exc:
+        raise http_from_domain(exc) from exc
+    return _topic_out(topic)
+
+
 @router.post("", response_model=TopicOut, status_code=status.HTTP_201_CREATED)
 async def create_topic(
     body: TopicCreate,
     user: CurrentUser,
     topic_repo: TopicRepo,
-    search: AppSearch,
-    notifier: AppNotifier,
     clock: AppClock,
-    format_found: FormatFoundFn,
 ) -> TopicOut:
     try:
         topic = await topics_service.create_topic(
             topic_repo=topic_repo,
-            search=search,
-            notifier=notifier,
             clock=clock,
             user=user,
             prompt=body.prompt,
@@ -60,7 +68,6 @@ async def create_topic(
             with_sources=body.with_sources,
             with_emojis=body.with_emojis,
             category_tag=body.category_tag,
-            format_found=format_found,
         )
     except DomainError as exc:
         raise http_from_domain(exc) from exc

@@ -25,6 +25,10 @@ export const copy = {
   watching: "Отслеживаем",
   saveFailed: "Не сохранилось",
   topicNoNews: "По теме нет новостей — тема не создана",
+  topicPreparing: "Готовим первую подборку…",
+  topicSetupFailed: "Не удалось собрать подборку",
+  topicSetupFailedHint:
+    "Повтор не запускается автоматически — измените формулировку темы или удалите и создайте заново",
   topicForbidden: "Эта тема недоступна",
   deleted: "Удалено",
   deleteFailed: "Не удалилось",
@@ -86,6 +90,7 @@ export const copy = {
   sourceFallback: "источник",
   conclusionPrefix: "Вывод:",
   noAnswerYet: "Пока нет ответа — нажмите «Проверить сейчас»",
+  noAnswerPreparing: "Собираем новости в фоне — пришлём в чат, когда будет готово",
   themesTab: "Темы",
   newTab: "Новая",
   genericActionFailed: "Не удалось выполнить действие. Попробуйте ещё раз.",

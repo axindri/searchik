@@ -29,6 +29,8 @@ type Props = {
   canRunNow?: boolean;
   categoryFilterActive?: boolean;
   onClearCategoryFilter?: () => void;
+  initData: string;
+  onTopicPatch: (topic: Topic) => void;
 };
 
 export function TopicList({
@@ -46,6 +48,8 @@ export function TopicList({
   canRunNow = false,
   categoryFilterActive = false,
   onClearCategoryFilter,
+  initData,
+  onTopicPatch,
 }: Props) {
   if (loading) {
     return (
@@ -102,6 +106,8 @@ export function TopicList({
           <TopicCard
             key={topic.id}
             topic={topic}
+            initData={initData}
+            onTopicPatch={onTopicPatch}
             nowMs={nowMs}
             checking={runningId === topic.id}
             sending={sendingId === topic.id}

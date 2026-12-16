@@ -7,7 +7,6 @@ from typing import Any
 from openai import OpenAI
 
 from searchik.config import Settings
-from searchik.logging import get_logger
 from searchik.yandex.prompts import (
     NO_NEWS_EXACT,
     SNAPSHOT_MAX_CHARS,
@@ -16,28 +15,15 @@ from searchik.yandex.prompts import (
     delta_user_message,
     search_user_message,
 )
-from searchik.yandex.source_urls import (
-    extract_citation_urls,
-    extract_search_source_urls,
-    reconcile_snapshot_sources,
-)
-
-logger = get_logger(__name__)
 
 
 def _client(settings: Settings) -> OpenAI:
+    timeout = max(30, int(settings.llm_request_timeout_seconds))
     return OpenAI(
         api_key=settings.llm_api_key,
         base_url=settings.llm_openai_base_url,
+        timeout=timeout,
     )
-
-
-def _web_search_tools(settings: Settings) -> list[dict[str, Any]]:
-    tool: dict[str, Any] = {"type": "web_search", "search_context_size": "high"}
-    region = (settings.llm_search_region or "").strip()
-    if region:
-        tool["user_location"] = {"region": region}
-    return [tool]
 
 
 def _chat_messages(
@@ -116,46 +102,19 @@ def search_topic(
         with_conclusions=with_conclusions,
         with_sources=with_sources,
         with_emojis=with_emojis,
-        category_tag=category_tag,
-        user_prompt=user_prompt,
+        agent_mode=True,
     )
-    user = search_user_message(user_prompt, category_tag=category_tag)
-    model = settings.llm_model
-
-    text = ""
-    response: Any | None = None
-    try:
-        response = client.responses.create(
-            model=model,
-            input=[
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            tools=_web_search_tools(settings),
-            temperature=0.0,
-            max_output_tokens=1200,
-        )
-        text = getattr(response, "output_text", None) or ""
-    except Exception as exc:
-        logger.warning(
-            "LLM responses+web_search failed (%s), falling back to chat.completions",
-            exc,
-        )
-        text = _chat_completion_text(
-            client,
-            model=model,
-            messages=_chat_messages(system=system, user=user),
-            max_tokens=1200,
-        )
-
-    if with_sources and response is not None:
-        citations = extract_citation_urls(response)
-        searched = extract_search_source_urls(response)
-        text = reconcile_snapshot_sources(
-            text,
-            citation_urls=citations,
-            search_urls=searched,
-        )
+    user = search_user_message(
+        user_prompt,
+        category_tag=category_tag,
+        with_sources=with_sources,
+    )
+    text = _chat_completion_text(
+        client,
+        model=settings.llm_chat_model,
+        messages=_chat_messages(system=system, user=user),
+        max_tokens=900,
+    )
     return _clip(_normalize_no_news(text))
 
 
@@ -197,7 +156,7 @@ def compare_delta(
     user = delta_user_message(user_prompt, prev, nxt, category_tag=category_tag)
     text = _chat_completion_text(
         client,
-        model=settings.llm_model,
+        model=settings.llm_chat_model,
         messages=_chat_messages(system=system, user=user),
         max_tokens=1000,
     )

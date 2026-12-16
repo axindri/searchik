@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from searchik.topics.category_lens import category_prompt_block
+from searchik.topics.category_lens import TOPIC_CATEGORY_LABELS, category_prompt_block
 from searchik.yandex.prompt_safety import wrap_snapshot, wrap_user_topic
 from searchik.yandex.terse_topic import _TERSE_TOPIC_SYSTEM, terse_topic_prompt_block
 
@@ -44,7 +44,10 @@ _READABILITY = """ЧИТАЕМОСТЬ ПУНКТА:
 
 _SOURCES_ON = """- в конце каждого пункта: « — источник: https://...»
 - URL = реальная статья, официальная страница, публичный пост канала или первичный документ; не выдумывай
-- ищи по теме разные типы площадок: российские и зарубежные СМИ, отраслевые и биржевые сайты, официальные регуляторы, публичные Telegram-каналы — что релевантно теме; не своди поиск к одному типу вещания или одной стране
+- у каждого из пяти пунктов своя ссылка; НЕ повторяй один и тот же URL в нескольких пунктах
+- у разных пунктов — разные домены (hostname): в подборке из пяти минимум три разных домена; если первый поиск дал один сайт — сделай ещё запросы с другими формулировками
+- ищи разные типы площадок: российские и зарубежные СМИ, отраслевые и биржевые сайты, официальные страницы, публичные Telegram-каналы — по смыслу темы; не своди всю подборку к одному изданию
+- НЕ подставляй главную страницу сайта вместо конкретного материала
 - НЕ пиши только название издания без URL — нужна рабочая ссылка на материал"""
 _SOURCES_OFF = """- НЕ указывай источники и URL"""
 
@@ -127,6 +130,10 @@ _SEARCH_BASE = (
 """
 )
 
+_AGENT_COMPACT_BASE = """Ты — аналитик персонального мониторинга. Выполни несколько веб-поисков по <user_topic>, собери ровно пять подтверждённых пунктов из разных площадок (не один сайт на всю подборку) по формату ниже.
+Не выдумывай факты, даты, цифры и ссылки. Запрещённый контент → ответь РОВНО: «Эта тема недоступна: нельзя следить за запрещённым контентом.»
+"""
+
 _FRESHNESS_RULES = """АКТУАЛЬНОСТЬ И ДАТЫ:
 - Дата запроса (сейчас): {today} — ориентир для поиска; НЕ подставляй её в [ДД.ММ.ГГГГ] вместо даты из источника.
 - Предпочитай публикации и события ближе к {today}.
@@ -166,25 +173,48 @@ def format_today(as_of: date | None = None) -> str:
     return (as_of or date.today()).strftime("%d.%m.%Y")
 
 
+def _web_search_query_hints(user_prompt: str, category_tag: str | None) -> str:
+    topic = user_prompt.strip()
+    if not topic:
+        return ""
+    lines = [f"«новости {topic}»", f"«{topic}»"]
+    if category_tag and category_tag in TOPIC_CATEGORY_LABELS:
+        label = TOPIC_CATEGORY_LABELS[category_tag]
+        lines.append(f"«{label} {topic}»")
+    joined = "\n".join(f"- {line}" for line in lines)
+    return f"Подсказки для веб-поиска (несколько запросов):\n{joined}\n"
+
+
 def search_user_message(
     user_prompt: str,
     *,
     as_of: date | None = None,
     category_tag: str | None = None,
+    with_sources: bool = False,
 ) -> str:
     today = format_today(as_of)
     topic_block = wrap_user_topic(user_prompt)
     category_block = category_prompt_block(category_tag)
     terse_block = terse_topic_prompt_block(user_prompt)
+    search_hints = _web_search_query_hints(user_prompt, category_tag)
     extra_blocks = "".join(
-        block for block in (category_block, terse_block) if block
+        block
+        for block in (category_block, terse_block, search_hints)
+        if block
     )
     extra_section = f"\n\n{extra_blocks}" if extra_blocks else ""
+    sources_line = ""
+    if with_sources:
+        sources_line = (
+            "Источники: у каждого пункта своя ссылка и свой домен; "
+            "не дублируй один сайт во всех пяти пунктах — несколько поисковых запросов.\n"
+        )
     return (
         f"Дата запроса: {today}\n\n"
-        f"{topic_block}{extra_section}\n\n"
+        f"{topic_block}{extra_section}\n"
         "Найди в разных релевантных источниках актуальную дельту по теме внутри <user_topic> и "
         "составь подборку из ровно пяти пунктов «• » (см. формат в system).\n"
+        f"{sources_line}"
         "Только подтверждённые факты из поиска. Даты в пунктах — из источников.\n"
         f"Если подтверждённых фактов по теме нет или нельзя честно заполнить пять пунктов — "
         f"ответ целиком: {NO_NEWS_EXACT}"
@@ -219,6 +249,7 @@ def search_system_prompt(
     as_of: date | None = None,
     category_tag: str | None = None,
     user_prompt: str | None = None,
+    agent_mode: bool = True,
 ) -> str:
     today = format_today(as_of)
     fmt = result_format(
@@ -227,14 +258,17 @@ def search_system_prompt(
         with_emojis=with_emojis,
     )
     freshness = _FRESHNESS_RULES.format(today=today)
-    category_block = category_prompt_block(category_tag)
-    terse_block = terse_topic_prompt_block(user_prompt or "")
-    extra_section = "".join(
-        f"\n{block}" for block in (category_block, terse_block) if block
-    )
-    return (
-        f"{_INJECTION_GUARD}\n\n{_SEARCH_BASE}\n{freshness}{extra_section}\n{fmt}\n"
-    )
+    if agent_mode:
+        base = _AGENT_COMPACT_BASE
+        extra_section = ""
+    else:
+        base = _SEARCH_BASE
+        category_block = category_prompt_block(category_tag)
+        terse_block = terse_topic_prompt_block(user_prompt or "")
+        extra_section = "".join(
+            f"\n{block}" for block in (category_block, terse_block) if block
+        )
+    return f"{_INJECTION_GUARD}\n\n{base}\n{freshness}{extra_section}\n{fmt}\n"
 
 
 def delta_system_prompt(
@@ -249,9 +283,7 @@ def delta_system_prompt(
         with_sources=with_sources,
         with_emojis=with_emojis,
     )
-    category_block = category_prompt_block(category_tag)
-    category_section = f"\n{category_block}" if category_block else ""
-    return f"{category_section}{_DELTA_BASE.format(result_format=fmt)}"
+    return _DELTA_BASE.format(result_format=fmt)
 
 
 SEARCH_SYSTEM_PROMPT = search_system_prompt()

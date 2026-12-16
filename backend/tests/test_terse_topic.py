@@ -21,8 +21,11 @@ def test_terse_block_in_search_prompts() -> None:
     block = terse_topic_prompt_block("Йога")
     assert "последние новости" in block.lower()
     assert "Йога" in block
-    system = search_system_prompt(user_prompt="Спорт")
+    system = search_system_prompt(user_prompt="Спорт", agent_mode=False)
     assert "КОРОТКАЯ ФОРМУЛИРОВКА" in system
+    assert "КОРОТКАЯ ФОРМУЛИРОВКА" not in search_system_prompt(
+        user_prompt="Спорт", agent_mode=True
+    )
     user = search_user_message("Спорт")
     assert "УТОЧНЕНИЕ ДЛЯ ЭТОГО ЗАПРОСА" in user
 

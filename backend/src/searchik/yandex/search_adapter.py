@@ -13,8 +13,10 @@ class LlmSearchAdapter:
         self._settings = settings
 
     def _ensure_configured(self) -> None:
-        if not self._settings.llm_api_key.strip() or not self._settings.llm_model.strip():
+        if not self._settings.llm_api_key.strip():
             raise SearchError("LLM API is not configured")
+        if not self._settings.llm_agent_access_id.strip():
+            raise SearchError("LLM agent is not configured")
 
     async def search(
         self,
@@ -71,7 +73,3 @@ class LlmSearchAdapter:
             has_delta=bool(data.get("has_delta")),
             summary=str(data.get("summary") or "").strip(),
         )
-
-
-# Backward-compatible alias (workers, docs).
-YandexSearchAdapter = LlmSearchAdapter

@@ -96,6 +96,11 @@ export function useTopics(initData: string) {
     }
   }, [authInitData]);
 
+  const patchTopic = useCallback((updated: Topic) => {
+    setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    setEditingTopic((prev) => (prev?.id === updated.id ? updated : prev));
+  }, []);
+
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -148,9 +153,7 @@ export function useTopics(initData: string) {
         setTab("list");
       } catch (err) {
         const message = err instanceof Error ? err.message : "";
-        if (message.includes("не создаём") || message.includes("нет подтверждённых")) {
-          appToast.error(message || copy.topicNoNews);
-        } else if (message.includes("недоступна") || message.includes("запрещён")) {
+        if (message.includes("недоступна") || message.includes("запрещён")) {
           appToast.error(message || copy.topicForbidden);
         } else {
           appToast.errorFrom(copy.saveFailed, err);
@@ -282,5 +285,7 @@ export function useTopics(initData: string) {
     saveTopicEdit,
     onPromptChange: setPrompt,
     clearCreatePrompt,
+    patchTopic,
+    authInitData,
   };
 }

@@ -1,5 +1,5 @@
 import { ListPlus, Rows3 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TopicCategorySelect } from "@/features/topics/components/TopicCategorySelect";
 import { Field, FieldLabel } from "@/shared/ui/field";
 import { TopicCreateForm } from "@/features/topics/components/TopicCreateForm";
@@ -42,6 +42,17 @@ export function TopicsPage({
     return counts;
   }, [topics.topics]);
 
+  const showCategoryFilter = useMemo(
+    () => Object.values(categoryCounts).some((count) => (count ?? 0) > 0),
+    [categoryCounts],
+  );
+
+  useEffect(() => {
+    if (categoryFilter && !(categoryCounts[categoryFilter] ?? 0)) {
+      setCategoryFilter(null);
+    }
+  }, [categoryFilter, categoryCounts]);
+
   const visibleTopics = useMemo(() => {
     if (!categoryFilter) {
       return topics.topics;
@@ -65,7 +76,7 @@ export function TopicsPage({
         className="flex flex-col gap-6"
       >
         <TabsContent value="list" className="mt-0 flex flex-col gap-4">
-          {!topics.loading && topics.topics.length > 0 ? (
+          {!topics.loading && showCategoryFilter ? (
             <Field className="gap-1.5">
               <FieldLabel htmlFor="topics-category-filter">{copy.topicCategoryLabel}</FieldLabel>
               <TopicCategorySelect
@@ -93,6 +104,8 @@ export function TopicsPage({
             onRemove={(t) => void topics.removeTopic(t)}
             onEdit={topics.openTopicEdit}
             canRunNow={canRunNow}
+            initData={topics.authInitData}
+            onTopicPatch={topics.patchTopic}
           />
           <TopicEditSheet
             topic={topics.editingTopic}

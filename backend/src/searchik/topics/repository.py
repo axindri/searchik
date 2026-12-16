@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 
 from searchik.topics.mappers import run_to_domain, topic_to_domain
 from searchik.entities import Topic, TopicRun
+from searchik.topics.constants import TopicSetupState
 from searchik.topics.rules import compute_next_run_at
 from searchik.topics.models import Topic as TopicORM
 from searchik.topics.models import TopicRun as TopicRunORM
@@ -59,6 +60,14 @@ class SqlAlchemyTopicRepository:
         category_tag: str | None = None,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
+        if snapshot:
+            setup_state = TopicSetupState.READY.value
+            next_run = compute_next_run_at(interval_hours, from_time=now)
+            last_run = now
+        else:
+            setup_state = TopicSetupState.QUEUED.value
+            next_run = now
+            last_run = None
         row = TopicORM(
             user_id=user_id,
             prompt=prompt,
@@ -69,10 +78,10 @@ class SqlAlchemyTopicRepository:
             with_sources=with_sources,
             with_emojis=with_emojis,
             last_snapshot=snapshot,
-            last_run_at=now if snapshot else None,
-            next_run_at=compute_next_run_at(interval_hours, from_time=now)
-            if snapshot
-            else now,
+            setup_state=setup_state,
+            setup_error=None,
+            last_run_at=last_run,
+            next_run_at=next_run,
         )
         self._db.add(row)
         await self._db.commit()
@@ -94,6 +103,8 @@ class SqlAlchemyTopicRepository:
         row.last_run_at = topic.last_run_at
         row.next_run_at = topic.next_run_at
         row.last_snapshot = topic.last_snapshot
+        row.setup_state = topic.setup_state
+        row.setup_error = topic.setup_error
         await self._db.commit()
         await self._db.refresh(row)
         mapped = topic_to_domain(row)
@@ -141,10 +152,17 @@ class SqlAlchemyTopicRepository:
         # Map telegram_id while user is still loaded (before commit/refresh).
         claimed: list[Topic] = []
         for row in rows:
-            next_at = compute_next_run_at(row.interval_hours, from_time=now)
-            row.next_run_at = next_at
             topic = topic_to_domain(row, with_telegram=True)
-            topic.next_run_at = next_at
+            pending_initial = not (row.last_snapshot or "").strip()
+            if pending_initial:
+                row.setup_state = TopicSetupState.RUNNING.value
+                row.next_run_at = None
+                topic.setup_state = TopicSetupState.RUNNING.value
+                topic.next_run_at = None
+            else:
+                next_at = compute_next_run_at(row.interval_hours, from_time=now)
+                row.next_run_at = next_at
+                topic.next_run_at = next_at
             claimed.append(topic)
         if rows:
             await self._db.commit()

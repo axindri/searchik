@@ -1,6 +1,7 @@
 import { Newspaper, Pencil, RefreshCw, Send, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
+import { useTopicSetupPoll } from "@/features/topics/hooks/useTopicSetupPoll";
 import { TopicAnswer } from "@/features/topics/components/TopicAnswer";
 import {
   Accordion,
@@ -42,10 +43,13 @@ import { Badge } from "@/shared/ui/badge";
 import { formatIntervalHours } from "@/shared/lib/interval";
 import { topicPromptEllipsis, topicPromptPreview } from "@/shared/lib/topicPrompt";
 import { getTopicProgress } from "@/shared/lib/topicProgress";
+import { isTopicPreparing, isTopicSetupFailed } from "@/shared/lib/topicSetup";
 import type { Topic } from "@/shared/model/types";
 
 type Props = {
   topic: Topic;
+  initData: string;
+  onTopicPatch: (topic: Topic) => void;
   nowMs: number;
   checking: boolean;
   sending: boolean;
@@ -58,8 +62,40 @@ type Props = {
   canRunNow?: boolean;
 };
 
-export function TopicCard({
+function topicCardPropsEqual(prev: Props, next: Props): boolean {
+  if (prev.nowMs !== next.nowMs) {
+    return false;
+  }
+  if (prev.checking !== next.checking || prev.sending !== next.sending) {
+    return false;
+  }
+  if (prev.topicBusy !== next.topicBusy || prev.canRunNow !== next.canRunNow) {
+    return false;
+  }
+  if (prev.initData !== next.initData) {
+    return false;
+  }
+  const a = prev.topic;
+  const b = next.topic;
+  return (
+    a.id === b.id &&
+    a.prompt === b.prompt &&
+    a.category_tag === b.category_tag &&
+    a.interval_hours === b.interval_hours &&
+    a.is_active === b.is_active &&
+    a.with_sources === b.with_sources &&
+    a.setup_state === b.setup_state &&
+    a.setup_error === b.setup_error &&
+    a.last_snapshot === b.last_snapshot &&
+    a.last_run_at === b.last_run_at &&
+    a.next_run_at === b.next_run_at
+  );
+}
+
+function TopicCardInner({
   topic,
+  initData,
+  onTopicPatch,
   nowMs,
   checking,
   sending,
@@ -71,20 +107,31 @@ export function TopicCard({
   onEdit,
   canRunNow = false,
 }: Props) {
+  const handleTopicPatch = useCallback(
+    (updated: Topic) => {
+      onTopicPatch(updated);
+    },
+    [onTopicPatch],
+  );
+
+  useTopicSetupPoll({ topic, initData, onUpdated: handleTopicPatch });
   const [accordion, setAccordion] = useState<string>("");
   const progress = getTopicProgress(topic, nowMs);
+  const preparing = isTopicPreparing(topic);
+  const setupFailed = isTopicSetupFailed(topic);
   const answer = topic.last_snapshot?.trim() ?? "";
-  const answerContentKey = checking
+  const showBusy = checking || preparing;
+  const answerContentKey = showBusy
     ? "checking"
     : `answer-${answer.length}-${answer.slice(0, 48)}`;
   const { isLong: promptIsLong } = topicPromptPreview(topic.prompt);
   const categoryLabel = formatCategoryDisplay(topic.category_tag);
 
   useEffect(() => {
-    if (checking) {
+    if (showBusy) {
       setAccordion("answer");
     }
-  }, [checking]);
+  }, [showBusy]);
 
   return (
     <Card className="gap-2">
@@ -153,18 +200,30 @@ export function TopicCard({
               <div
                 key={answerContentKey}
                 className="flex flex-col gap-3"
-                aria-busy={checking}
+                aria-busy={showBusy}
               >
-                {checking ? (
+                {showBusy ? (
                   <div
-                    className="flex h-12 items-center justify-center"
+                    className="flex flex-col items-center justify-center gap-2 py-2"
                     role="status"
-                    aria-label={copy.checkingBusy}
+                    aria-label={preparing ? copy.topicPreparing : copy.checkingBusy}
                   >
                     <Spinner className="size-5" />
+                    {preparing ? (
+                      <p className="text-sm text-muted-foreground text-center">
+                        {copy.noAnswerPreparing}
+                      </p>
+                    ) : null}
                   </div>
                 ) : answer ? (
                   <TopicAnswer text={answer} withSources={topic.with_sources} />
+                ) : setupFailed ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm text-destructive">
+                      {topic.setup_error?.trim() || copy.topicSetupFailed}
+                    </p>
+                    <p className="text-sm text-muted-foreground">{copy.topicSetupFailedHint}</p>
+                  </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">{copy.noAnswerYet}</p>
                 )}
@@ -245,3 +304,5 @@ export function TopicCard({
     </Card>
   );
 }
+
+export const TopicCard = memo(TopicCardInner, topicCardPropsEqual);

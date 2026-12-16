@@ -1,4 +1,6 @@
 import type { Topic } from "@/shared/model/types";
+import { isTopicPreparing, isTopicSetupFailed } from "@/shared/lib/topicSetup";
+import { copy } from "@/shared/config/copy";
 
 export type TopicProgress = {
   value: number;
@@ -34,6 +36,20 @@ export function getTopicProgress(topic: Topic, nowMs = Date.now()): TopicProgres
     return {
       value: 0,
       nextLabel: "На паузе",
+    };
+  }
+
+  if (isTopicPreparing(topic)) {
+    return {
+      value: 50,
+      nextLabel: copy.topicPreparing,
+    };
+  }
+
+  if (isTopicSetupFailed(topic)) {
+    return {
+      value: 0,
+      nextLabel: copy.topicSetupFailed,
     };
   }
 

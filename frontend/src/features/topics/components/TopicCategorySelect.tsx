@@ -36,6 +36,10 @@ export function TopicCategorySelect({
   categoryCounts,
 }: Props) {
   const showCounts = categoryCounts !== undefined;
+  const categories =
+    categoryCounts !== undefined
+      ? TOPIC_CATEGORIES.filter((category) => (categoryCounts[category.tag] ?? 0) > 0)
+      : TOPIC_CATEGORIES;
   return (
     <Select
       value={value ?? CATEGORY_NONE}
@@ -49,7 +53,7 @@ export function TopicCategorySelect({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={CATEGORY_NONE}>{emptyOptionLabel}</SelectItem>
-        {TOPIC_CATEGORIES.map((category) => {
+        {categories.map((category) => {
           const count = categoryCounts?.[category.tag] ?? 0;
           return (
             <SelectItem key={category.tag} value={category.tag}>

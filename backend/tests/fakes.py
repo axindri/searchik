@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from itertools import count
 
 from searchik.entities import Topic, TopicRun, User
+from searchik.topics.constants import TopicSetupState
 from searchik.topics.rules import compute_next_run_at
 from searchik.topics.ports import DeltaResult
 
@@ -138,6 +139,8 @@ class FakeTopicRepo:
             last_run_at=topic.last_run_at,
             next_run_at=topic.next_run_at,
             last_snapshot=topic.last_snapshot,
+            setup_state=topic.setup_state,
+            setup_error=topic.setup_error,
             created_at=topic.created_at,
             updated_at=topic.updated_at,
             telegram_id=topic.telegram_id,
@@ -157,6 +160,14 @@ class FakeTopicRepo:
         category_tag: str | None = None,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
+        if snapshot:
+            setup_state = TopicSetupState.READY.value
+            next_run = compute_next_run_at(interval_hours, from_time=now)
+            last_run = now
+        else:
+            setup_state = TopicSetupState.QUEUED.value
+            next_run = now
+            last_run = None
         topic = Topic(
             id=next(self._topic_ids),
             user_id=user_id,
@@ -168,10 +179,10 @@ class FakeTopicRepo:
             with_sources=with_sources,
             with_emojis=with_emojis,
             last_snapshot=snapshot,
-            last_run_at=now if snapshot else None,
-            next_run_at=compute_next_run_at(interval_hours, from_time=now)
-            if snapshot
-            else now,
+            setup_state=setup_state,
+            setup_error=None,
+            last_run_at=last_run,
+            next_run_at=next_run,
             telegram_id=1,
         )
         self.topics[topic.id] = topic
@@ -204,7 +215,12 @@ class FakeTopicRepo:
         due.sort(key=lambda t: t.next_run_at or now)
         claimed = due[:limit]
         for topic in claimed:
-            topic.next_run_at = compute_next_run_at(topic.interval_hours, from_time=now)
+            pending_initial = not (topic.last_snapshot or "").strip()
+            if pending_initial:
+                topic.setup_state = TopicSetupState.RUNNING.value
+                topic.next_run_at = None
+            else:
+                topic.next_run_at = compute_next_run_at(topic.interval_hours, from_time=now)
         return claimed
 
     async def add_run(

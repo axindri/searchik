@@ -56,6 +56,13 @@ export async function listTopics(initData?: string): Promise<Topic[]> {
   });
 }
 
+export async function fetchTopic(topicId: number, initData?: string): Promise<Topic> {
+  return apiRequest<Topic>(`${API_PATHS.topics}/${topicId}`, {
+    initData,
+    fallbackError: "Topic failed",
+  });
+}
+
 export async function createTopic(
   payload: TopicCreatePayload,
   initData?: string,

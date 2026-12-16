@@ -6,12 +6,12 @@ from searchik.clock import SystemClock
 from searchik.config import get_settings
 from searchik.logging import get_logger
 from searchik.database import SessionLocal, init_db
-from searchik.telegram import message_update
+from searchik.telegram import message_found, message_update
 from searchik.telegram.notifier import TelegramNotifier
 from searchik.topics import service as topics_service
 from searchik.auth.repository import SqlAlchemyUserRepository
 from searchik.topics.repository import SqlAlchemyTopicRepository
-from searchik.yandex import YandexSearchAdapter
+from searchik.yandex import LlmSearchAdapter
 
 logger = get_logger(__name__)
 
@@ -22,10 +22,11 @@ async def tick() -> None:
         count = await topics_service.run_due_topics(
             topic_repo=SqlAlchemyTopicRepository(db),
             user_repo=SqlAlchemyUserRepository(db),
-            search=YandexSearchAdapter(settings),
+            search=LlmSearchAdapter(settings),
             notifier=TelegramNotifier(settings.bot_token),
             clock=SystemClock(),
             format_update=message_update,
+            format_found=message_found,
             limit=20,
         )
         if count:
@@ -38,7 +39,7 @@ async def run_forever() -> None:
     logger.info(
         "Worker started tick=%ss model=%s",
         settings.worker_tick_seconds,
-        settings.llm_model,
+        settings.llm_chat_model,
     )
     while True:
         try:

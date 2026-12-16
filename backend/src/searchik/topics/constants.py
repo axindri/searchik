@@ -34,7 +34,15 @@ MAX_TOPIC_CATEGORY_TAG_LENGTH = 32
 
 
 class TopicRunStatus(str, Enum):
+    RUNNING = "running"
     OK = "ok"
     NO_DELTA = "no_delta"
     ERROR = "error"
     BASELINE = "baseline"
+
+
+class TopicSetupState(str, Enum):
+    READY = "ready"
+    QUEUED = "queued"
+    RUNNING = "running"
+    FAILED = "failed"
