@@ -38,7 +38,7 @@ async def run_forever() -> None:
     logger.info(
         "Worker started tick=%ss model=%s",
         settings.worker_tick_seconds,
-        settings.yandex_model,
+        settings.llm_model,
     )
     while True:
         try:

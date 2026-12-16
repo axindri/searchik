@@ -8,13 +8,13 @@ from searchik.exceptions import SearchError
 from searchik.topics.ports import DeltaResult
 
 
-class YandexSearchAdapter:
+class LlmSearchAdapter:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
     def _ensure_configured(self) -> None:
-        if not self._settings.yandex_api_key or not self._settings.yandex_folder_id:
-            raise SearchError("Yandex API is not configured")
+        if not self._settings.llm_api_key.strip() or not self._settings.llm_model.strip():
+            raise SearchError("LLM API is not configured")
 
     async def search(
         self,
@@ -71,3 +71,7 @@ class YandexSearchAdapter:
             has_delta=bool(data.get("has_delta")),
             summary=str(data.get("summary") or "").strip(),
         )
+
+
+# Backward-compatible alias (workers, docs).
+YandexSearchAdapter = LlmSearchAdapter

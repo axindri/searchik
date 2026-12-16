@@ -7,6 +7,7 @@ from typing import Any
 from openai import OpenAI
 
 from searchik.config import Settings
+from searchik.logging import get_logger
 from searchik.yandex.prompts import (
     NO_NEWS_EXACT,
     SNAPSHOT_MAX_CHARS,
@@ -21,13 +22,50 @@ from searchik.yandex.source_urls import (
     reconcile_snapshot_sources,
 )
 
+logger = get_logger(__name__)
+
 
 def _client(settings: Settings) -> OpenAI:
     return OpenAI(
-        api_key=settings.yandex_api_key,
-        base_url=f"{settings.yandex_ai_endpoint.rstrip('/')}/v1",
-        project=settings.yandex_folder_id,
+        api_key=settings.llm_api_key,
+        base_url=settings.llm_openai_base_url,
     )
+
+
+def _web_search_tools(settings: Settings) -> list[dict[str, Any]]:
+    tool: dict[str, Any] = {"type": "web_search", "search_context_size": "high"}
+    region = (settings.llm_search_region or "").strip()
+    if region:
+        tool["user_location"] = {"region": region}
+    return [tool]
+
+
+def _chat_messages(
+    *,
+    system: str,
+    user: str,
+) -> list[dict[str, str]]:
+    return [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user},
+    ]
+
+
+def _chat_completion_text(
+    client: OpenAI,
+    *,
+    model: str,
+    messages: list[dict[str, str]],
+    max_tokens: int,
+) -> str:
+    response = client.chat.completions.create(
+        model=model,
+        messages=messages,
+        temperature=0.0,
+        max_tokens=max_tokens,
+    )
+    message = response.choices[0].message
+    return (message.content or "").strip()
 
 
 _NO_NEWS_LINE_RE = re.compile(
@@ -74,39 +112,43 @@ def search_topic(
     category_tag: str | None = None,
 ) -> str:
     client = _client(settings)
-    response = client.responses.create(
-        model=settings.yandex_model_uri,
-        input=[
-            {
-                "role": "system",
-                "content": search_system_prompt(
-                    with_conclusions=with_conclusions,
-                    with_sources=with_sources,
-                    with_emojis=with_emojis,
-                    category_tag=category_tag,
-                    user_prompt=user_prompt,
-                ),
-            },
-            {
-                "role": "user",
-                "content": search_user_message(
-                    user_prompt, category_tag=category_tag
-                ),
-            },
-        ],
-        tools=[
-            {
-                "type": "web_search",
-                "search_context_size": "high",
-                "user_location": {"region": settings.yandex_search_region},
-            }
-        ],
-        include=["web_search_call.action.sources"],
-        temperature=0.0,
-        max_output_tokens=1200,
+    system = search_system_prompt(
+        with_conclusions=with_conclusions,
+        with_sources=with_sources,
+        with_emojis=with_emojis,
+        category_tag=category_tag,
+        user_prompt=user_prompt,
     )
-    text = getattr(response, "output_text", None) or ""
-    if with_sources:
+    user = search_user_message(user_prompt, category_tag=category_tag)
+    model = settings.llm_model
+
+    text = ""
+    response: Any | None = None
+    try:
+        response = client.responses.create(
+            model=model,
+            input=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            tools=_web_search_tools(settings),
+            temperature=0.0,
+            max_output_tokens=1200,
+        )
+        text = getattr(response, "output_text", None) or ""
+    except Exception as exc:
+        logger.warning(
+            "LLM responses+web_search failed (%s), falling back to chat.completions",
+            exc,
+        )
+        text = _chat_completion_text(
+            client,
+            model=model,
+            messages=_chat_messages(system=system, user=user),
+            max_tokens=1200,
+        )
+
+    if with_sources and response is not None:
         citations = extract_citation_urls(response)
         searched = extract_search_source_urls(response)
         text = reconcile_snapshot_sources(
@@ -146,29 +188,19 @@ def compare_delta(
     nxt = _clip(new_snapshot)
 
     client = _client(settings)
-    response = client.responses.create(
-        model=settings.yandex_model_uri,
-        input=[
-            {
-                "role": "system",
-                "content": delta_system_prompt(
-                    with_conclusions=with_conclusions,
-                    with_sources=with_sources,
-                    with_emojis=with_emojis,
-                    category_tag=category_tag,
-                ),
-            },
-            {
-                "role": "user",
-                "content": delta_user_message(
-                    user_prompt, prev, nxt, category_tag=category_tag
-                ),
-            },
-        ],
-        temperature=0.0,
-        max_output_tokens=1000,
+    system = delta_system_prompt(
+        with_conclusions=with_conclusions,
+        with_sources=with_sources,
+        with_emojis=with_emojis,
+        category_tag=category_tag,
     )
-    text = getattr(response, "output_text", None) or ""
+    user = delta_user_message(user_prompt, prev, nxt, category_tag=category_tag)
+    text = _chat_completion_text(
+        client,
+        model=settings.llm_model,
+        messages=_chat_messages(system=system, user=user),
+        max_tokens=1000,
+    )
     data = _extract_json(text)
     has_delta = bool(data.get("has_delta"))
     summary = _clip(_normalize_no_news(str(data.get("summary") or ""), empty_ok=True))

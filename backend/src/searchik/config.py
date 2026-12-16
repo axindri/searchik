@@ -1,7 +1,7 @@
 from functools import lru_cache
 from urllib.parse import quote_plus
 
-from pydantic import computed_field
+from pydantic import AliasChoices, Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,11 +18,23 @@ class Settings(BaseSettings):
     postgres_host: str = "postgres"
     postgres_port: int = 5432
 
-    yandex_api_key: str = ""
-    yandex_folder_id: str = ""
-    yandex_ai_endpoint: str = "https://ai.api.cloud.yandex.net"
-    yandex_model: str = "aliceai-llm"
-    yandex_search_region: str = "213"
+    llm_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("LLM_API_KEY", "YANDEX_API_KEY"),
+    )
+    llm_base_url: str = Field(
+        default="https://api.timeweb.ai/v1",
+        validation_alias=AliasChoices("LLM_BASE_URL", "YANDEX_AI_ENDPOINT"),
+    )
+    llm_model: str = Field(
+        default="zai/glm-4.7-flashx",
+        validation_alias=AliasChoices("LLM_MODEL", "YANDEX_MODEL"),
+    )
+    """Optional region code for web_search user_location (e.g. 213). Empty = omit."""
+    llm_search_region: str = Field(
+        default="",
+        validation_alias=AliasChoices("LLM_SEARCH_REGION", "YANDEX_SEARCH_REGION"),
+    )
 
     worker_tick_seconds: int = 60
 
@@ -48,8 +60,11 @@ class Settings(BaseSettings):
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def yandex_model_uri(self) -> str:
-        return f"gpt://{self.yandex_folder_id}/{self.yandex_model}"
+    def llm_openai_base_url(self) -> str:
+        base = self.llm_base_url.rstrip("/")
+        if base.endswith("/v1"):
+            return base
+        return f"{base}/v1"
 
 
 @lru_cache
