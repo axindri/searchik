@@ -194,13 +194,11 @@ def search_user_message(
 ) -> str:
     today = format_today(as_of)
     topic_block = wrap_user_topic(user_prompt)
-    category_block = category_prompt_block(category_tag, for_search=True)
+    # Category lens in search user text often causes false «no news»; use query hints only.
     terse_block = terse_topic_prompt_block(user_prompt)
     search_hints = _web_search_query_hints(user_prompt, category_tag)
     extra_blocks = "".join(
-        block
-        for block in (category_block, terse_block, search_hints)
-        if block
+        block for block in (terse_block, search_hints) if block
     )
     extra_section = f"\n\n{extra_blocks}" if extra_blocks else ""
     sources_line = ""
