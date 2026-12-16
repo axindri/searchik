@@ -225,6 +225,8 @@ async def send_telegram_message(
     bot_token: str,
     chat_id: int,
     text: str,
+    *,
+    silent: bool = False,
 ) -> bool:
     if chat_id <= 1:
         logger.warning(
@@ -241,6 +243,7 @@ async def send_telegram_message(
         "text": payload_text,
         "parse_mode": "MarkdownV2",
         "disable_web_page_preview": True,
+        "disable_notification": silent,
     }
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:

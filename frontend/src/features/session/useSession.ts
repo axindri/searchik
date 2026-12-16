@@ -60,5 +60,5 @@ export function useSession() {
     navigate(user.is_new ? "/" : "/topics", { replace: true });
   }, [status, user, navigate]);
 
-  return { status, user, initData };
+  return { status, user, setUser, initData };
 }

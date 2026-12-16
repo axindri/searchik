@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, MessageCircle, Monitor, Moon, Sun } from "lucide-react";
+import { ProfileQuietHours } from "@/features/layout/ProfileQuietHours";
 import { useFeedback } from "@/features/feedback/feedback-context";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
@@ -23,6 +24,8 @@ import { iconMonoClass } from "@/shared/ui/app-icon";
 
 type Props = {
   user: UserProfile;
+  initData: string;
+  onUserUpdate: (user: UserProfile) => void;
 };
 
 function ProfileThemeSwitch() {
@@ -81,7 +84,7 @@ function ProfileThemeSwitch() {
   );
 }
 
-export function ProfileSheet({ user }: Props) {
+export function ProfileSheet({ user, initData, onUserUpdate }: Props) {
   const subtitle = profileSubtitle(user);
   const { openFeedback } = useFeedback();
   const releaseTime = formatAppReleaseTime();
@@ -113,6 +116,7 @@ export function ProfileSheet({ user }: Props) {
             <FieldLabel>{copy.profileAppearance}</FieldLabel>
             <ProfileThemeSwitch />
           </Field>
+          <ProfileQuietHours user={user} initData={initData} onUserUpdate={onUserUpdate} />
           <Button
             type="button"
             variant="outline"

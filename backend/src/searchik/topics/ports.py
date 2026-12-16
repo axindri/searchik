@@ -12,6 +12,16 @@ class UserRepository(Protocol):
 
     async def get_by_id(self, user_id: int) -> User | None: ...
 
+    async def update_notification_settings(
+        self,
+        user_id: int,
+        *,
+        quiet_hours_enabled: bool | None = None,
+        quiet_start_minute: int | None = None,
+        quiet_end_minute: int | None = None,
+        quiet_hours_mode: str | None = None,
+    ) -> User | None: ...
+
 
 class TopicRepository(Protocol):
     async def list_for_user(self, user_id: int) -> list[Topic]: ...
@@ -33,6 +43,7 @@ class TopicRepository(Protocol):
         with_conclusions: bool = False,
         with_sources: bool = False,
         with_emojis: bool = False,
+        category_tag: str | None = None,
     ) -> Topic: ...
 
     async def save(self, topic: Topic) -> Topic: ...
@@ -102,4 +113,4 @@ class Clock(Protocol):
 
 
 class NotifierPort(Protocol):
-    async def send(self, chat_id: int, text: str) -> bool: ...
+    async def send(self, chat_id: int, text: str, *, silent: bool = False) -> bool: ...

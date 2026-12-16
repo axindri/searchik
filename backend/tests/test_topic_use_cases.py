@@ -7,11 +7,17 @@ from searchik.exceptions import ConflictError, ValidationError
 from searchik.topics import service as topics_service
 from searchik.topics.constants import MAX_TOPICS_FREE
 from searchik.topics.ports import DeltaResult
-from tests.fakes import FakeClock, FakeNotifier, FakeSearch, FakeTopicRepo
+from tests.fakes import FakeClock, FakeNotifier, FakeSearch, FakeTopicRepo, FakeUserRepo
 
 
 def _user() -> User:
     return User(id=1, telegram_id=42)
+
+
+def _user_repo() -> FakeUserRepo:
+    repo = FakeUserRepo()
+    repo.users[1] = _user()
+    return repo
 
 
 def _format_found(prompt: str, text: str) -> str:
@@ -45,7 +51,28 @@ async def test_create_searches_and_sends_first_snapshot() -> None:
     assert topic.with_sources is False
     assert search.search_calls == [("llm news", False, False, False)]
     assert len(notifier.sent) == 1
-    assert notifier.sent[0] == (42, "found:llm news:initial findings")
+    assert notifier.sent[0] == (42, "found:llm news:initial findings", False)
+
+
+@pytest.mark.asyncio
+async def test_create_stores_category_tag() -> None:
+    repo = FakeTopicRepo()
+    notifier = FakeNotifier()
+    search = FakeSearch()
+    search.snapshot = "sport news"
+    clock = FakeClock()
+    topic = await topics_service.create_topic(
+        topic_repo=repo,
+        search=search,
+        notifier=notifier,
+        clock=clock,
+        user=_user(),
+        prompt="football team news",
+        interval_hours=24,
+        category_tag="sport",
+        format_found=_format_found,
+    )
+    assert topic.category_tag == "sport"
 
 
 @pytest.mark.asyncio
@@ -169,6 +196,7 @@ async def test_process_without_delta_does_not_notify() -> None:
     topic.telegram_id = 42
     result = await topics_service.process_topic(
         topic_repo=repo,
+        user_repo=_user_repo(),
         search=search,
         notifier=notifier,
         clock=clock,
@@ -197,6 +225,7 @@ async def test_process_no_new_snapshot_keeps_previous() -> None:
     topic.telegram_id = 42
     result = await topics_service.process_topic(
         topic_repo=repo,
+        user_repo=_user_repo(),
         search=search,
         notifier=notifier,
         clock=clock,
@@ -225,6 +254,7 @@ async def test_process_with_delta_notifies_once() -> None:
     topic.telegram_id = 42
     await topics_service.process_topic(
         topic_repo=repo,
+        user_repo=_user_repo(),
         search=search,
         notifier=notifier,
         clock=clock,
@@ -232,7 +262,7 @@ async def test_process_with_delta_notifies_once() -> None:
         format_update=_format_update,
     )
     assert len(notifier.sent) == 1
-    assert notifier.sent[0] == (42, "update:topic:something new")
+    assert notifier.sent[0] == (42, "update:topic:something new", False)
     assert search.search_calls == [("topic", False, False, False)]
     assert search.delta_calls == [(False, False, False)]
 
@@ -258,6 +288,7 @@ async def test_run_due_topics_notifies_like_manual() -> None:
 
     count = await topics_service.run_due_topics(
         topic_repo=repo,
+        user_repo=_user_repo(),
         search=search,
         notifier=notifier,
         clock=clock,
@@ -266,7 +297,7 @@ async def test_run_due_topics_notifies_like_manual() -> None:
     )
     assert count == 1
     assert len(notifier.sent) == 1
-    assert notifier.sent[0] == (42, "update:topic:due delta")
+    assert notifier.sent[0] == (42, "update:topic:due delta", False)
 
 
 @pytest.mark.asyncio
@@ -290,6 +321,7 @@ async def test_process_with_conclusions_and_sources_passes_flags() -> None:
     topic.telegram_id = 42
     await topics_service.process_topic(
         topic_repo=repo,
+        user_repo=_user_repo(),
         search=search,
         notifier=notifier,
         clock=clock,

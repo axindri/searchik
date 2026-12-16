@@ -15,6 +15,10 @@ class User:
     photo_url: str | None = None
     is_premium: bool = False
     raw_user: dict = field(default_factory=dict)
+    quiet_hours_enabled: bool = False
+    quiet_start_minute: int = 23 * 60
+    quiet_end_minute: int = 8 * 60
+    quiet_hours_mode: str = "silent"
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -25,6 +29,7 @@ class Topic:
     user_id: int
     prompt: str
     interval_hours: int
+    category_tag: str | None = None
     is_active: bool = True
     with_conclusions: bool = False
     with_sources: bool = False

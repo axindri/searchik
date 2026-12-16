@@ -10,6 +10,10 @@ export type UserProfile = {
   created_at?: string | null;
   updated_at?: string | null;
   is_new?: boolean;
+  quiet_hours_enabled?: boolean;
+  quiet_hours_start?: number;
+  quiet_hours_end?: number;
+  quiet_hours_mode?: "silent" | "skip";
 };
 
 export type HealthResponse = {
@@ -21,6 +25,7 @@ export type IntervalUnit = "hours" | "days";
 export type Topic = {
   id: number;
   prompt: string;
+  category_tag: string | null;
   interval_hours: number;
   is_active: boolean;
   with_conclusions: boolean;
@@ -47,6 +52,7 @@ export type TopicRun = {
 export type TopicCreatePayload = {
   prompt: string;
   interval_hours: number;
+  category_tag?: string | null;
   with_conclusions?: boolean;
   with_sources?: boolean;
   with_emojis?: boolean;
@@ -95,8 +101,16 @@ export type Feedback = {
 export type TopicUpdatePayload = {
   prompt?: string;
   interval_hours?: number;
+  category_tag?: string | null;
   is_active?: boolean;
   with_conclusions?: boolean;
   with_sources?: boolean;
   with_emojis?: boolean;
+};
+
+export type UserNotificationSettingsPayload = {
+  quiet_hours_enabled?: boolean;
+  quiet_hours_start?: number;
+  quiet_hours_end?: number;
+  quiet_hours_mode?: "silent" | "skip";
 };

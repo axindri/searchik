@@ -28,6 +28,7 @@ type Props = {
   onRunNow: (topic: Topic) => void;
   onSendSnapshot: (topic: Topic) => void;
   onRemove: (topic: Topic) => void;
+  onEdit: (topic: Topic) => void;
 };
 
 export function TopicList({
@@ -44,6 +45,7 @@ export function TopicList({
   onRunNow,
   onSendSnapshot,
   onRemove,
+  onEdit,
 }: Props) {
   if (loading) {
     return (
@@ -92,6 +94,7 @@ export function TopicList({
             onRunNow={onRunNow}
             onSendSnapshot={onSendSnapshot}
             onRemove={onRemove}
+            onEdit={onEdit}
           />
         );
       })}

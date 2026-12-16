@@ -34,6 +34,14 @@ import {
 } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
 import {
+  TOPIC_CATEGORIES,
+  type TopicCategoryDef,
+  type TopicCategoryTag,
+  type TopicTemplateDef,
+} from "@/shared/config/topicCategories";
+import { cn } from "@/shared/lib/utils";
+import { Badge } from "@/shared/ui/badge";
+import {
   formatUnitValue,
   formatUnitValueShort,
   sliderBounds,
@@ -48,9 +56,14 @@ type Props = {
   withConclusions: boolean;
   withSources: boolean;
   withEmojis: boolean;
+  categoryTag: TopicCategoryTag | null;
+  activeCategory: TopicCategoryDef | null;
+  selectedTemplateId: string | null;
   busy: boolean;
   saving: boolean;
   onPromptChange: (value: string) => void;
+  onCategoryChange: (tag: TopicCategoryTag | null) => void;
+  onApplyTemplate: (template: TopicTemplateDef, tag: TopicCategoryTag) => void;
   onSwitchUnit: (unit: IntervalUnit) => void;
   onUnitValueChange: (value: number) => void;
   onWithConclusionsChange: (value: boolean) => void;
@@ -66,9 +79,14 @@ export function TopicCreateForm({
   withConclusions,
   withSources,
   withEmojis,
+  categoryTag,
+  activeCategory,
+  selectedTemplateId,
   busy,
   saving,
   onPromptChange,
+  onCategoryChange,
+  onApplyTemplate,
   onSwitchUnit,
   onUnitValueChange,
   onWithConclusionsChange,
@@ -87,8 +105,64 @@ export function TopicCreateForm({
         </CardHeader>
         <CardContent>
           <FieldGroup>
+            <Field className="gap-2">
+              <FieldLabel>{copy.topicCategoryLabel}</FieldLabel>
+              <FieldDescription className="mb-0">{copy.topicCategoryHint}</FieldDescription>
+              <ToggleGroup
+                type="single"
+                size="sm"
+                value={categoryTag ?? ""}
+                onValueChange={(value) =>
+                  onCategoryChange(value ? (value as TopicCategoryTag) : null)
+                }
+                variant="outline"
+                className="flex w-full flex-wrap gap-2"
+              >
+                {TOPIC_CATEGORIES.map((category) => (
+                  <ToggleGroupItem
+                    key={category.tag}
+                    value={category.tag}
+                    className="min-h-9 shrink-0 rounded-4xl px-3 text-sm font-normal"
+                    aria-label={category.label}
+                  >
+                    #{category.hashtag}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </Field>
+
+            {activeCategory ? (
+              <Field className="gap-2">
+                <FieldLabel>{copy.topicTemplatesLabel}</FieldLabel>
+                <div className="flex flex-col gap-2">
+                  {activeCategory.templates.map((template) => (
+                    <Button
+                      key={template.id}
+                      type="button"
+                      variant="outline"
+                      className={cn(
+                        "h-auto min-h-11 w-full justify-start px-3 py-3 text-left whitespace-normal",
+                        selectedTemplateId === template.id &&
+                          "border-primary/50 bg-primary/10 ring-1 ring-primary/25",
+                      )}
+                      onClick={() => onApplyTemplate(template, activeCategory.tag)}
+                    >
+                      <span className="text-sm font-medium leading-snug">{template.label}</span>
+                    </Button>
+                  ))}
+                </div>
+              </Field>
+            ) : null}
+
             <Field>
-              <FieldLabel htmlFor="topic-prompt">{copy.themeFieldHeader}</FieldLabel>
+              <FieldLabel htmlFor="topic-prompt" className="flex flex-wrap items-center gap-2">
+                {copy.themeFieldHeader}
+                {categoryTag && activeCategory ? (
+                  <Badge variant="outline" className="rounded-4xl font-normal">
+                    #{activeCategory.hashtag}
+                  </Badge>
+                ) : null}
+              </FieldLabel>
               <FieldDescription className="mb-1">
                 {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
               </FieldDescription>

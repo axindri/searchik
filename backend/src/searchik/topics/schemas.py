@@ -23,6 +23,7 @@ class TopicCreate(BaseModel):
     with_conclusions: bool = False
     with_sources: bool = False
     with_emojis: bool = False
+    category_tag: str | None = Field(default=None, max_length=32)
     initial_snapshot: str | None = Field(default=None, max_length=2500)
 
 
@@ -68,6 +69,7 @@ class TopicUpdate(BaseModel):
     with_conclusions: bool | None = None
     with_sources: bool | None = None
     with_emojis: bool | None = None
+    category_tag: str | None = Field(default=None, max_length=32)
 
 
 class TopicOut(BaseModel):
@@ -75,6 +77,7 @@ class TopicOut(BaseModel):
 
     id: int
     prompt: str
+    category_tag: str | None = None
     interval_hours: int
     is_active: bool
     with_conclusions: bool = False

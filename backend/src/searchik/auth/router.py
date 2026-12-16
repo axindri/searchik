@@ -4,7 +4,8 @@ from fastapi import APIRouter, HTTPException, status
 
 from searchik.auth import service as auth_service
 from searchik.auth.constants import DEBUG_TG_USER
-from searchik.auth.schemas import TelegramAuthRequest, UserOut
+from searchik.auth.mappers import user_to_out
+from searchik.auth.schemas import TelegramAuthRequest, UserNotificationSettingsUpdate, UserOut
 from searchik.auth.utils import validate_init_data
 from searchik.config import Settings
 from searchik.dependencies import (
@@ -39,10 +40,23 @@ async def auth_telegram(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(exc),
         ) from exc
-    payload = UserOut.model_validate(user, from_attributes=True)
-    return payload.model_copy(update={"is_new": is_new})
+    return user_to_out(user, is_new=is_new)
 
 
 @router.get("/me", response_model=UserOut)
 async def me(user: CurrentUser) -> UserOut:
-    return UserOut.model_validate(user, from_attributes=True)
+    return user_to_out(user)
+
+
+@router.patch("/me/notification-settings", response_model=UserOut)
+async def patch_notification_settings(
+    body: UserNotificationSettingsUpdate,
+    user: CurrentUser,
+    user_repo: UserRepo,
+) -> UserOut:
+    updated = await auth_service.update_notification_settings(
+        user_repo=user_repo,
+        user=user,
+        body=body,
+    )
+    return user_to_out(updated)

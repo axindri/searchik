@@ -19,13 +19,16 @@ from searchik.topics.rules import (
     is_moderation_refusal,
     is_no_new_snapshot,
     require_usable_search_snapshot,
+    validate_category_tag,
     validate_interval_hours,
     validate_topic_prompt,
 )
+from searchik.topics.notification import send_auto_notification
 from searchik.topics.ports import Clock
 from searchik.topics.ports import NotifierPort
-from searchik.topics.ports import TopicRepository
 from searchik.topics.ports import SearchPort
+from searchik.topics.ports import TopicRepository
+from searchik.topics.ports import UserRepository
 from searchik.topics.constants import TopicRunStatus
 from searchik.topics.limits import ensure_topic_quota
 
@@ -99,10 +102,12 @@ async def create_topic(
     with_conclusions: bool = False,
     with_sources: bool = False,
     with_emojis: bool = False,
+    category_tag: str | None = None,
     format_found: FormatFound,
 ) -> Topic:
     interval = validate_interval_hours(interval_hours)
     trimmed = validate_topic_prompt(prompt)
+    tag = validate_category_tag(category_tag)
     await ensure_topic_quota(topic_repo, user)
     conclusions = bool(with_conclusions)
     sources = bool(with_sources)
@@ -129,8 +134,15 @@ async def create_topic(
         with_conclusions=conclusions,
         with_sources=sources,
         with_emojis=emojis,
+        category_tag=tag,
     )
-    await notifier.send(user.telegram_id, format_found(topic.prompt, snapshot))
+    await send_auto_notification(
+        user=user,
+        notifier=notifier,
+        clock=clock,
+        chat_id=user.telegram_id,
+        text=format_found(topic.prompt, snapshot),
+    )
     return topic
 
 
@@ -146,6 +158,7 @@ async def update_topic(
     with_conclusions: bool | None = None,
     with_sources: bool | None = None,
     with_emojis: bool | None = None,
+    category_tag: str | None | object = ...,
 ) -> Topic:
     topic = await topic_repo.get_for_user(user.id, topic_id)
     if topic is None:
@@ -153,6 +166,9 @@ async def update_topic(
 
     if prompt is not None:
         topic.prompt = validate_topic_prompt(prompt)
+
+    if category_tag is not ...:
+        topic.category_tag = validate_category_tag(category_tag)  # type: ignore[arg-type]
 
     if interval_hours is not None:
         interval = validate_interval_hours(interval_hours)
@@ -284,6 +300,7 @@ async def _finish_error_run(
 async def process_topic(
     *,
     topic_repo: TopicRepository,
+    user_repo: UserRepository,
     search: SearchPort,
     notifier: NotifierPort,
     clock: Clock,
@@ -386,8 +403,13 @@ async def process_topic(
             )
             chat_id = await _resolve_telegram_id(topic_repo, topic)
             if chat_id is not None:
-                sent = await notifier.send(
-                    chat_id, format_update(topic.prompt, delta.summary)
+                owner = await user_repo.get_by_id(topic.user_id)
+                sent = await send_auto_notification(
+                    user=owner,
+                    notifier=notifier,
+                    clock=clock,
+                    chat_id=chat_id,
+                    text=format_update(topic.prompt, delta.summary),
                 )
                 if not sent:
                     logger.warning(
@@ -423,6 +445,7 @@ async def process_topic(
 async def run_topic_now(
     *,
     topic_repo: TopicRepository,
+    user_repo: UserRepository,
     search: SearchPort,
     notifier: NotifierPort,
     clock: Clock,
@@ -435,6 +458,7 @@ async def run_topic_now(
         raise NotFoundError("Topic not found")
     topic = await process_topic(
         topic_repo=topic_repo,
+        user_repo=user_repo,
         search=search,
         notifier=notifier,
         clock=clock,
@@ -448,6 +472,7 @@ async def run_topic_now(
 async def run_due_topics(
     *,
     topic_repo: TopicRepository,
+    user_repo: UserRepository,
     search: SearchPort,
     notifier: NotifierPort,
     clock: Clock,
@@ -474,6 +499,7 @@ async def run_due_topics(
                 topic.telegram_id = claimed_topic.telegram_id
             await process_topic(
                 topic_repo=topic_repo,
+                user_repo=user_repo,
                 search=search,
                 notifier=notifier,
                 clock=clock,

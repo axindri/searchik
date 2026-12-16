@@ -1,4 +1,4 @@
-import { Newspaper, RefreshCw, Send, Settings, Trash2 } from "lucide-react";
+import { Newspaper, Pencil, RefreshCw, Send, Settings, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TopicFeedbackButton } from "@/features/feedback/TopicFeedbackButton";
 import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
@@ -38,6 +38,8 @@ import { Progress } from "@/shared/ui/progress";
 import { Spinner } from "@/shared/ui/spinner";
 import { Switch } from "@/shared/ui/switch";
 import { copy } from "@/shared/config/copy";
+import { formatCategoryHashtag } from "@/shared/config/topicCategories";
+import { Badge } from "@/shared/ui/badge";
 import { formatIntervalHours } from "@/shared/lib/interval";
 import { topicPromptPreview } from "@/shared/lib/topicPrompt";
 import { getTopicProgress } from "@/shared/lib/topicProgress";
@@ -56,6 +58,7 @@ type Props = {
   onRunNow: (topic: Topic) => void;
   onSendSnapshot: (topic: Topic) => void;
   onRemove: (topic: Topic) => void;
+  onEdit: (topic: Topic) => void;
 };
 
 export function TopicCard({
@@ -71,6 +74,7 @@ export function TopicCard({
   onRunNow,
   onSendSnapshot,
   onRemove,
+  onEdit,
 }: Props) {
   const [accordion, setAccordion] = useState<string>("");
   const progress = getTopicProgress(topic, nowMs);
@@ -79,6 +83,7 @@ export function TopicCard({
     ? "checking"
     : `answer-${answer.length}-${answer.slice(0, 48)}`;
   const { preview: promptPreview, isLong: promptIsLong } = topicPromptPreview(topic.prompt);
+  const categoryHashtag = formatCategoryHashtag(topic.category_tag);
 
   useEffect(() => {
     if (checking) {
@@ -90,6 +95,11 @@ export function TopicCard({
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
         <div className="min-w-0 flex-1">
+          {categoryHashtag ? (
+            <Badge variant="outline" className="mb-2 rounded-4xl font-normal">
+              {categoryHashtag}
+            </Badge>
+          ) : null}
           {promptIsLong ? (
             <p className="text-base leading-snug font-medium break-words">{promptPreview}</p>
           ) : (
@@ -228,6 +238,17 @@ export function TopicCard({
           </Button>
 
           <TopicFeedbackButton topic={topic} disabled={topicBusy} />
+
+          <Button
+            variant="secondary"
+            size="lg"
+            className="w-full"
+            disabled={topicBusy}
+            onClick={() => onEdit(topic)}
+          >
+            <Pencil data-icon="inline-start" />
+            {copy.editTopic}
+          </Button>
 
           <AlertDialog>
             <AlertDialogTrigger asChild>

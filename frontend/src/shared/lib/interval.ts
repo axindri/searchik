@@ -35,6 +35,16 @@ export function toIntervalHours(unit: IntervalUnit, value: number): number {
   return value;
 }
 
+export function fromIntervalHours(hours: number): {
+  unit: IntervalUnit;
+  unitValue: number;
+} {
+  if (hours >= 24 && hours % 24 === 0) {
+    return { unit: "days", unitValue: hours / 24 };
+  }
+  return { unit: "hours", unitValue: hours };
+}
+
 export function sliderBounds(unit: IntervalUnit) {
   return unit === "hours" ? HOUR_INTERVAL : DAY_INTERVAL;
 }

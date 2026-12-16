@@ -11,6 +11,7 @@ import type {
   TopicPreviewResult,
   TopicRun,
   TopicUpdatePayload,
+  UserNotificationSettingsPayload,
   UserProfile,
 } from "@/shared/model/types";
 import { apiRequest } from "@/shared/api/http";
@@ -37,6 +38,18 @@ export async function fetchMe(initData?: string): Promise<UserProfile> {
   return apiRequest<UserProfile>(API_PATHS.me, {
     initData,
     fallbackError: "Failed to load profile",
+  });
+}
+
+export async function updateNotificationSettings(
+  payload: UserNotificationSettingsPayload,
+  initData?: string,
+): Promise<UserProfile> {
+  return apiRequest<UserProfile>(API_PATHS.meNotificationSettings, {
+    method: "PATCH",
+    body: payload,
+    initData,
+    fallbackError: "Failed to save notification settings",
   });
 }
 

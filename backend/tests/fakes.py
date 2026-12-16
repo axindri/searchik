@@ -21,10 +21,10 @@ class FakeNotifier:
         self.sent: list[tuple[int, str]] = []
         self.fail = False
 
-    async def send(self, chat_id: int, text: str) -> bool:
+    async def send(self, chat_id: int, text: str, *, silent: bool = False) -> bool:
         if self.fail:
             return False
-        self.sent.append((chat_id, text))
+        self.sent.append((chat_id, text, silent))
         return True
 
 
@@ -79,6 +79,28 @@ class FakeUserRepo:
     async def get_by_id(self, user_id: int) -> User | None:
         return self.users.get(user_id)
 
+    async def update_notification_settings(
+        self,
+        user_id: int,
+        *,
+        quiet_hours_enabled: bool | None = None,
+        quiet_start_minute: int | None = None,
+        quiet_end_minute: int | None = None,
+        quiet_hours_mode: str | None = None,
+    ) -> User | None:
+        user = self.users.get(user_id)
+        if user is None:
+            return None
+        if quiet_hours_enabled is not None:
+            user.quiet_hours_enabled = quiet_hours_enabled
+        if quiet_start_minute is not None:
+            user.quiet_start_minute = quiet_start_minute
+        if quiet_end_minute is not None:
+            user.quiet_end_minute = quiet_end_minute
+        if quiet_hours_mode is not None:
+            user.quiet_hours_mode = quiet_hours_mode
+        return user
+
 
 class FakeTopicRepo:
     def __init__(self) -> None:
@@ -131,12 +153,14 @@ class FakeTopicRepo:
         with_conclusions: bool = False,
         with_sources: bool = False,
         with_emojis: bool = False,
+        category_tag: str | None = None,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
         topic = Topic(
             id=next(self._topic_ids),
             user_id=user_id,
             prompt=prompt,
+            category_tag=category_tag,
             interval_hours=interval_hours,
             is_active=True,
             with_conclusions=with_conclusions,

@@ -9,6 +9,7 @@ from searchik.database import SessionLocal, init_db
 from searchik.telegram import message_update
 from searchik.telegram.notifier import TelegramNotifier
 from searchik.topics import service as topics_service
+from searchik.auth.repository import SqlAlchemyUserRepository
 from searchik.topics.repository import SqlAlchemyTopicRepository
 from searchik.yandex import YandexSearchAdapter
 
@@ -20,6 +21,7 @@ async def tick() -> None:
     async with SessionLocal() as db:
         count = await topics_service.run_due_topics(
             topic_repo=SqlAlchemyTopicRepository(db),
+            user_repo=SqlAlchemyUserRepository(db),
             search=YandexSearchAdapter(settings),
             notifier=TelegramNotifier(settings.bot_token),
             clock=SystemClock(),

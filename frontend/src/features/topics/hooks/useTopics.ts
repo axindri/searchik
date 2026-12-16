@@ -16,8 +16,14 @@ import {
   TOPIC_PROMPT_MIN_LENGTH,
 } from "@/shared/config/constants";
 import { useActionLock } from "@/shared/hooks/useActionLock";
-import { sliderBounds, toIntervalHours } from "@/shared/lib/interval";
+import {
+  type TopicCategoryTag,
+  type TopicTemplateDef,
+  TOPIC_CATEGORIES,
+} from "@/shared/config/topicCategories";
+import { fromIntervalHours, sliderBounds, toIntervalHours } from "@/shared/lib/interval";
 import { appToast } from "@/shared/lib/toast";
+import type { TopicEditDraft } from "@/features/topics/components/TopicEditSheet";
 import type { IntervalUnit, Topic } from "@/shared/model/types";
 
 export type TopicsTab = "list" | "create";
@@ -40,6 +46,11 @@ export function useTopics(initData: string) {
   const [withConclusions, setWithConclusions] = useState(false);
   const [withSources, setWithSources] = useState(false);
   const [withEmojis, setWithEmojis] = useState(false);
+  const [categoryTag, setCategoryTag] = useState<TopicCategoryTag | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [editingTopic, setEditingTopic] = useState<Topic | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const authInitData = initData || DEBUG_INIT_DATA;
@@ -59,7 +70,31 @@ export function useTopics(initData: string) {
     setUnit(next);
     const nextBounds = sliderBounds(next);
     setUnitValue((prev) => Math.min(Math.max(prev, nextBounds.min), nextBounds.max));
+    setSelectedTemplateId(null);
   }
+
+  function onCategoryChange(next: TopicCategoryTag | null) {
+    setCategoryTag(next);
+    setSelectedTemplateId(null);
+  }
+
+  function applyTopicTemplate(template: TopicTemplateDef, tag: TopicCategoryTag) {
+    const { unit: nextUnit, unitValue: nextUnitValue } = fromIntervalHours(
+      template.intervalHours,
+    );
+    setCategoryTag(tag);
+    setSelectedTemplateId(template.id);
+    setPrompt(template.prompt);
+    setUnit(nextUnit);
+    setUnitValue(nextUnitValue);
+    setWithConclusions(template.withConclusions);
+    setWithSources(template.withSources);
+    setWithEmojis(template.withEmojis);
+  }
+
+  const activeCategory = categoryTag
+    ? (TOPIC_CATEGORIES.find((item) => item.tag === categoryTag) ?? null)
+    : null;
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -109,6 +144,7 @@ export function useTopics(initData: string) {
           {
             prompt: trimmed,
             interval_hours: intervalHours,
+            category_tag: categoryTag,
             with_conclusions: withConclusions,
             with_sources: withSources,
             with_emojis: withEmojis,
@@ -120,6 +156,8 @@ export function useTopics(initData: string) {
         setWithConclusions(false);
         setWithSources(false);
         setWithEmojis(false);
+        setCategoryTag(null);
+        setSelectedTemplateId(null);
         setTab("list");
       } catch (err) {
         const message = err instanceof Error ? err.message : "";
@@ -182,6 +220,43 @@ export function useTopics(initData: string) {
     } catch (err) {
       appToast.errorFrom(copy.saveFailed, err);
     }
+  }
+
+  function openTopicEdit(topic: Topic) {
+    setEditingTopic(topic);
+    setEditOpen(true);
+  }
+
+  async function saveTopicEdit(topicId: number, draft: TopicEditDraft) {
+    const trimmed = draft.prompt.trim();
+    if (trimmed.length < TOPIC_PROMPT_MIN_LENGTH) {
+      appToast.error(copy.promptTooShort);
+      return;
+    }
+    await runLocked(async () => {
+      setEditSaving(true);
+      try {
+        const updated = await updateTopic(
+          topicId,
+          {
+            prompt: trimmed,
+            interval_hours: draft.interval_hours,
+            category_tag: draft.category_tag,
+            with_conclusions: draft.with_conclusions,
+            with_sources: draft.with_sources,
+            with_emojis: draft.with_emojis,
+          },
+          authInitData,
+        );
+        setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+        setEditOpen(false);
+        setEditingTopic(null);
+      } catch (err) {
+        appToast.errorFrom(copy.saveFailed, err);
+      } finally {
+        setEditSaving(false);
+      }
+    });
   }
 
   async function removeTopic(topic: Topic) {
@@ -247,11 +322,37 @@ export function useTopics(initData: string) {
     removeTopic,
     onRunNow,
     onSendSnapshot,
-    onPromptChange: setPrompt,
     switchUnit,
-    onUnitValueChange: setUnitValue,
-    onWithConclusionsChange: setWithConclusions,
-    onWithSourcesChange: setWithSources,
-    onWithEmojisChange: setWithEmojis,
+    onUnitValueChange: (value: number) => {
+      setUnitValue(value);
+      setSelectedTemplateId(null);
+    },
+    onWithConclusionsChange: (value: boolean) => {
+      setWithConclusions(value);
+      setSelectedTemplateId(null);
+    },
+    onWithSourcesChange: (value: boolean) => {
+      setWithSources(value);
+      setSelectedTemplateId(null);
+    },
+    onWithEmojisChange: (value: boolean) => {
+      setWithEmojis(value);
+      setSelectedTemplateId(null);
+    },
+    categoryTag,
+    activeCategory,
+    selectedTemplateId,
+    onCategoryChange,
+    applyTopicTemplate,
+    editingTopic,
+    editOpen,
+    editSaving,
+    openTopicEdit,
+    setEditOpen,
+    saveTopicEdit,
+    onPromptChange: (value: string) => {
+      setPrompt(value);
+      setSelectedTemplateId(null);
+    },
   };
 }

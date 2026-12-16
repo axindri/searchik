@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from searchik.database import Base
@@ -12,6 +12,7 @@ class Topic(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    category_tag: Mapped[str | None] = mapped_column(String(32), nullable=True)
     interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=24)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     with_conclusions: Mapped[bool] = mapped_column(

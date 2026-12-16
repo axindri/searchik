@@ -71,3 +71,38 @@ async def init_db() -> None:
         await conn.execute(
             text("ALTER TABLE feedback ALTER COLUMN topic_id DROP NOT NULL")
         )
+        await conn.execute(
+            text(
+                "ALTER TABLE topics "
+                "ADD COLUMN IF NOT EXISTS category_tag "
+                "VARCHAR(32)"
+            )
+        )
+        await conn.execute(
+            text(
+                "ALTER TABLE users "
+                "ADD COLUMN IF NOT EXISTS quiet_hours_enabled "
+                "BOOLEAN NOT NULL DEFAULT false"
+            )
+        )
+        await conn.execute(
+            text(
+                "ALTER TABLE users "
+                "ADD COLUMN IF NOT EXISTS quiet_start_minute "
+                "INTEGER NOT NULL DEFAULT 1380"
+            )
+        )
+        await conn.execute(
+            text(
+                "ALTER TABLE users "
+                "ADD COLUMN IF NOT EXISTS quiet_end_minute "
+                "INTEGER NOT NULL DEFAULT 480"
+            )
+        )
+        await conn.execute(
+            text(
+                "ALTER TABLE users "
+                "ADD COLUMN IF NOT EXISTS quiet_hours_mode "
+                "VARCHAR(16) NOT NULL DEFAULT 'silent'"
+            )
+        )

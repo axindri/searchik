@@ -1,5 +1,6 @@
 import { ListPlus, Rows3 } from "lucide-react";
 import { TopicCreateForm } from "@/features/topics/components/TopicCreateForm";
+import { TopicEditSheet } from "@/features/topics/components/TopicEditSheet";
 import { TopicList } from "@/features/topics/components/TopicList";
 import { useTopics } from "@/features/topics/hooks/useTopics";
 import { copy } from "@/shared/config/copy";
@@ -46,6 +47,14 @@ export function TopicsPage({ initData }: Props) {
             onRunNow={(t) => void topics.onRunNow(t)}
             onSendSnapshot={(t) => void topics.onSendSnapshot(t)}
             onRemove={(t) => void topics.removeTopic(t)}
+            onEdit={topics.openTopicEdit}
+          />
+          <TopicEditSheet
+            topic={topics.editingTopic}
+            open={topics.editOpen}
+            saving={topics.editSaving}
+            onOpenChange={topics.setEditOpen}
+            onSave={(id, draft) => void topics.saveTopicEdit(id, draft)}
           />
         </TabsContent>
 
@@ -57,9 +66,14 @@ export function TopicsPage({ initData }: Props) {
             withConclusions={topics.withConclusions}
             withSources={topics.withSources}
             withEmojis={topics.withEmojis}
+            categoryTag={topics.categoryTag}
+            activeCategory={topics.activeCategory}
+            selectedTemplateId={topics.selectedTemplateId}
             busy={topics.saving}
             saving={topics.saving}
             onPromptChange={topics.onPromptChange}
+            onCategoryChange={topics.onCategoryChange}
+            onApplyTemplate={topics.applyTopicTemplate}
             onSwitchUnit={topics.switchUnit}
             onUnitValueChange={topics.onUnitValueChange}
             onWithConclusionsChange={topics.onWithConclusionsChange}

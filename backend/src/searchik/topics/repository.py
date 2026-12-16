@@ -56,11 +56,13 @@ class SqlAlchemyTopicRepository:
         with_conclusions: bool = False,
         with_sources: bool = False,
         with_emojis: bool = False,
+        category_tag: str | None = None,
     ) -> Topic:
         snapshot = (initial_snapshot or "").strip() or None
         row = TopicORM(
             user_id=user_id,
             prompt=prompt,
+            category_tag=category_tag,
             interval_hours=interval_hours,
             is_active=True,
             with_conclusions=with_conclusions,
@@ -83,6 +85,7 @@ class SqlAlchemyTopicRepository:
         )
         row = result.scalar_one()
         row.prompt = topic.prompt
+        row.category_tag = topic.category_tag
         row.interval_hours = topic.interval_hours
         row.is_active = topic.is_active
         row.with_conclusions = topic.with_conclusions

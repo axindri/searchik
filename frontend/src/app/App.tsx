@@ -13,7 +13,7 @@ import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 
 export function App() {
-  const { status, user, initData } = useSession();
+  const { status, user, setUser, initData } = useSession();
 
   if (status === "loading") {
     return (
@@ -48,7 +48,7 @@ export function App() {
   return (
     <FeedbackProvider initData={initData}>
       <div className="min-h-screen bg-background">
-        <AppHeader user={user} />
+        <AppHeader user={user} initData={initData} onUserUpdate={setUser} />
         <main>
           <Routes>
             <Route path="/" element={<OnboardingPage />} />

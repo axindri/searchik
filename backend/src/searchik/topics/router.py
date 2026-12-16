@@ -11,6 +11,7 @@ from searchik.dependencies import (
     FormatFoundFn,
     FormatUpdateFn,
     TopicRepo,
+    UserRepo,
 )
 from searchik.entities import Topic
 from searchik.exceptions import DomainError, http_from_domain
@@ -107,6 +108,7 @@ async def create_topic(
             with_conclusions=body.with_conclusions,
             with_sources=body.with_sources,
             with_emojis=body.with_emojis,
+            category_tag=body.category_tag,
             format_found=format_found,
         )
     except DomainError as exc:
@@ -119,6 +121,7 @@ async def run_topic_now(
     topic_id: int,
     user: CurrentUser,
     topic_repo: TopicRepo,
+    user_repo: UserRepo,
     search: AppSearch,
     notifier: AppNotifier,
     clock: AppClock,
@@ -127,6 +130,7 @@ async def run_topic_now(
     try:
         topic = await topics_service.run_topic_now(
             topic_repo=topic_repo,
+            user_repo=user_repo,
             search=search,
             notifier=notifier,
             clock=clock,
@@ -169,6 +173,9 @@ async def update_topic(
     clock: AppClock,
 ) -> TopicOut:
     payload = body.model_dump(exclude_unset=True)
+    category_kw: dict = {}
+    if "category_tag" in payload:
+        category_kw["category_tag"] = payload["category_tag"]
     try:
         topic = await topics_service.update_topic(
             topic_repo=topic_repo,
@@ -181,6 +188,7 @@ async def update_topic(
             with_conclusions=payload.get("with_conclusions"),
             with_sources=payload.get("with_sources"),
             with_emojis=payload.get("with_emojis"),
+            **category_kw,
         )
     except DomainError as exc:
         raise http_from_domain(exc) from exc

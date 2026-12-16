@@ -6,9 +6,11 @@ import type { UserProfile } from "@/shared/model/types";
 
 type Props = {
   user: UserProfile;
+  initData: string;
+  onUserUpdate: (user: UserProfile) => void;
 };
 
-export function AppHeader({ user }: Props) {
+export function AppHeader({ user, initData, onUserUpdate }: Props) {
   const navigate = useNavigate();
 
   return (
@@ -29,7 +31,7 @@ export function AppHeader({ user }: Props) {
             draggable={false}
           />
         </button>
-        <ProfileSheet user={user} />
+        <ProfileSheet user={user} initData={initData} onUserUpdate={onUserUpdate} />
       </div>
       <Separator />
     </header>

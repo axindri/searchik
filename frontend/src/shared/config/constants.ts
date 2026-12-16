@@ -4,6 +4,7 @@ export const API_PATHS = {
   health: "/api/health",
   authTelegram: "/api/auth/telegram",
   me: "/api/me",
+  meNotificationSettings: "/api/me/notification-settings",
   topics: "/api/topics",
   feedback: "/api/feedback",
 } as const;

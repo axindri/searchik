@@ -13,6 +13,7 @@ def topic_to_domain(row: TopicORM, *, with_telegram: bool = False) -> Topic:
         id=row.id,
         user_id=row.user_id,
         prompt=row.prompt,
+        category_tag=getattr(row, "category_tag", None),
         interval_hours=row.interval_hours,
         is_active=bool(row.is_active),
         with_conclusions=bool(row.with_conclusions),

@@ -5,10 +5,12 @@ from datetime import datetime, timedelta
 
 from searchik.topics.snapshot import parse_snapshot
 from searchik.topics.constants import (
+    MAX_TOPIC_CATEGORY_TAG_LENGTH,
     MAX_TOPIC_INTERVAL_HOURS,
     MAX_TOPIC_PROMPT_LENGTH,
     MIN_TOPIC_INTERVAL_HOURS,
     MIN_TOPIC_PROMPT_LENGTH,
+    TOPIC_CATEGORY_TAGS,
 )
 from searchik.exceptions import ValidationError
 
@@ -56,6 +58,19 @@ def validate_topic_prompt(prompt: str) -> str:
     if _FORBIDDEN_TOPIC_RE.search(trimmed):
         raise ValidationError(TOPIC_FORBIDDEN_MESSAGE)
     return trimmed
+
+
+def validate_category_tag(category_tag: str | None) -> str | None:
+    if category_tag is None:
+        return None
+    tag = category_tag.strip().lower()
+    if not tag:
+        return None
+    if len(tag) > MAX_TOPIC_CATEGORY_TAG_LENGTH:
+        raise ValidationError("Invalid category tag")
+    if tag not in TOPIC_CATEGORY_TAGS:
+        raise ValidationError("Unknown category tag")
+    return tag
 
 
 def is_moderation_refusal(text: str) -> bool:
