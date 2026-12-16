@@ -28,9 +28,6 @@ class User(Base):
     quiet_end_minute: Mapped[int] = mapped_column(
         Integer, default=8 * 60, nullable=False
     )
-    quiet_hours_mode: Mapped[str] = mapped_column(
-        String(16), default="silent", nullable=False
-    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

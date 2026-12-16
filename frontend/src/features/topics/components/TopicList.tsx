@@ -22,13 +22,13 @@ type Props = {
   sendingId: number | null;
   onTabChange: (tab: TopicsTab) => void;
   onToggleActive: (topic: Topic) => void;
-  onToggleConclusions: (topic: Topic) => void;
-  onToggleSources: (topic: Topic) => void;
-  onToggleEmojis: (topic: Topic) => void;
   onRunNow: (topic: Topic) => void;
   onSendSnapshot: (topic: Topic) => void;
   onRemove: (topic: Topic) => void;
   onEdit: (topic: Topic) => void;
+  canRunNow?: boolean;
+  categoryFilterActive?: boolean;
+  onClearCategoryFilter?: () => void;
 };
 
 export function TopicList({
@@ -39,13 +39,13 @@ export function TopicList({
   sendingId,
   onTabChange,
   onToggleActive,
-  onToggleConclusions,
-  onToggleSources,
-  onToggleEmojis,
   onRunNow,
   onSendSnapshot,
   onRemove,
   onEdit,
+  canRunNow = false,
+  categoryFilterActive = false,
+  onClearCategoryFilter,
 }: Props) {
   if (loading) {
     return (
@@ -57,6 +57,25 @@ export function TopicList({
   }
 
   if (topics.length === 0) {
+    if (categoryFilterActive) {
+      return (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>{copy.topicsFilterEmpty}</EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11 w-full max-w-xs"
+              onClick={() => onClearCategoryFilter?.()}
+            >
+              {copy.topicsFilterClear}
+            </Button>
+          </EmptyContent>
+        </Empty>
+      );
+    }
     return (
       <Empty className="border border-dashed">
         <EmptyHeader>
@@ -88,13 +107,11 @@ export function TopicList({
             sending={sendingId === topic.id}
             topicBusy={topicBusy}
             onToggleActive={onToggleActive}
-            onToggleConclusions={onToggleConclusions}
-            onToggleSources={onToggleSources}
-            onToggleEmojis={onToggleEmojis}
             onRunNow={onRunNow}
             onSendSnapshot={onSendSnapshot}
             onRemove={onRemove}
             onEdit={onEdit}
+            canRunNow={canRunNow}
           />
         );
       })}

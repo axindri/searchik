@@ -15,10 +15,10 @@ export function AppHeader({ user, initData, onUserUpdate }: Props) {
 
   return (
     <header className="sticky top-0 z-30 bg-background">
-      <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] [--card-spacing:--spacing(4)]">
         <button
           type="button"
-          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="ms-(--card-spacing) rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => navigate("/")}
           aria-label={copy.appName}
         >

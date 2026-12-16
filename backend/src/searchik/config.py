@@ -26,9 +26,10 @@ class Settings(BaseSettings):
 
     worker_tick_seconds: int = 60
 
-    admin_telegram_id: int | None = None
+    """Comma-separated Telegram user IDs: admins (run-now) + analytics digest recipients."""
+    admin_telegram_ids: str = ""
     admin_bot_token: str = ""
-    analytics_interval_minutes: int = 30
+    analytics_interval_minutes: int = 5
 
     @computed_field  # type: ignore[prop-decorator]
     @property

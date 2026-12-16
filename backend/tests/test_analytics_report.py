@@ -3,7 +3,11 @@ from datetime import datetime, timezone
 
 from searchik.analytics.report import (
     AnalyticsSnapshot,
+    TopicSample,
+    build_admin_digest_messages,
     format_admin_report,
+    format_topics_digest,
+    format_users_digest,
     period_has_changes,
 )
 from searchik.telegram.messages import TELEGRAM_MESSAGE_MAX
@@ -24,10 +28,11 @@ def test_period_has_changes() -> None:
     assert period_has_changes(empty) is False
     with_user = replace(empty, users_new=1, users_new_labels=["@a"])
     assert period_has_changes(with_user) is True
+    assert period_has_changes(empty, feedback_new=1) is True
 
 
-def test_format_admin_report_compact():
-    snap = AnalyticsSnapshot(
+def _sample_snapshot() -> AnalyticsSnapshot:
+    return AnalyticsSnapshot(
         period_start=datetime(2025, 12, 12, 10, 0, tzinfo=timezone.utc),
         period_end=datetime(2025, 12, 12, 10, 30, tzinfo=timezone.utc),
         users_total=42,
@@ -36,20 +41,45 @@ def test_format_admin_report_compact():
         topics_total=100,
         topics_new=3,
         topics_new_active=2,
-        topics_new_samples=["новости про AI", "курс доллара"],
+        topics_new_samples=[
+            TopicSample(author_label="@carol", prompt="новости про AI"),
+            TopicSample(author_label="@dave", prompt="курс доллара"),
+        ],
     )
-    text = format_admin_report(snap, interval_minutes=30)
-    assert "📊 *Searchik · дайджест*" in text
-    assert "👥 *Пользователи*" in text
-    assert "Всего: *42*" in text
-    assert "новых: *\\+2*" in text
-    assert "• @alice" in text or "• \\@" in text  # escape_md on @
+
+
+def test_format_users_digest_hashtag() -> None:
+    snap = _sample_snapshot()
+    text = format_users_digest(snap, interval_minutes=30)
+    assert text is not None
+    assert "\\#users" in text
     assert "@alice" in text
-    assert "📰 *Темы*" in text
-    assert "Всего: *100*" in text
-    assert "новых: *\\+3*" in text
+    assert len(text) <= TELEGRAM_MESSAGE_MAX
+
+
+def test_format_topics_digest_includes_author() -> None:
+    snap = _sample_snapshot()
+    text = format_topics_digest(snap, interval_minutes=30)
+    assert text is not None
+    assert "\\#topics" in text
+    assert "@carol" in text
     assert "новости про AI" in text
     assert len(text) <= TELEGRAM_MESSAGE_MAX
+
+
+def test_build_admin_digest_messages_split() -> None:
+    snap = _sample_snapshot()
+    parts = build_admin_digest_messages(snap, interval_minutes=30, feedback_rows=[])
+    assert len(parts) == 2
+    assert "\\#users" in parts[0]
+    assert "\\#topics" in parts[1]
+
+
+def test_format_admin_report_compact():
+    text = format_admin_report(_sample_snapshot(), interval_minutes=30)
+    assert "\\#users" in text
+    assert "\\#topics" in text
+    assert len(text) <= TELEGRAM_MESSAGE_MAX * 2
 
 
 def test_format_admin_report_fits_many_long_topics():
@@ -63,9 +93,11 @@ def test_format_admin_report_fits_many_long_topics():
         topics_total=50,
         topics_new=25,
         topics_new_active=20,
-        topics_new_samples=[long_prompt for _ in range(40)],
+        topics_new_samples=[
+            TopicSample(author_label=f"@user{i}", prompt=long_prompt) for i in range(40)
+        ],
     )
-    text = format_admin_report(snap, interval_minutes=30)
-    assert len(text) <= TELEGRAM_MESSAGE_MAX
-    assert "и ещё 5" in text  # hidden users beyond 10
-    assert "и ещё" in text  # some topics omitted or truncated
+    topics_text = format_topics_digest(snap, interval_minutes=30)
+    assert topics_text is not None
+    assert len(topics_text) <= TELEGRAM_MESSAGE_MAX
+    assert "и ещё" in topics_text

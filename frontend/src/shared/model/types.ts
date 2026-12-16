@@ -6,6 +6,7 @@ export type UserProfile = {
   language_code: string | null;
   photo_url: string | null;
   is_premium: boolean;
+  is_admin?: boolean;
   raw_user: Record<string, unknown>;
   created_at?: string | null;
   updated_at?: string | null;
@@ -13,7 +14,6 @@ export type UserProfile = {
   quiet_hours_enabled?: boolean;
   quiet_hours_start?: number;
   quiet_hours_end?: number;
-  quiet_hours_mode?: "silent" | "skip";
 };
 
 export type HealthResponse = {
@@ -38,17 +38,6 @@ export type Topic = {
   updated_at?: string | null;
 };
 
-export type TopicRun = {
-  id: number;
-  topic_id: number;
-  started_at: string;
-  finished_at: string | null;
-  status: string;
-  raw_output: string | null;
-  delta_summary: string | null;
-  error: string | null;
-};
-
 export type TopicCreatePayload = {
   prompt: string;
   interval_hours: number;
@@ -56,24 +45,6 @@ export type TopicCreatePayload = {
   with_conclusions?: boolean;
   with_sources?: boolean;
   with_emojis?: boolean;
-  initial_snapshot?: string;
-};
-
-export type TopicPreviewPayload = {
-  prompt: string;
-  with_conclusions?: boolean;
-  with_sources?: boolean;
-  with_emojis?: boolean;
-};
-
-export type TopicPreviewResult = {
-  snapshot: string;
-  notified: boolean;
-};
-
-export type TopicNotifyPayload = {
-  prompt: string;
-  text: string;
 };
 
 export type FeedbackPreset = {
@@ -112,5 +83,4 @@ export type UserNotificationSettingsPayload = {
   quiet_hours_enabled?: boolean;
   quiet_hours_start?: number;
   quiet_hours_end?: number;
-  quiet_hours_mode?: "silent" | "skip";
 };

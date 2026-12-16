@@ -3,14 +3,14 @@ from searchik.topics.snapshot import parse_snapshot
 
 def test_parse_date_fact_and_source() -> None:
     parsed = parse_snapshot(
-        "• [05.03.2026] Вышла **5 серия** — источник: https://example.com/a\n"
+        "• [05.03.2026] Вышла **5 серия** — источник: https://www.kinopoisk.ru/film/123\n"
         "• Без даты — источник: КиноПоиск"
     )
     assert parsed.plain is None
     assert len(parsed.items) == 2
     assert parsed.items[0].date == "05.03.2026"
     assert "**5 серия**" in parsed.items[0].fact
-    assert parsed.items[0].source_url == "https://example.com/a"
+    assert parsed.items[0].source_url == "https://www.kinopoisk.ru/film/123"
     assert parsed.items[1].date is None
     assert parsed.items[1].source_label == "КиноПоиск"
     assert parsed.items[1].source_url is None

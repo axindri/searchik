@@ -21,37 +21,9 @@ class TopicCreate(BaseModel):
         le=MAX_TOPIC_INTERVAL_HOURS,
     )
     with_conclusions: bool = False
-    with_sources: bool = False
+    with_sources: bool = True
     with_emojis: bool = False
     category_tag: str | None = Field(default=None, max_length=32)
-    initial_snapshot: str | None = Field(default=None, max_length=2500)
-
-
-class TopicPreviewRequest(BaseModel):
-    prompt: str = Field(
-        min_length=MIN_TOPIC_PROMPT_LENGTH,
-        max_length=MAX_TOPIC_PROMPT_LENGTH,
-    )
-    with_conclusions: bool = False
-    with_sources: bool = False
-    with_emojis: bool = False
-
-
-class TopicPreviewOut(BaseModel):
-    snapshot: str
-    notified: bool = False
-
-
-class TopicNotifyRequest(BaseModel):
-    prompt: str = Field(
-        min_length=MIN_TOPIC_PROMPT_LENGTH,
-        max_length=MAX_TOPIC_PROMPT_LENGTH,
-    )
-    text: str = Field(min_length=1, max_length=2500)
-
-
-class TopicNotifyOut(BaseModel):
-    notified: bool
 
 
 class TopicUpdate(BaseModel):
@@ -81,23 +53,10 @@ class TopicOut(BaseModel):
     interval_hours: int
     is_active: bool
     with_conclusions: bool = False
-    with_sources: bool = False
+    with_sources: bool = True
     with_emojis: bool = False
     last_run_at: datetime | None = None
     next_run_at: datetime | None = None
     last_snapshot: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
-
-
-class TopicRunOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    topic_id: int
-    started_at: datetime
-    finished_at: datetime | None = None
-    status: str
-    raw_output: str | None = None
-    delta_summary: str | None = None
-    error: str | None = None

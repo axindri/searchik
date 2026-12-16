@@ -5,13 +5,13 @@ from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 
-from searchik.analytics.feedback_notify import format_feedback_admin_message
 from searchik.analytics.models import AdminAnalyticsState
 from searchik.analytics.report import (
+    build_admin_digest_messages,
     collect_snapshot,
-    format_admin_report,
     period_has_changes,
 )
+from searchik.auth.admins import resolve_admin_telegram_ids
 from searchik.config import get_settings
 from searchik.database import SessionLocal, init_db
 from searchik.feedback.models import Feedback
@@ -47,37 +47,22 @@ async def _bootstrap_feedback_cursor(db, cursor: AdminAnalyticsState) -> None:
         )
 
 
-async def _deliver_pending_feedback(
+async def _load_pending_feedback(
     db,
     *,
     cursor: AdminAnalyticsState,
-    admin_id: int,
-    bot_token: str,
-) -> bool:
+) -> list[Feedback]:
     await _bootstrap_feedback_cursor(db, cursor)
     repo = SqlAlchemyFeedbackRepository(db)
-    pending = await repo.list_after_id(cursor.last_notified_feedback_id, limit=30)
-    for row in pending:
-        text = format_feedback_admin_message(row)
-        sent = await send_telegram_message(bot_token, admin_id, text)
-        if not sent:
-            logger.error(
-                "Feedback notify failed feedback_id=%s chat_id=%s",
-                row.id,
-                admin_id,
-            )
-            return False
-        cursor.last_notified_feedback_id = row.id
-        logger.info("Feedback notify sent feedback_id=%s", row.id)
-    return True
+    return await repo.list_after_id(cursor.last_notified_feedback_id, limit=30)
 
 
 async def tick() -> None:
     settings = get_settings()
-    admin_id = settings.admin_telegram_id
+    admin_ids = sorted(resolve_admin_telegram_ids(settings))
     bot_token = settings.analytics_bot_token
-    if not admin_id:
-        logger.warning("ADMIN_TELEGRAM_ID not set — analytics tick skipped")
+    if not admin_ids:
+        logger.warning("ADMIN_TELEGRAM_IDS not set — analytics tick skipped")
         return
     if not bot_token:
         logger.warning("ADMIN_BOT_TOKEN not set — analytics tick skipped")
@@ -87,14 +72,7 @@ async def tick() -> None:
     async with SessionLocal() as db:
         cursor = await _load_or_init_cursor(db)
 
-        if not await _deliver_pending_feedback(
-            db,
-            cursor=cursor,
-            admin_id=admin_id,
-            bot_token=bot_token,
-        ):
-            await db.rollback()
-            return
+        pending_feedback = await _load_pending_feedback(db, cursor=cursor)
 
         since = cursor.last_report_at
         if since.tzinfo is None:
@@ -103,36 +81,54 @@ async def tick() -> None:
         snapshot = await collect_snapshot(db, since=since, until=now)
         cursor.last_report_at = now
 
-        if not period_has_changes(snapshot):
+        if not period_has_changes(
+            snapshot,
+            feedback_new=len(pending_feedback),
+        ):
             await db.commit()
             logger.info(
-                "Admin analytics skipped (no changes) users_new=%s topics_new=%s",
+                "Admin analytics skipped (no changes) users_new=%s topics_new=%s "
+                "feedback_new=%s",
                 snapshot.users_new,
                 snapshot.topics_new,
+                len(pending_feedback),
             )
             return
 
-        text = format_admin_report(
+        messages = build_admin_digest_messages(
             snapshot,
             interval_minutes=settings.analytics_interval_minutes,
+            feedback_rows=pending_feedback,
         )
 
-        sent = await send_telegram_message(
-            bot_token,
-            admin_id,
-            text,
-        )
-        if not sent:
-            logger.error("Admin analytics report not delivered chat_id=%s", admin_id)
-            await db.rollback()
-            return
+        for admin_id in admin_ids:
+            for index, text in enumerate(messages):
+                sent = await send_telegram_message(
+                    bot_token,
+                    admin_id,
+                    text,
+                )
+                if not sent:
+                    logger.error(
+                        "Admin analytics report not delivered chat_id=%s part=%s/%s",
+                        admin_id,
+                        index + 1,
+                        len(messages),
+                    )
+                    await db.rollback()
+                    return
+
+        if pending_feedback:
+            cursor.last_notified_feedback_id = pending_feedback[-1].id
 
         await db.commit()
         logger.info(
-            "Admin analytics sent users_total=%s users_new=%s topics_new=%s",
+            "Admin analytics sent users_total=%s users_new=%s topics_new=%s "
+            "feedback_new=%s",
             snapshot.users_total,
             snapshot.users_new,
             snapshot.topics_new,
+            len(pending_feedback),
         )
 
 
@@ -141,9 +137,10 @@ async def run_forever() -> None:
     await init_db()
     interval = max(1, settings.analytics_interval_minutes) * 60
     logger.info(
-        "Analytics worker started interval=%sm admin_id=%s",
+        "Analytics worker started interval=%sm admin_ids=%s",
         settings.analytics_interval_minutes,
-        settings.admin_telegram_id or "(disabled)",
+        ",".join(str(i) for i in sorted(resolve_admin_telegram_ids(settings)))
+        or "(disabled)",
     )
     if settings.analytics_bot_token:
         logger.info("Analytics uses ADMIN_BOT_TOKEN")

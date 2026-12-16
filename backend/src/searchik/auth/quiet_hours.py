@@ -9,7 +9,7 @@ from searchik.entities import User
 # User-facing quiet hours are interpreted in this timezone (Moscow).
 NOTIFICATION_TZ = ZoneInfo("Europe/Moscow")
 
-NotificationDelivery = Literal["normal", "silent", "skip"]
+NotificationDelivery = Literal["normal", "silent"]
 
 DEFAULT_QUIET_START_MINUTE = 23 * 60
 DEFAULT_QUIET_END_MINUTE = 8 * 60
@@ -36,6 +36,4 @@ def resolve_notification_delivery(user: User, moment: datetime) -> NotificationD
         user.quiet_start_minute, user.quiet_end_minute, minute
     ):
         return "normal"
-    if user.quiet_hours_mode == "skip":
-        return "skip"
     return "silent"

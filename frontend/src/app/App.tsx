@@ -52,7 +52,16 @@ export function App() {
         <main>
           <Routes>
             <Route path="/" element={<OnboardingPage />} />
-            <Route path="/topics" element={<TopicsPage initData={initData} />} />
+            <Route
+              path="/topics"
+              element={
+                <TopicsPage
+                  initData={initData}
+                  isAdmin={Boolean(user.is_admin)}
+                  isDebugUser={user.username?.toLowerCase() === "debug_user"}
+                />
+              }
+            />
             <Route path="/feedback" element={<FeedbackPage initData={initData} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

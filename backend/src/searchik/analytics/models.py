@@ -3,13 +3,13 @@ from datetime import datetime
 from sqlalchemy import DateTime, Integer, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from searchik.database import Base
+from searchik.analytics.db import AnalyticsBase
 
 
-class AdminAnalyticsState(Base):
-    """Singleton cursor for the last successful admin report."""
+class AdminAnalyticsState(AnalyticsBase):
+    """Singleton cursor for the admin analytics worker."""
 
-    __tablename__ = "admin_analytics_state"
+    __tablename__ = "admin_state"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
     last_report_at: Mapped[datetime] = mapped_column(

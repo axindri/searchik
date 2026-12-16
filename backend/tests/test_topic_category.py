@@ -7,6 +7,7 @@ from searchik.topics.rules import validate_category_tag
 def test_validate_category_tag_accepts_known() -> None:
     assert validate_category_tag("sport") == "sport"
     assert validate_category_tag("  IT ") == "it"
+    assert validate_category_tag("travel") == "travel"
 
 
 def test_validate_category_tag_rejects_unknown() -> None:

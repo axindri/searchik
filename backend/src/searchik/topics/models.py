@@ -19,7 +19,7 @@ class Topic(Base):
         Boolean, default=False, nullable=False
     )
     with_sources: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False
+        Boolean, default=True, nullable=False
     )
     with_emojis: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False

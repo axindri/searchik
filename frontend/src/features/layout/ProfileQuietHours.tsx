@@ -6,7 +6,6 @@ import { appToast } from "@/shared/lib/toast";
 import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field";
 import { Slider } from "@/shared/ui/slider";
 import { Switch } from "@/shared/ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import type { UserProfile } from "@/shared/model/types";
 
 type Props = {
@@ -24,21 +23,18 @@ export function ProfileQuietHours({ user, initData, onUserUpdate }: Props) {
   const [enabled, setEnabled] = useState(user.quiet_hours_enabled ?? false);
   const [startHour, setStartHour] = useState(user.quiet_hours_start ?? 23);
   const [endHour, setEndHour] = useState(user.quiet_hours_end ?? 8);
-  const [mode, setMode] = useState<"silent" | "skip">(user.quiet_hours_mode ?? "silent");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setEnabled(user.quiet_hours_enabled ?? false);
     setStartHour(user.quiet_hours_start ?? 23);
     setEndHour(user.quiet_hours_end ?? 8);
-    setMode(user.quiet_hours_mode ?? "silent");
   }, [user]);
 
   async function persist(patch: {
     quiet_hours_enabled?: boolean;
     quiet_hours_start?: number;
     quiet_hours_end?: number;
-    quiet_hours_mode?: "silent" | "skip";
   }) {
     setSaving(true);
     try {
@@ -71,31 +67,6 @@ export function ProfileQuietHours({ user, initData, onUserUpdate }: Props) {
 
       {enabled ? (
         <>
-          <Field className="gap-2">
-            <FieldLabel className="text-sm font-normal">{copy.quietHoursMode}</FieldLabel>
-            <ToggleGroup
-              type="single"
-              size="sm"
-              variant="outline"
-              className="w-full"
-              value={mode}
-              onValueChange={(value) => {
-                if (value !== "silent" && value !== "skip") {
-                  return;
-                }
-                setMode(value);
-                void persist({ quiet_hours_mode: value });
-              }}
-            >
-              <ToggleGroupItem value="silent" className="flex-1 text-sm font-normal">
-                {copy.quietHoursModeSilent}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="skip" className="flex-1 text-sm font-normal">
-                {copy.quietHoursModeSkip}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </Field>
-
           <Field className="gap-1.5">
             <FieldLabel className="text-sm font-normal">
               {copy.quietHoursFrom} {formatHour(startHour)}

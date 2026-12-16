@@ -47,7 +47,6 @@ async def update_notification_settings(
         quiet_hours_enabled=payload.get("quiet_hours_enabled"),
         quiet_start_minute=start_minute,
         quiet_end_minute=end_minute,
-        quiet_hours_mode=payload.get("quiet_hours_mode"),
     )
     if updated is None:
         raise NotFoundError("User not found")

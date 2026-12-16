@@ -9,10 +9,27 @@ type Props = {
   topic: Topic;
   disabled?: boolean;
   className?: string;
+  iconOnly?: boolean;
 };
 
-export function TopicFeedbackButton({ topic, disabled, className }: Props) {
+export function TopicFeedbackButton({ topic, disabled, className, iconOnly }: Props) {
   const { openFeedback } = useFeedback();
+
+  if (iconOnly) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        disabled={disabled}
+        className={cn("text-muted-foreground", className)}
+        aria-label={copy.feedbackTopicCta}
+        onClick={() => openFeedback(topic.id)}
+      >
+        <CircleHelp />
+      </Button>
+    );
+  }
 
   return (
     <Button

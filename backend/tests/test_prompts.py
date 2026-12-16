@@ -91,3 +91,21 @@ def test_search_prompt_includes_readability_block() -> None:
     assert "~140" in prompt or "140" in prompt
     assert "2–4" in prompt or "2-4" in prompt
     assert "Telegram/HTML" in prompt or "Telegram" in prompt
+
+
+def test_category_prompt_includes_lens() -> None:
+    prompt = search_system_prompt(category_tag="sport")
+    assert "ТЕМАТИКА" in prompt
+    assert "«Спорт»" in prompt
+    assert "спортивные события" in prompt
+    msg = search_user_message("мой клуб", category_tag="sport")
+    assert "ТЕМАТИКА" in msg
+    assert "«Спорт»" in msg
+    delta = delta_system_prompt(category_tag="it")
+    assert "«IT»" in delta
+    assert "технологии" in delta.lower()
+
+
+def test_category_prompt_omitted_when_none_or_unknown() -> None:
+    assert "ТЕМАТИКА" not in search_system_prompt(category_tag=None)
+    assert "ТЕМАТИКА" not in search_system_prompt(category_tag="unknown")

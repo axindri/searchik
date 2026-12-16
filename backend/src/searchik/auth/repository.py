@@ -47,7 +47,6 @@ class SqlAlchemyUserRepository:
         quiet_hours_enabled: bool | None = None,
         quiet_start_minute: int | None = None,
         quiet_end_minute: int | None = None,
-        quiet_hours_mode: str | None = None,
     ) -> User | None:
         result = await self._db.execute(select(UserORM).where(UserORM.id == user_id))
         row = result.scalar_one_or_none()
@@ -59,8 +58,6 @@ class SqlAlchemyUserRepository:
             row.quiet_start_minute = quiet_start_minute
         if quiet_end_minute is not None:
             row.quiet_end_minute = quiet_end_minute
-        if quiet_hours_mode is not None:
-            row.quiet_hours_mode = quiet_hours_mode
         await self._db.commit()
         await self._db.refresh(row)
         return user_to_domain(row)

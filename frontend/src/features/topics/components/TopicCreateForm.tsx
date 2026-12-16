@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { Bell, CalendarDays, Clock, Settings, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Clock, Settings, Trash2, X } from "lucide-react";
 import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
 import {
   Accordion,
@@ -33,15 +33,8 @@ import {
   TOPIC_PROMPT_MIN_LENGTH,
 } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
-import { TopicCategoryChips } from "@/features/topics/components/TopicCategoryChips";
-import {
-  topicCategoryChipClass,
-  type TopicCategoryDef,
-  type TopicCategoryTag,
-  type TopicTemplateDef,
-} from "@/shared/config/topicCategories";
-import { cn } from "@/shared/lib/utils";
-import { Badge } from "@/shared/ui/badge";
+import { TopicCategorySelect } from "@/features/topics/components/TopicCategorySelect";
+import type { TopicCategoryTag } from "@/shared/config/topicCategories";
 import {
   formatUnitValue,
   formatUnitValueShort,
@@ -49,7 +42,6 @@ import {
 } from "@/shared/lib/interval";
 import type { IntervalUnit } from "@/shared/model/types";
 import { iconMonoClass } from "@/shared/ui/app-icon";
-
 type Props = {
   prompt: string;
   unit: IntervalUnit;
@@ -58,14 +50,11 @@ type Props = {
   withSources: boolean;
   withEmojis: boolean;
   categoryTag: TopicCategoryTag | null;
-  activeCategory: TopicCategoryDef | null;
-  selectedTemplateId: string | null;
   busy: boolean;
   saving: boolean;
   onPromptChange: (value: string) => void;
   onClearPrompt: () => void;
   onCategoryChange: (tag: TopicCategoryTag | null) => void;
-  onApplyTemplate: (template: TopicTemplateDef, tag: TopicCategoryTag) => void;
   onSwitchUnit: (unit: IntervalUnit) => void;
   onUnitValueChange: (value: number) => void;
   onWithConclusionsChange: (value: boolean) => void;
@@ -82,14 +71,11 @@ export function TopicCreateForm({
   withSources,
   withEmojis,
   categoryTag,
-  activeCategory,
-  selectedTemplateId,
   busy,
   saving,
   onPromptChange,
   onClearPrompt,
   onCategoryChange,
-  onApplyTemplate,
   onSwitchUnit,
   onUnitValueChange,
   onWithConclusionsChange,
@@ -109,64 +95,44 @@ export function TopicCreateForm({
         <CardContent>
           <FieldGroup>
             <Field className="gap-1.5">
-              <FieldLabel>{copy.topicCategoryLabel}</FieldLabel>
-              <TopicCategoryChips value={categoryTag} onChange={onCategoryChange} />
+              <FieldLabel htmlFor="topic-category">{copy.topicCategoryLabel}</FieldLabel>
+              <div className="flex items-center gap-2">
+                <TopicCategorySelect
+                  id="topic-category"
+                  value={categoryTag}
+                  onChange={onCategoryChange}
+                  placeholder={copy.topicCategoryPlaceholder}
+                  emptyOptionLabel={copy.topicCategoryNone}
+                  disabled={busy || saving}
+                  className="min-w-0 flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  className="shrink-0"
+                  disabled={!categoryTag || busy || saving}
+                  aria-label={copy.clearCategory}
+                  onClick={() => onCategoryChange(null)}
+                >
+                  <X />
+                </Button>
+              </div>
             </Field>
-
-            {activeCategory ? (
-              <Field className="gap-1.5">
-                <FieldLabel>{copy.topicTemplatesLabel}</FieldLabel>
-                <div className="-mx-1 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <div className="flex w-max min-w-full flex-nowrap gap-2 px-1">
-                    {activeCategory.templates.map((template) => (
-                      <Button
-                        key={template.id}
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className={cn(
-                          "h-auto max-w-[min(18rem,calc(100vw-2.5rem))] min-h-9 shrink-0 justify-start rounded-4xl px-3 py-2 text-left whitespace-normal",
-                          selectedTemplateId === template.id &&
-                            "border-primary/50 bg-primary/10 ring-1 ring-primary/25",
-                        )}
-                        onClick={() => onApplyTemplate(template, activeCategory.tag)}
-                      >
-                        <span className="text-sm font-normal leading-snug">{template.label}</span>
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              </Field>
-            ) : null}
 
             <Field>
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel
-                  htmlFor="topic-prompt"
-                  className="mb-0 flex min-w-0 flex-1 flex-wrap items-center gap-2"
-                >
+                <FieldLabel htmlFor="topic-prompt" className="mb-0 flex min-w-0 flex-1 items-center gap-2">
                   {copy.themeFieldHeader}
                   <span className="text-sm font-normal text-muted-foreground tabular-nums">
                     {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
                   </span>
-                  {categoryTag && activeCategory ? (
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "inline-flex gap-1 rounded-4xl border font-normal",
-                        topicCategoryChipClass(activeCategory.tag),
-                      )}
-                    >
-                      <span aria-hidden>{activeCategory.emoji}</span>
-                      <span>{activeCategory.label}</span>
-                    </Badge>
-                  ) : null}
                 </FieldLabel>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  className="shrink-0 text-muted-foreground"
+                  className="shrink-0"
                   disabled={!prompt.trim() || busy || saving}
                   aria-label={copy.clearTheme}
                   onClick={onClearPrompt}

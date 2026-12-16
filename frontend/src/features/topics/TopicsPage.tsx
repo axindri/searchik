@@ -1,9 +1,14 @@
 import { ListPlus, Rows3 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { TopicCategorySelect } from "@/features/topics/components/TopicCategorySelect";
+import { Field, FieldLabel } from "@/shared/ui/field";
 import { TopicCreateForm } from "@/features/topics/components/TopicCreateForm";
 import { TopicEditSheet } from "@/features/topics/components/TopicEditSheet";
 import { TopicList } from "@/features/topics/components/TopicList";
 import { useTopics } from "@/features/topics/hooks/useTopics";
+import { DEBUG_INIT_DATA } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
+import type { TopicCategoryTag } from "@/shared/config/topicCategories";
 import { cn } from "@/shared/lib/utils";
 import { iconMonoClass } from "@/shared/ui/app-icon";
 import { Badge } from "@/shared/ui/badge";
@@ -12,10 +17,37 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
 type Props = {
   initData: string;
+  isAdmin?: boolean;
+  isDebugUser?: boolean;
 };
 
-export function TopicsPage({ initData }: Props) {
+export function TopicsPage({
+  initData,
+  isAdmin = false,
+  isDebugUser = false,
+}: Props) {
   const topics = useTopics(initData);
+  const canRunNow = isAdmin || isDebugUser || initData === DEBUG_INIT_DATA;
+  const [categoryFilter, setCategoryFilter] = useState<TopicCategoryTag | null>(null);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Partial<Record<TopicCategoryTag, number>> = {};
+    for (const topic of topics.topics) {
+      if (!topic.category_tag) {
+        continue;
+      }
+      const tag = topic.category_tag as TopicCategoryTag;
+      counts[tag] = (counts[tag] ?? 0) + 1;
+    }
+    return counts;
+  }, [topics.topics]);
+
+  const visibleTopics = useMemo(() => {
+    if (!categoryFilter) {
+      return topics.topics;
+    }
+    return topics.topics.filter((topic) => topic.category_tag === categoryFilter);
+  }, [topics.topics, categoryFilter]);
 
   const bottomNav = topics.showTabbar;
 
@@ -33,21 +65,34 @@ export function TopicsPage({ initData }: Props) {
         className="flex flex-col gap-6"
       >
         <TabsContent value="list" className="mt-0 flex flex-col gap-4">
+          {!topics.loading && topics.topics.length > 0 ? (
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="topics-category-filter">{copy.topicCategoryLabel}</FieldLabel>
+              <TopicCategorySelect
+                id="topics-category-filter"
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+                placeholder={copy.topicCategoryFilterAll}
+                emptyOptionLabel={copy.topicCategoryFilterAll}
+                categoryCounts={categoryCounts}
+              />
+            </Field>
+          ) : null}
           <TopicList
             loading={topics.loading}
-            topics={topics.topics}
+            topics={visibleTopics}
+            categoryFilterActive={categoryFilter !== null}
+            onClearCategoryFilter={() => setCategoryFilter(null)}
             nowMs={topics.nowMs}
             runningId={topics.runningId}
             sendingId={topics.sendingId}
             onTabChange={topics.onTabChange}
             onToggleActive={(t) => void topics.toggleActive(t)}
-            onToggleConclusions={(t) => void topics.toggleConclusions(t)}
-            onToggleSources={(t) => void topics.toggleSources(t)}
-            onToggleEmojis={(t) => void topics.toggleEmojis(t)}
             onRunNow={(t) => void topics.onRunNow(t)}
             onSendSnapshot={(t) => void topics.onSendSnapshot(t)}
             onRemove={(t) => void topics.removeTopic(t)}
             onEdit={topics.openTopicEdit}
+            canRunNow={canRunNow}
           />
           <TopicEditSheet
             topic={topics.editingTopic}
@@ -67,14 +112,11 @@ export function TopicsPage({ initData }: Props) {
             withSources={topics.withSources}
             withEmojis={topics.withEmojis}
             categoryTag={topics.categoryTag}
-            activeCategory={topics.activeCategory}
-            selectedTemplateId={topics.selectedTemplateId}
             busy={topics.saving}
             saving={topics.saving}
             onPromptChange={topics.onPromptChange}
             onClearPrompt={topics.clearCreatePrompt}
             onCategoryChange={topics.onCategoryChange}
-            onApplyTemplate={topics.applyTopicTemplate}
             onSwitchUnit={topics.switchUnit}
             onUnitValueChange={topics.onUnitValueChange}
             onWithConclusionsChange={topics.onWithConclusionsChange}

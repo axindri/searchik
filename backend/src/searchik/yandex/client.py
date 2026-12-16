@@ -15,6 +15,11 @@ from searchik.yandex.prompts import (
     delta_user_message,
     search_user_message,
 )
+from searchik.yandex.source_urls import (
+    extract_citation_urls,
+    extract_search_source_urls,
+    reconcile_snapshot_sources,
+)
 
 
 def _client(settings: Settings) -> OpenAI:
@@ -66,6 +71,7 @@ def search_topic(
     with_conclusions: bool = False,
     with_sources: bool = False,
     with_emojis: bool = False,
+    category_tag: str | None = None,
 ) -> str:
     client = _client(settings)
     response = client.responses.create(
@@ -77,11 +83,15 @@ def search_topic(
                     with_conclusions=with_conclusions,
                     with_sources=with_sources,
                     with_emojis=with_emojis,
+                    category_tag=category_tag,
+                    user_prompt=user_prompt,
                 ),
             },
             {
                 "role": "user",
-                "content": search_user_message(user_prompt),
+                "content": search_user_message(
+                    user_prompt, category_tag=category_tag
+                ),
             },
         ],
         tools=[
@@ -91,10 +101,19 @@ def search_topic(
                 "user_location": {"region": settings.yandex_search_region},
             }
         ],
+        include=["web_search_call.action.sources"],
         temperature=0.0,
         max_output_tokens=1200,
     )
     text = getattr(response, "output_text", None) or ""
+    if with_sources:
+        citations = extract_citation_urls(response)
+        searched = extract_search_source_urls(response)
+        text = reconcile_snapshot_sources(
+            text,
+            citation_urls=citations,
+            search_urls=searched,
+        )
     return _clip(_normalize_no_news(text))
 
 
@@ -118,6 +137,7 @@ def compare_delta(
     with_conclusions: bool = False,
     with_sources: bool = False,
     with_emojis: bool = False,
+    category_tag: str | None = None,
 ) -> dict[str, Any]:
     if not previous_snapshot or not previous_snapshot.strip():
         return {"has_delta": False, "summary": ""}
@@ -135,11 +155,14 @@ def compare_delta(
                     with_conclusions=with_conclusions,
                     with_sources=with_sources,
                     with_emojis=with_emojis,
+                    category_tag=category_tag,
                 ),
             },
             {
                 "role": "user",
-                "content": delta_user_message(user_prompt, prev, nxt),
+                "content": delta_user_message(
+                    user_prompt, prev, nxt, category_tag=category_tag
+                ),
             },
         ],
         temperature=0.0,

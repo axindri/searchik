@@ -1,22 +1,26 @@
 import { useEffect, useState } from "react";
-import { Bell, CalendarDays, Clock, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Clock, Settings, Trash2, X } from "lucide-react";
+import { AccordionSectionLabel } from "@/features/topics/components/AccordionSectionLabel";
 import {
   TOPIC_PROMPT_MAX_LENGTH,
   TOPIC_PROMPT_MIN_LENGTH,
 } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
-import { TopicCategoryChips } from "@/features/topics/components/TopicCategoryChips";
+import { TopicCategorySelect } from "@/features/topics/components/TopicCategorySelect";
 import {
-  topicCategoryByTag,
-  topicCategoryChipClass,
+  topicCategoryDefaultPrompt,
   type TopicCategoryTag,
 } from "@/shared/config/topicCategories";
-import { cn } from "@/shared/lib/utils";
 import { fromIntervalHours, formatUnitValue, formatUnitValueShort, sliderBounds, toIntervalHours } from "@/shared/lib/interval";
 import type { IntervalUnit, Topic } from "@/shared/model/types";
 import { iconMonoClass } from "@/shared/ui/app-icon";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/shared/ui/accordion";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSet } from "@/shared/ui/field";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { Slider } from "@/shared/ui/slider";
@@ -70,7 +74,16 @@ export function TopicEditSheet({ topic, open, saving, onOpenChange, onSave }: Pr
   }
 
   const bounds = sliderBounds(unit);
-  const categoryDef = topicCategoryByTag(categoryTag);
+
+  function onCategoryChange(next: TopicCategoryTag | null) {
+    setCategoryTag(next);
+    if (next) {
+      const draft = topicCategoryDefaultPrompt(next);
+      if (draft) {
+        setPrompt(draft);
+      }
+    }
+  }
 
   function handleSave() {
     const trimmed = prompt.trim();
@@ -100,38 +113,44 @@ export function TopicEditSheet({ topic, open, saving, onOpenChange, onSave }: Pr
         <div className="flex flex-col gap-4 px-4 py-2">
           <FieldGroup>
             <Field className="gap-1.5">
-              <FieldLabel>{copy.topicCategoryLabel}</FieldLabel>
-              <TopicCategoryChips value={categoryTag} onChange={setCategoryTag} />
+              <FieldLabel htmlFor="edit-topic-category">{copy.topicCategoryLabel}</FieldLabel>
+              <div className="flex items-center gap-2">
+                <TopicCategorySelect
+                  id="edit-topic-category"
+                  value={categoryTag}
+                  onChange={onCategoryChange}
+                  placeholder={copy.topicCategoryPlaceholder}
+                  emptyOptionLabel={copy.topicCategoryNone}
+                  disabled={saving}
+                  className="min-w-0 flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  className="shrink-0"
+                  disabled={!categoryTag || saving}
+                  aria-label={copy.clearCategory}
+                  onClick={() => onCategoryChange(null)}
+                >
+                  <X />
+                </Button>
+              </div>
             </Field>
 
             <Field>
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel
-                  htmlFor="edit-topic-prompt"
-                  className="mb-0 flex min-w-0 flex-1 flex-wrap items-center gap-2"
-                >
+                <FieldLabel htmlFor="edit-topic-prompt" className="mb-0 flex min-w-0 flex-1 items-center gap-2">
                   {copy.themeFieldHeader}
                   <span className="text-sm font-normal text-muted-foreground tabular-nums">
                     {prompt.length}/{TOPIC_PROMPT_MAX_LENGTH}
                   </span>
-                  {categoryDef ? (
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "gap-1 rounded-4xl border font-normal",
-                        topicCategoryChipClass(categoryDef.tag),
-                      )}
-                    >
-                      <span aria-hidden>{categoryDef.emoji}</span>
-                      <span>{categoryDef.label}</span>
-                    </Badge>
-                  ) : null}
                 </FieldLabel>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  className="shrink-0 text-muted-foreground"
+                  className="shrink-0"
                   disabled={!prompt.trim() || saving}
                   aria-label={copy.clearTheme}
                   onClick={() => setPrompt("")}
@@ -142,6 +161,7 @@ export function TopicEditSheet({ topic, open, saving, onOpenChange, onSave }: Pr
               </div>
               <Textarea
                 id="edit-topic-prompt"
+                placeholder={copy.themePlaceholder}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 maxLength={TOPIC_PROMPT_MAX_LENGTH}
@@ -192,27 +212,40 @@ export function TopicEditSheet({ topic, open, saving, onOpenChange, onSave }: Pr
               </Field>
             </FieldSet>
 
-            <Field orientation="horizontal">
-              <div className="flex flex-1 flex-col gap-1">
-                <FieldLabel className="font-normal">{copy.withConclusions}</FieldLabel>
-                <FieldDescription>{copy.withConclusionsHint}</FieldDescription>
-              </div>
-              <Switch checked={withConclusions} onCheckedChange={setWithConclusions} />
-            </Field>
-            <Field orientation="horizontal">
-              <div className="flex flex-1 flex-col gap-1">
-                <FieldLabel className="font-normal">{copy.withSources}</FieldLabel>
-                <FieldDescription>{copy.withSourcesHint}</FieldDescription>
-              </div>
-              <Switch checked={withSources} onCheckedChange={setWithSources} />
-            </Field>
-            <Field orientation="horizontal">
-              <div className="flex flex-1 flex-col gap-1">
-                <FieldLabel className="font-normal">{copy.withEmojis}</FieldLabel>
-                <FieldDescription>{copy.withEmojisHint}</FieldDescription>
-              </div>
-              <Switch checked={withEmojis} onCheckedChange={setWithEmojis} />
-            </Field>
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="advanced">
+                <AccordionTrigger className="text-base leading-snug font-medium">
+                  <AccordionSectionLabel icon={Settings}>
+                    {copy.advancedSettings}
+                  </AccordionSectionLabel>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <FieldGroup className="gap-4">
+                    <Field orientation="horizontal">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <FieldLabel className="font-normal">{copy.withConclusions}</FieldLabel>
+                        <FieldDescription>{copy.withConclusionsHint}</FieldDescription>
+                      </div>
+                      <Switch checked={withConclusions} onCheckedChange={setWithConclusions} />
+                    </Field>
+                    <Field orientation="horizontal">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <FieldLabel className="font-normal">{copy.withSources}</FieldLabel>
+                        <FieldDescription>{copy.withSourcesHint}</FieldDescription>
+                      </div>
+                      <Switch checked={withSources} onCheckedChange={setWithSources} />
+                    </Field>
+                    <Field orientation="horizontal">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <FieldLabel className="font-normal">{copy.withEmojis}</FieldLabel>
+                        <FieldDescription>{copy.withEmojisHint}</FieldDescription>
+                      </div>
+                      <Switch checked={withEmojis} onCheckedChange={setWithEmojis} />
+                    </Field>
+                  </FieldGroup>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </FieldGroup>
         </div>
 

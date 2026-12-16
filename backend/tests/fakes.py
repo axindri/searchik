@@ -32,8 +32,8 @@ class FakeSearch:
     def __init__(self) -> None:
         self.snapshot = "found text"
         self.delta = DeltaResult(has_delta=False, summary="")
-        self.search_calls: list[tuple[str, bool, bool, bool]] = []
-        self.delta_calls: list[tuple[bool, bool, bool]] = []
+        self.search_calls: list[tuple[str, bool, bool, bool, str | None]] = []
+        self.delta_calls: list[tuple[bool, bool, bool, str | None]] = []
 
     async def search(
         self,
@@ -42,9 +42,10 @@ class FakeSearch:
         with_conclusions: bool = False,
         with_sources: bool = False,
         with_emojis: bool = False,
+        category_tag: str | None = None,
     ) -> str:
         self.search_calls.append(
-            (prompt, with_conclusions, with_sources, with_emojis)
+            (prompt, with_conclusions, with_sources, with_emojis, category_tag)
         )
         return self.snapshot
 
@@ -57,8 +58,11 @@ class FakeSearch:
         with_conclusions: bool = False,
         with_sources: bool = False,
         with_emojis: bool = False,
+        category_tag: str | None = None,
     ) -> DeltaResult:
-        self.delta_calls.append((with_conclusions, with_sources, with_emojis))
+        self.delta_calls.append(
+            (with_conclusions, with_sources, with_emojis, category_tag)
+        )
         return self.delta
 
 
@@ -86,7 +90,6 @@ class FakeUserRepo:
         quiet_hours_enabled: bool | None = None,
         quiet_start_minute: int | None = None,
         quiet_end_minute: int | None = None,
-        quiet_hours_mode: str | None = None,
     ) -> User | None:
         user = self.users.get(user_id)
         if user is None:
@@ -97,8 +100,6 @@ class FakeUserRepo:
             user.quiet_start_minute = quiet_start_minute
         if quiet_end_minute is not None:
             user.quiet_end_minute = quiet_end_minute
-        if quiet_hours_mode is not None:
-            user.quiet_hours_mode = quiet_hours_mode
         return user
 
 

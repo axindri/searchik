@@ -13,3 +13,12 @@ export function topicPromptPreview(
   const preview = (lastSpace > Math.floor(maxChars * 0.4) ? slice.slice(0, lastSpace) : slice).trim();
   return { preview, isLong: true };
 }
+
+/** Truncated single-line label with trailing ellipsis when over max length. */
+export function topicPromptEllipsis(
+  prompt: string,
+  maxChars = TOPIC_PROMPT_PREVIEW_MAX_CHARS,
+): string {
+  const { preview, isLong } = topicPromptPreview(prompt, maxChars);
+  return isLong ? `${preview}…` : preview;
+}

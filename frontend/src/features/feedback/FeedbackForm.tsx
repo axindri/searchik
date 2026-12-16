@@ -5,7 +5,12 @@ import {
   listTopics,
 } from "@/shared/api/client";
 import { copy } from "@/shared/config/copy";
-import { DEBUG_INIT_DATA, FEEDBACK_MESSAGE_MAX_LENGTH } from "@/shared/config/constants";
+import {
+  DEBUG_INIT_DATA,
+  FEEDBACK_MESSAGE_MAX_LENGTH,
+  FEEDBACK_TOPIC_PROMPT_PREVIEW_MAX_CHARS,
+} from "@/shared/config/constants";
+import { topicPromptEllipsis } from "@/shared/lib/topicPrompt";
 import { appToast } from "@/shared/lib/toast";
 import type { FeedbackPreset, Topic } from "@/shared/model/types";
 import { Button } from "@/shared/ui/button";
@@ -37,13 +42,6 @@ type Props = {
   /** When true, renders the page title above fields (sheet layout). */
   showTitle?: boolean;
 };
-
-function truncateTopicPrompt(prompt: string, maxLen = 80): string {
-  if (prompt.length <= maxLen) {
-    return prompt;
-  }
-  return `${prompt.slice(0, maxLen - 1)}…`;
-}
 
 export function FeedbackForm({
   initData,
@@ -180,8 +178,8 @@ export function FeedbackForm({
               </SelectTrigger>
               <SelectContent>
                 {topics.map((topic) => (
-                  <SelectItem key={topic.id} value={String(topic.id)}>
-                    {truncateTopicPrompt(topic.prompt)}
+                  <SelectItem key={topic.id} value={String(topic.id)} title={topic.prompt}>
+                    {topicPromptEllipsis(topic.prompt, FEEDBACK_TOPIC_PROMPT_PREVIEW_MAX_CHARS)}
                   </SelectItem>
                 ))}
               </SelectContent>

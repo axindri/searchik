@@ -5,14 +5,24 @@ from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from searchik.analytics.feedback_notify import format_feedback_digest
+from searchik.analytics.tags import TAG_TOPICS, TAG_USERS
 from searchik.auth.models import User
+from searchik.feedback.models import Feedback
 from searchik.telegram.messages import TELEGRAM_MESSAGE_MAX, escape_md
 from searchik.topics.models import Topic
 
 _USER_SAMPLE_MAX = 10
 _TOPIC_POOL_MAX = 40
 _ELLIPSIS = "…"
+
+
+@dataclass(frozen=True)
+class TopicSample:
+    author_label: str
+    prompt: str
 
 
 @dataclass(frozen=True)
@@ -25,7 +35,7 @@ class AnalyticsSnapshot:
     topics_total: int
     topics_new: int
     topics_new_active: int
-    topics_new_samples: list[str]
+    topics_new_samples: list[TopicSample]
 
 
 def _user_label(username: str | None, first_name: str | None, telegram_id: int) -> str:
@@ -34,6 +44,13 @@ def _user_label(username: str | None, first_name: str | None, telegram_id: int) 
     if first_name:
         return first_name.strip()
     return f"id:{telegram_id}"
+
+
+def _topic_author_label(topic: Topic) -> str:
+    user = topic.user
+    if user is None:
+        return f"id:user_id={topic.user_id}"
+    return _user_label(user.username, user.first_name, user.telegram_id)
 
 
 def _truncate_plain(text: str, max_len: int) -> str:
@@ -47,11 +64,18 @@ def _truncate_plain(text: str, max_len: int) -> str:
     return line[: max_len - 1].rstrip() + _ELLIPSIS
 
 
-def _bullet_line(prompt: str, max_line_chars: int) -> str | None:
+def _period_lines(snapshot: AnalyticsSnapshot, *, interval_minutes: int) -> list[str]:
+    start = escape_md(snapshot.period_start.strftime("%d.%m %H:%M"))
+    end = escape_md(snapshot.period_end.strftime("%d.%m %H:%M"))
+    interval = escape_md(str(interval_minutes))
+    return [f"🕐 _{start} — {end}_ · _{interval} мин_", ""]
+
+
+def _bullet_line(content: str, max_line_chars: int) -> str | None:
     prefix = "• "
     if max_line_chars <= len(prefix):
         return None
-    plain = " ".join(prompt.split())
+    plain = " ".join(content.split())
     for length in range(len(plain), 0, -1):
         chunk = _truncate_plain(plain, length)
         line = f"{prefix}{escape_md(chunk)}"
@@ -64,22 +88,22 @@ def _append_topic_samples(
     lines: list[str],
     *,
     topics_new: int,
-    prompts: list[str],
+    samples: list[TopicSample],
 ) -> None:
     if topics_new <= 0:
         return
 
-    lines.extend(["", f"📝 *{escape_md('Новые темы')}:*"])
     text = "\n".join(lines)
     shown = 0
 
-    for prompt in prompts:
+    for sample in samples:
         if shown >= topics_new:
             break
         remaining = topics_new - shown - 1
         footer = f"\n_…{escape_md(f'и ещё {remaining}')}_" if remaining > 0 else ""
         max_line_chars = TELEGRAM_MESSAGE_MAX - len(text) - len(footer)
-        line = _bullet_line(prompt, max_line_chars)
+        raw = f"{sample.author_label} · {sample.prompt}"
+        line = _bullet_line(raw, max_line_chars)
         if line is None:
             rest = topics_new - shown
             if rest > 0:
@@ -125,6 +149,7 @@ async def collect_snapshot(
 
     new_topics_result = await db.execute(
         select(Topic)
+        .options(selectinload(Topic.user))
         .where(Topic.created_at > since, Topic.created_at <= until)
         .order_by(Topic.created_at.desc())
         .limit(_TOPIC_POOL_MAX)
@@ -162,62 +187,111 @@ async def collect_snapshot(
         topics_total=topics_total,
         topics_new=topics_new,
         topics_new_active=topics_new_active,
-        topics_new_samples=[t.prompt for t in new_topics],
+        topics_new_samples=[
+            TopicSample(author_label=_topic_author_label(t), prompt=t.prompt)
+            for t in new_topics
+        ],
     )
 
 
-def period_has_changes(snapshot: AnalyticsSnapshot) -> bool:
-    return snapshot.users_new > 0 or snapshot.topics_new > 0
+def period_has_changes(
+    snapshot: AnalyticsSnapshot,
+    *,
+    feedback_new: int = 0,
+) -> bool:
+    return snapshot.users_new > 0 or snapshot.topics_new > 0 or feedback_new > 0
 
 
-def format_admin_report(snapshot: AnalyticsSnapshot, *, interval_minutes: int) -> str:
-    """Telegram MarkdownV2 with emojis (for send_telegram_message)."""
-    start = escape_md(snapshot.period_start.strftime("%d.%m %H:%M"))
-    end = escape_md(snapshot.period_end.strftime("%d.%m %H:%M"))
-    interval = escape_md(str(interval_minutes))
+def format_users_digest(
+    snapshot: AnalyticsSnapshot,
+    *,
+    interval_minutes: int,
+) -> str | None:
+    if snapshot.users_new <= 0:
+        return None
 
     lines = [
-        "📊 *Searchik · дайджест*",
-        f"🕐 _{start} — {end}_ · _{interval} мин_",
+        TAG_USERS,
+        "👥 *Новые пользователи*",
+        *_period_lines(snapshot, interval_minutes=interval_minutes),
+        f"Всего в сервисе: *{snapshot.users_total}*",
+        f"Новых за период: *\\+{snapshot.users_new}*",
         "",
-        "👥 *Пользователи*",
-        (
-            f"Всего: *{snapshot.users_total}* · "
-            f"новых: *\\+{snapshot.users_new}*"
-        ),
     ]
-
-    if snapshot.users_new > 0:
-        lines.append("")
-        lines.append(f"🆕 *{escape_md('Последние')}:*")
-        if snapshot.users_new_labels:
-            for label in snapshot.users_new_labels:
-                lines.append(f"• {escape_md(label)}")
-        else:
-            lines.append(f"• _{escape_md('без @username в выборке')}_")
-        hidden_users = snapshot.users_new - len(snapshot.users_new_labels)
-        if hidden_users > 0:
-            lines.append(f"_…{escape_md(f'и ещё {hidden_users}')}_")
-
-    lines.extend(
-        [
-            "",
-            "📰 *Темы*",
-            f"Всего: *{snapshot.topics_total}* · новых: *\\+{snapshot.topics_new}*",
-        ]
-    )
-
-    if snapshot.topics_new > 0:
-        lines.append(f"✅ Активных: *{snapshot.topics_new_active}*")
-        _append_topic_samples(
-            lines,
-            topics_new=snapshot.topics_new,
-            prompts=snapshot.topics_new_samples,
-        )
+    if snapshot.users_new_labels:
+        for label in snapshot.users_new_labels:
+            lines.append(f"• {escape_md(label)}")
     else:
-        lines.append(f"💤 _{escape_md('За период новых тем нет')}_")
+        lines.append(f"• _{escape_md('без @username в выборке')}_")
+    hidden_users = snapshot.users_new - len(snapshot.users_new_labels)
+    if hidden_users > 0:
+        lines.append(f"_…{escape_md(f'и ещё {hidden_users}')}_")
 
     text = "\n".join(lines)
     if len(text) > TELEGRAM_MESSAGE_MAX:
         return text[:TELEGRAM_MESSAGE_MAX]
     return text
+
+
+def format_topics_digest(
+    snapshot: AnalyticsSnapshot,
+    *,
+    interval_minutes: int,
+) -> str | None:
+    if snapshot.topics_new <= 0:
+        return None
+
+    lines = [
+        TAG_TOPICS,
+        "📰 *Новые темы*",
+        *_period_lines(snapshot, interval_minutes=interval_minutes),
+        f"Всего в сервисе: *{snapshot.topics_total}*",
+        f"Новых за период: *\\+{snapshot.topics_new}*",
+        f"Активных: *{snapshot.topics_new_active}*",
+        "",
+    ]
+    _append_topic_samples(
+        lines,
+        topics_new=snapshot.topics_new,
+        samples=snapshot.topics_new_samples,
+    )
+
+    text = "\n".join(lines)
+    if len(text) > TELEGRAM_MESSAGE_MAX:
+        return text[:TELEGRAM_MESSAGE_MAX]
+    return text
+
+
+def build_admin_digest_messages(
+    snapshot: AnalyticsSnapshot,
+    *,
+    interval_minutes: int,
+    feedback_rows: list[Feedback] | None = None,
+) -> list[str]:
+    """One Telegram message per category (users, topics, feedback)."""
+    messages: list[str] = []
+    users_text = format_users_digest(snapshot, interval_minutes=interval_minutes)
+    if users_text:
+        messages.append(users_text)
+    topics_text = format_topics_digest(snapshot, interval_minutes=interval_minutes)
+    if topics_text:
+        messages.append(topics_text)
+    feedback_text = format_feedback_digest(list(feedback_rows or ()))
+    if feedback_text:
+        messages.append(feedback_text)
+    return messages
+
+
+# Backward-compatible helper for tests
+def format_admin_report(
+    snapshot: AnalyticsSnapshot,
+    *,
+    interval_minutes: int,
+    feedback_rows: list[Feedback] | None = None,
+) -> str:
+    parts = build_admin_digest_messages(
+        snapshot,
+        interval_minutes=interval_minutes,
+        feedback_rows=feedback_rows,
+    )
+    return "\n\n---\n\n".join(parts) if parts else ""

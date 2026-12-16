@@ -10,6 +10,8 @@ from searchik.topics.constants import (
     MAX_TOPIC_PROMPT_LENGTH,
     MIN_TOPIC_INTERVAL_HOURS,
     MIN_TOPIC_PROMPT_LENGTH,
+    TERSE_TOPIC_MAX_CHARS,
+    TERSE_TOPIC_MAX_WORDS,
     TOPIC_CATEGORY_TAGS,
 )
 from searchik.exceptions import ValidationError
@@ -47,6 +49,19 @@ def validate_interval_hours(interval_hours: int) -> int:
             f"{MIN_TOPIC_INTERVAL_HOURS} and {MAX_TOPIC_INTERVAL_HOURS}"
         )
     return value
+
+
+def is_terse_topic_prompt(prompt: str) -> bool:
+    """True when the user gave a short label (e.g. «Йога», «Спорт») not a full brief."""
+    trimmed = prompt.strip()
+    if not trimmed:
+        return False
+    words = trimmed.split()
+    if len(words) == 1:
+        return True
+    if len(words) <= TERSE_TOPIC_MAX_WORDS and len(trimmed) <= TERSE_TOPIC_MAX_CHARS:
+        return True
+    return False
 
 
 def validate_topic_prompt(prompt: str) -> str:

@@ -23,6 +23,10 @@ class AuthError(DomainError):
     pass
 
 
+class ForbiddenError(DomainError):
+    pass
+
+
 class SearchError(DomainError):
     pass
 
@@ -42,6 +46,8 @@ def http_from_domain(exc: Exception) -> HTTPException:
         )
     if isinstance(exc, AuthError):
         return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc))
+    if isinstance(exc, ForbiddenError):
+        return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     if isinstance(exc, SearchError):
         detail = str(exc)
         code = (

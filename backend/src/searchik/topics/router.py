@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, status
 
+from searchik.auth.admins import require_admin_user
 from searchik.logging import get_logger
 from searchik.dependencies import (
     AppClock,
@@ -16,16 +17,7 @@ from searchik.dependencies import (
 from searchik.entities import Topic
 from searchik.exceptions import DomainError, http_from_domain
 from searchik.topics import service as topics_service
-from searchik.topics.schemas import (
-    TopicCreate,
-    TopicNotifyOut,
-    TopicNotifyRequest,
-    TopicOut,
-    TopicPreviewOut,
-    TopicPreviewRequest,
-    TopicRunOut,
-    TopicUpdate,
-)
+from searchik.topics.schemas import TopicCreate, TopicOut, TopicUpdate
 
 logger = get_logger(__name__)
 
@@ -43,46 +35,6 @@ async def list_topics(
 ) -> list[TopicOut]:
     items = await topics_service.list_topics(topic_repo, user)
     return [_topic_out(item) for item in items]
-
-
-@router.post("/preview", response_model=TopicPreviewOut)
-async def preview_topic(
-    body: TopicPreviewRequest,
-    user: CurrentUser,
-    search: AppSearch,
-) -> TopicPreviewOut:
-    try:
-        result = await topics_service.find_now(
-            search=search,
-            prompt=body.prompt,
-            with_conclusions=body.with_conclusions,
-            with_sources=body.with_sources,
-            with_emojis=body.with_emojis,
-        )
-    except DomainError as exc:
-        logger.exception("Preview search failed user_id=%s", user.id)
-        raise http_from_domain(exc) from exc
-    return TopicPreviewOut(snapshot=result.snapshot, notified=result.notified)
-
-
-@router.post("/notify", response_model=TopicNotifyOut)
-async def notify_topic_text(
-    body: TopicNotifyRequest,
-    user: CurrentUser,
-    notifier: AppNotifier,
-    format_found: FormatFoundFn,
-) -> TopicNotifyOut:
-    try:
-        await topics_service.send_found_text(
-            notifier=notifier,
-            user=user,
-            prompt=body.prompt,
-            text=body.text,
-            format_found=format_found,
-        )
-    except DomainError as exc:
-        raise http_from_domain(exc) from exc
-    return TopicNotifyOut(notified=True)
 
 
 @router.post("", response_model=TopicOut, status_code=status.HTTP_201_CREATED)
@@ -104,7 +56,6 @@ async def create_topic(
             user=user,
             prompt=body.prompt,
             interval_hours=body.interval_hours,
-            initial_snapshot=body.initial_snapshot,
             with_conclusions=body.with_conclusions,
             with_sources=body.with_sources,
             with_emojis=body.with_emojis,
@@ -128,6 +79,7 @@ async def run_topic_now(
     format_update: FormatUpdateFn,
 ) -> TopicOut:
     try:
+        require_admin_user(user)
         topic = await topics_service.run_topic_now(
             topic_repo=topic_repo,
             user_repo=user_repo,
@@ -205,19 +157,3 @@ async def delete_topic(
         await topics_service.delete_topic(topic_repo, user, topic_id)
     except DomainError as exc:
         raise http_from_domain(exc) from exc
-
-
-@router.get("/{topic_id}/runs", response_model=list[TopicRunOut])
-async def list_topic_runs(
-    topic_id: int,
-    user: CurrentUser,
-    topic_repo: TopicRepo,
-    limit: int = Query(default=20, ge=1, le=100),
-) -> list[TopicRunOut]:
-    try:
-        runs = await topics_service.list_topic_runs(
-            topic_repo, user, topic_id, limit=limit
-        )
-    except DomainError as exc:
-        raise http_from_domain(exc) from exc
-    return [TopicRunOut.model_validate(run, from_attributes=True) for run in runs]

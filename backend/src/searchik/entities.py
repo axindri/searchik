@@ -18,7 +18,6 @@ class User:
     quiet_hours_enabled: bool = False
     quiet_start_minute: int = 23 * 60
     quiet_end_minute: int = 8 * 60
-    quiet_hours_mode: str = "silent"
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -32,7 +31,7 @@ class Topic:
     category_tag: str | None = None
     is_active: bool = True
     with_conclusions: bool = False
-    with_sources: bool = False
+    with_sources: bool = True
     with_emojis: bool = False
     last_run_at: datetime | None = None
     next_run_at: datetime | None = None

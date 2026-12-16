@@ -54,7 +54,7 @@ class SqlAlchemyTopicRepository:
         initial_snapshot: str | None,
         now: datetime,
         with_conclusions: bool = False,
-        with_sources: bool = False,
+        with_sources: bool = True,
         with_emojis: bool = False,
         category_tag: str | None = None,
     ) -> Topic:

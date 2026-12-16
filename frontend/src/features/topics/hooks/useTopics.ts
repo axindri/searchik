@@ -17,11 +17,10 @@ import {
 } from "@/shared/config/constants";
 import { useActionLock } from "@/shared/hooks/useActionLock";
 import {
+  topicCategoryDefaultPrompt,
   type TopicCategoryTag,
-  type TopicTemplateDef,
-  TOPIC_CATEGORIES,
 } from "@/shared/config/topicCategories";
-import { fromIntervalHours, sliderBounds, toIntervalHours } from "@/shared/lib/interval";
+import { sliderBounds, toIntervalHours } from "@/shared/lib/interval";
 import { appToast } from "@/shared/lib/toast";
 import type { TopicEditDraft } from "@/features/topics/components/TopicEditSheet";
 import type { IntervalUnit, Topic } from "@/shared/model/types";
@@ -44,10 +43,9 @@ export function useTopics(initData: string) {
   const [unit, setUnit] = useState<IntervalUnit>("hours");
   const [unitValue, setUnitValue] = useState(1);
   const [withConclusions, setWithConclusions] = useState(false);
-  const [withSources, setWithSources] = useState(false);
+  const [withSources, setWithSources] = useState(true);
   const [withEmojis, setWithEmojis] = useState(false);
   const [categoryTag, setCategoryTag] = useState<TopicCategoryTag | null>(null);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [editingTopic, setEditingTopic] = useState<Topic | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editSaving, setEditSaving] = useState(false);
@@ -70,36 +68,21 @@ export function useTopics(initData: string) {
     setUnit(next);
     const nextBounds = sliderBounds(next);
     setUnitValue((prev) => Math.min(Math.max(prev, nextBounds.min), nextBounds.max));
-    setSelectedTemplateId(null);
   }
 
   function onCategoryChange(next: TopicCategoryTag | null) {
     setCategoryTag(next);
-    setSelectedTemplateId(null);
+    if (next) {
+      const draft = topicCategoryDefaultPrompt(next);
+      if (draft) {
+        setPrompt(draft);
+      }
+    }
   }
 
   function clearCreatePrompt() {
     setPrompt("");
-    setSelectedTemplateId(null);
   }
-
-  function applyTopicTemplate(template: TopicTemplateDef, tag: TopicCategoryTag) {
-    const { unit: nextUnit, unitValue: nextUnitValue } = fromIntervalHours(
-      template.intervalHours,
-    );
-    setCategoryTag(tag);
-    setSelectedTemplateId(template.id);
-    setPrompt(template.prompt);
-    setUnit(nextUnit);
-    setUnitValue(nextUnitValue);
-    setWithConclusions(template.withConclusions);
-    setWithSources(template.withSources);
-    setWithEmojis(template.withEmojis);
-  }
-
-  const activeCategory = categoryTag
-    ? (TOPIC_CATEGORIES.find((item) => item.tag === categoryTag) ?? null)
-    : null;
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -159,10 +142,9 @@ export function useTopics(initData: string) {
         setTopics((prev) => [created, ...prev]);
         setPrompt("");
         setWithConclusions(false);
-        setWithSources(false);
+        setWithSources(true);
         setWithEmojis(false);
         setCategoryTag(null);
-        setSelectedTemplateId(null);
         setTab("list");
       } catch (err) {
         const message = err instanceof Error ? err.message : "";
@@ -182,45 +164,6 @@ export function useTopics(initData: string) {
   async function toggleActive(topic: Topic) {
     try {
       const updated = await updateTopic(topic.id, { is_active: !topic.is_active }, authInitData);
-      setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-    } catch (err) {
-      appToast.errorFrom(copy.saveFailed, err);
-    }
-  }
-
-  async function toggleConclusions(topic: Topic) {
-    try {
-      const updated = await updateTopic(
-        topic.id,
-        { with_conclusions: !topic.with_conclusions },
-        authInitData,
-      );
-      setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-    } catch (err) {
-      appToast.errorFrom(copy.saveFailed, err);
-    }
-  }
-
-  async function toggleSources(topic: Topic) {
-    try {
-      const updated = await updateTopic(
-        topic.id,
-        { with_sources: !topic.with_sources },
-        authInitData,
-      );
-      setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-    } catch (err) {
-      appToast.errorFrom(copy.saveFailed, err);
-    }
-  }
-
-  async function toggleEmojis(topic: Topic) {
-    try {
-      const updated = await updateTopic(
-        topic.id,
-        { with_emojis: !topic.with_emojis },
-        authInitData,
-      );
       setTopics((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     } catch (err) {
       appToast.errorFrom(copy.saveFailed, err);
@@ -321,44 +264,23 @@ export function useTopics(initData: string) {
     onTabChange,
     onSubmit,
     toggleActive,
-    toggleConclusions,
-    toggleSources,
-    toggleEmojis,
     removeTopic,
     onRunNow,
     onSendSnapshot,
     switchUnit,
-    onUnitValueChange: (value: number) => {
-      setUnitValue(value);
-      setSelectedTemplateId(null);
-    },
-    onWithConclusionsChange: (value: boolean) => {
-      setWithConclusions(value);
-      setSelectedTemplateId(null);
-    },
-    onWithSourcesChange: (value: boolean) => {
-      setWithSources(value);
-      setSelectedTemplateId(null);
-    },
-    onWithEmojisChange: (value: boolean) => {
-      setWithEmojis(value);
-      setSelectedTemplateId(null);
-    },
+    onUnitValueChange: setUnitValue,
+    onWithConclusionsChange: setWithConclusions,
+    onWithSourcesChange: setWithSources,
+    onWithEmojisChange: setWithEmojis,
     categoryTag,
-    activeCategory,
-    selectedTemplateId,
     onCategoryChange,
-    applyTopicTemplate,
     editingTopic,
     editOpen,
     editSaving,
     openTopicEdit,
     setEditOpen,
     saveTopicEdit,
-    onPromptChange: (value: string) => {
-      setPrompt(value);
-      setSelectedTemplateId(null);
-    },
+    onPromptChange: setPrompt,
     clearCreatePrompt,
   };
 }

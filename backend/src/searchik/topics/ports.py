@@ -19,7 +19,6 @@ class UserRepository(Protocol):
         quiet_hours_enabled: bool | None = None,
         quiet_start_minute: int | None = None,
         quiet_end_minute: int | None = None,
-        quiet_hours_mode: str | None = None,
     ) -> User | None: ...
 
 
@@ -94,6 +93,7 @@ class SearchPort(Protocol):
         with_conclusions: bool = False,
         with_sources: bool = False,
         with_emojis: bool = False,
+        category_tag: str | None = None,
     ) -> str: ...
 
     async def compare_delta(
@@ -105,6 +105,7 @@ class SearchPort(Protocol):
         with_conclusions: bool = False,
         with_sources: bool = False,
         with_emojis: bool = False,
+        category_tag: str | None = None,
     ) -> DeltaResult: ...
 
 

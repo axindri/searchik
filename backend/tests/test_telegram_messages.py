@@ -31,7 +31,7 @@ def test_truncate_title_adds_ellipsis() -> None:
 
 def test_format_body_shows_source_like_conclusion() -> None:
     body = (
-        "• [05.03.2026] Fact **one**. Extra detail — источник: https://example.com/a\n"
+        "• [05.03.2026] Fact **one**. Extra detail — источник: https://www.kinopoisk.ru/film/1\n"
         "• Fact **three**. Вывод: important — источник: https://news.test/x"
     )
     out = format_result_body(body)
@@ -39,7 +39,7 @@ def test_format_body_shows_source_like_conclusion() -> None:
     assert "Extra detail" in out.replace("\\", "")
     assert "Вывод: important" in out.replace("\\", "")
     assert "Источник:" in out.replace("\\", "")
-    assert "[example\\.com](https://example.com/a)" in out
+    assert "[kinopoisk\\.ru](https://www.kinopoisk.ru/film/1)" in out
     assert "[news\\.test](https://news.test/x)" in out
     first_block, second_block = out.split("\n\n", 1)
     assert first_block.startswith("_05\\.03\\.2026_")

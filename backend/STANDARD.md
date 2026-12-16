@@ -39,7 +39,7 @@ Canonical conventions for the Python API and worker. Agents and humans should fo
 
 ### Schema changes
 
-`database.init_db()` runs `create_all` plus idempotent `ALTER TABLE … ADD COLUMN IF NOT EXISTS` (and occasional `ALTER COLUMN`) for existing deployments. Prefer additive migrations there until a dedicated migration tool is introduced.
+`database.init_db()` runs `CREATE SCHEMA IF NOT EXISTS analytics`, then `create_all` for the public app tables and for `analytics.*` worker state. Fresh DB volume or image redeploy is expected when the schema changes; no inline `ALTER` bootstrapping.
 
 ### User-visible API errors
 

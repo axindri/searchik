@@ -109,6 +109,9 @@ export function ProfileSheet({ user, initData, onUserUpdate }: Props) {
           </Avatar>
           <SheetTitle>{displayName(user)}</SheetTitle>
           {subtitle ? <SheetDescription>{subtitle}</SheetDescription> : null}
+          {user.is_admin ? (
+            <p className="text-sm font-medium text-primary">{copy.profileRoleAdmin}</p>
+          ) : null}
         </SheetHeader>
 
         <div className="flex flex-col gap-4 px-4 pb-2 pt-4">

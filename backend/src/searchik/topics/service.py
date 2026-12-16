@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 
 from searchik.logging import get_logger
-from searchik.entities import Topic, TopicRun, User
+from searchik.entities import Topic, User
 from searchik.exceptions import (
     ConflictError,
     NotFoundError,
@@ -40,10 +39,26 @@ FormatFound = Callable[[str, str], str]
 FormatUpdate = Callable[[str, str], str]
 
 
-@dataclass(frozen=True)
-class PreviewResult:
-    snapshot: str
-    notified: bool = False
+def _log_llm_topic_prompt(
+    *,
+    op: str,
+    prompt: str,
+    category_tag: str | None,
+    telegram_id: int | None,
+    user_id: int | None,
+    topic_id: int | None,
+    attempt: int | None = None,
+) -> None:
+    logger.info(
+        "LLM %s telegram_id=%s user_id=%s topic_id=%s category_tag=%s attempt=%s prompt=%r",
+        op,
+        telegram_id,
+        user_id,
+        topic_id,
+        category_tag,
+        attempt if attempt is not None else "-",
+        prompt,
+    )
 
 
 async def _search_usable_snapshot(
@@ -53,11 +68,24 @@ async def _search_usable_snapshot(
     with_conclusions: bool,
     with_sources: bool,
     with_emojis: bool,
+    category_tag: str | None = None,
+    telegram_id: int | None = None,
+    user_id: int | None = None,
+    topic_id: int | None = None,
     attempts: int = SEARCH_CREATE_ATTEMPTS,
 ) -> str:
     """Run web search with retries when the model returns a no-news-only answer."""
     last_error: ValidationError | None = None
     for attempt in range(1, attempts + 1):
+        _log_llm_topic_prompt(
+            op="search",
+            prompt=prompt,
+            category_tag=category_tag,
+            telegram_id=telegram_id,
+            user_id=user_id,
+            topic_id=topic_id,
+            attempt=attempt,
+        )
         try:
             raw = (
                 await search.search(
@@ -65,6 +93,7 @@ async def _search_usable_snapshot(
                     with_conclusions=with_conclusions,
                     with_sources=with_sources,
                     with_emojis=with_emojis,
+                    category_tag=category_tag,
                 )
             ).strip()
         except Exception as exc:
@@ -100,7 +129,7 @@ async def create_topic(
     interval_hours: int,
     initial_snapshot: str | None = None,
     with_conclusions: bool = False,
-    with_sources: bool = False,
+    with_sources: bool = True,
     with_emojis: bool = False,
     category_tag: str | None = None,
     format_found: FormatFound,
@@ -120,6 +149,10 @@ async def create_topic(
             with_conclusions=conclusions,
             with_sources=sources,
             with_emojis=emojis,
+            category_tag=tag,
+            telegram_id=user.telegram_id,
+            user_id=user.id,
+            topic_id=None,
         )
     else:
         snapshot = require_usable_search_snapshot(snapshot)
@@ -202,47 +235,6 @@ async def delete_topic(
     if topic is None:
         raise NotFoundError("Topic not found")
     await topic_repo.delete(user.id, topic_id)
-
-
-async def list_topic_runs(
-    topic_repo: TopicRepository, user: User, topic_id: int, *, limit: int = 20
-) -> list[TopicRun]:
-    topic = await topic_repo.get_for_user(user.id, topic_id)
-    if topic is None:
-        raise NotFoundError("Topic not found")
-    return await topic_repo.list_runs(user.id, topic_id, limit=limit)
-
-
-async def find_now(
-    *,
-    search: SearchPort,
-    prompt: str,
-    with_conclusions: bool = False,
-    with_sources: bool = False,
-    with_emojis: bool = False,
-) -> PreviewResult:
-    trimmed = validate_topic_prompt(prompt)
-    snapshot = await _search_usable_snapshot(
-        search,
-        trimmed,
-        with_conclusions=bool(with_conclusions),
-        with_sources=bool(with_sources),
-        with_emojis=bool(with_emojis),
-    )
-    return PreviewResult(snapshot=snapshot, notified=False)
-
-
-async def send_found_text(
-    *,
-    notifier: NotifierPort,
-    user: User,
-    prompt: str,
-    text: str,
-    format_found: FormatFound,
-) -> None:
-    sent = await notifier.send(user.telegram_id, format_found(prompt, text))
-    if not sent:
-        raise NotifyError("Failed to send Telegram message")
 
 
 async def send_topic_snapshot(
@@ -329,11 +321,20 @@ async def process_topic(
         conclusions = bool(topic.with_conclusions)
         sources = bool(topic.with_sources)
         emojis = bool(topic.with_emojis)
+        _log_llm_topic_prompt(
+            op="search",
+            prompt=topic.prompt,
+            category_tag=topic.category_tag,
+            telegram_id=topic.telegram_id,
+            user_id=topic.user_id,
+            topic_id=topic.id,
+        )
         new_snapshot = await search.search(
             topic.prompt,
             with_conclusions=conclusions,
             with_sources=sources,
             with_emojis=emojis,
+            category_tag=topic.category_tag,
         )
         if is_moderation_refusal(new_snapshot):
             return await _finish_error_run(
@@ -372,6 +373,14 @@ async def process_topic(
             )
             return topic
 
+        _log_llm_topic_prompt(
+            op="delta",
+            prompt=topic.prompt,
+            category_tag=topic.category_tag,
+            telegram_id=topic.telegram_id,
+            user_id=topic.user_id,
+            topic_id=topic.id,
+        )
         delta = await search.compare_delta(
             user_prompt=topic.prompt,
             previous_snapshot=previous,
@@ -379,6 +388,7 @@ async def process_topic(
             with_conclusions=conclusions,
             with_sources=sources,
             with_emojis=emojis,
+            category_tag=topic.category_tag,
         )
 
         has_updates = bool(

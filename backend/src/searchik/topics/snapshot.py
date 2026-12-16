@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
+from searchik.topics.source_urls import sanitize_source_url
+
 
 _BULLET_PREFIX_RE = re.compile(r"^(?:•|\*(?!\*)|[+\-–—]|\d+[.)])\s+")
 _DATE_BRACKET_RE = re.compile(r"^\[([^\]]+)\]\s*")
@@ -106,7 +108,7 @@ def parse_snapshot(text: str) -> ParsedSnapshot:
             source = source_match.group(1).strip()
             url_match = _URL_RE.search(source)
             if url_match:
-                source_url = url_match.group(0).rstrip(".,);]")
+                source_url = sanitize_source_url(url_match.group(0))
                 source_label = source[: url_match.start()].strip() or None
             else:
                 source_label = source or None
@@ -114,7 +116,7 @@ def parse_snapshot(text: str) -> ParsedSnapshot:
             url_match = _URL_RE.search(line)
             if url_match:
                 fact = line[: url_match.start()].strip().rstrip("—-– ")
-                source_url = url_match.group(0).rstrip(".,);]")
+                source_url = sanitize_source_url(url_match.group(0))
             else:
                 fact = line
 

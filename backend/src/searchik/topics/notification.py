@@ -18,7 +18,4 @@ async def send_auto_notification(
     text: str,
 ) -> bool:
     mode = resolve_notification_delivery(user, clock.now()) if user else "normal"
-    if mode == "skip":
-        logger.info("Skipped auto notification during quiet hours chat_id=%s", chat_id)
-        return False
     return await notifier.send(chat_id, text, silent=(mode == "silent"))

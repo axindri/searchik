@@ -1,3 +1,5 @@
+import { sanitizeSourceUrl } from "@/shared/lib/sourceUrl";
+
 export type SnapshotItem = {
   fact: string;
   date: string | null;
@@ -111,7 +113,7 @@ export function parseSnapshot(text: string): ParsedSnapshot {
       const source = sourceMatch[1]?.trim() ?? "";
       const urlMatch = source.match(URL_RE);
       if (urlMatch && urlMatch.index !== undefined) {
-        sourceUrl = urlMatch[0].replace(/[.,);]+$/, "");
+        sourceUrl = sanitizeSourceUrl(urlMatch[0]);
         sourceLabel = source.slice(0, urlMatch.index).trim() || null;
       } else {
         sourceLabel = source || null;
@@ -120,7 +122,7 @@ export function parseSnapshot(text: string): ParsedSnapshot {
       const urlMatch = line.match(URL_RE);
       if (urlMatch && urlMatch.index !== undefined) {
         fact = line.slice(0, urlMatch.index).trim().replace(/[—\-–\s]+$/, "");
-        sourceUrl = urlMatch[0].replace(/[.,);]+$/, "");
+        sourceUrl = sanitizeSourceUrl(urlMatch[0]);
       }
     }
 
