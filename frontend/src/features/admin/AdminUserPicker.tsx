@@ -5,12 +5,17 @@ import { copy } from "@/shared/config/copy";
 import { displayNameFromParts } from "@/shared/lib/userDisplay";
 import type { AdminUser } from "@/shared/model/types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
-import { Item, ItemContent, ItemGroup, ItemTitle } from "@/shared/ui/item";
-import { iconMonoClass } from "@/shared/ui/app-icon";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/shared/ui/item";
 
 type Props = {
   initData: string;
@@ -63,30 +68,33 @@ export function AdminUserPicker({ initData, value, onChange }: Props) {
     <Field>
       <FieldLabel>{copy.adminFilterUser}</FieldLabel>
       {value ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary" className="gap-1.5 py-1.5 pe-1 ps-2 text-sm font-normal">
-            <Avatar className="size-6">
-              {value.photo_url ? <AvatarImage src={value.photo_url} alt="" /> : null}
-              <AvatarFallback className="text-[10px]">
-                {displayNameFromParts(value).slice(0, 2)}
-              </AvatarFallback>
-            </Avatar>
-            <span className="max-w-[12rem] truncate">{displayNameFromParts(value)}</span>
+        <Item variant="outline" size="sm">
+          <Avatar className="size-10">
+            {value.photo_url ? <AvatarImage src={value.photo_url} alt="" /> : null}
+            <AvatarFallback>{displayNameFromParts(value).slice(0, 2)}</AvatarFallback>
+          </Avatar>
+          <ItemContent className="min-w-0">
+            <ItemTitle className="truncate">{displayNameFromParts(value)}</ItemTitle>
+            <ItemDescription className="tabular-nums">
+              Telegram ID {value.telegram_id}
+            </ItemDescription>
+          </ItemContent>
+          <ItemActions>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-7 shrink-0"
+              className="size-9"
               aria-label={copy.adminFilterUserClear}
               onClick={() => {
                 onChange(null);
                 setQuery("");
               }}
             >
-              <X className={iconMonoClass} />
+              <X aria-hidden />
             </Button>
-          </Badge>
-        </div>
+          </ItemActions>
+        </Item>
       ) : (
         <>
           <Input
@@ -102,7 +110,7 @@ export function AdminUserPicker({ initData, value, onChange }: Props) {
           />
           <FieldDescription>{copy.adminPickUserHint}</FieldDescription>
           {showSuggestions ? (
-            <ItemGroup className="rounded-lg border border-border bg-card p-1">
+            <ItemGroup className="rounded-xl border border-border bg-muted/30 p-1">
               {suggestions.map((user) => (
                 <Item
                   key={user.id}
@@ -117,17 +125,17 @@ export function AdminUserPicker({ initData, value, onChange }: Props) {
                     setFocused(false);
                   }}
                 >
-                  <Avatar className="size-8">
+                  <Avatar className="size-9">
                     {user.photo_url ? <AvatarImage src={user.photo_url} alt="" /> : null}
                     <AvatarFallback className="text-xs">
                       {displayNameFromParts(user).slice(0, 2)}
                     </AvatarFallback>
                   </Avatar>
                   <ItemContent>
-                    <ItemTitle className="text-sm">{displayNameFromParts(user)}</ItemTitle>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      tg {user.telegram_id}
-                    </span>
+                    <ItemTitle>{displayNameFromParts(user)}</ItemTitle>
+                    <ItemDescription className="tabular-nums">
+                      Telegram ID {user.telegram_id}
+                    </ItemDescription>
                   </ItemContent>
                 </Item>
               ))}

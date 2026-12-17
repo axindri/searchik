@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage";
 import { AppHeader } from "@/features/layout/AppHeader";
 import { useSession } from "@/features/session/useSession";
@@ -19,7 +19,6 @@ function canAccessAdmin(user: NonNullable<ReturnType<typeof useSession>["user"]>
 
 function AppRoutes() {
   const { user, setUser, initData } = useSession();
-  const navigate = useNavigate();
 
   if (!user) {
     return null;
@@ -50,13 +49,7 @@ function AppRoutes() {
           />
           <Route
             path="/admin"
-            element={
-              <AdminPage
-                initData={initData}
-                canAccessAdmin={adminAccess}
-                onBack={() => navigate("/topics")}
-              />
-            }
+            element={<AdminPage initData={initData} canAccessAdmin={adminAccess} />}
           />
           <Route path="/feedback" element={<FeedbackPage initData={initData} />} />
           <Route path="*" element={<Navigate to="/" replace />} />

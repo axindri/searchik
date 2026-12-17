@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Trash2, Users } from "lucide-react";
+import { Inbox, Search, Trash2, Users } from "lucide-react";
 import { AdminTopicCard } from "@/features/admin/AdminTopicCard";
 import { AdminUserPicker } from "@/features/admin/AdminUserPicker";
 import { adminTopicToTopic } from "@/features/admin/adminTopic";
@@ -34,9 +34,22 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Card, CardFooter, CardHeader } from "@/shared/ui/card";
-import { Empty } from "@/shared/ui/empty";
-import { Field, FieldLabel } from "@/shared/ui/field";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/shared/ui/empty";
+import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { PageLayout } from "@/shared/ui/page-layout";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -49,10 +62,9 @@ const PAGE_SIZE = 20;
 type Props = {
   initData: string;
   canAccessAdmin: boolean;
-  onBack: () => void;
 };
 
-export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
+export function AdminPage({ initData, canAccessAdmin }: Props) {
   const [tab, setTab] = useState<"topics" | "users">("topics");
   const [filterUser, setFilterUser] = useState<AdminUser | null>(null);
   const [topicQuery, setTopicQuery] = useState("");
@@ -74,7 +86,7 @@ export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    const timer = window.setInterval(() => setNowMs(Date.now()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -223,40 +235,44 @@ export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
   }
 
   return (
-    <PageLayout className="flex flex-col gap-5 py-4">
-      <div className="flex flex-col gap-1">
-        <Button
-          type="button"
-          variant="link"
-          className="h-auto w-fit px-0 text-muted-foreground"
-          onClick={onBack}
-        >
-          {copy.back}
-        </Button>
-        <h1 className="text-xl font-semibold">{copy.adminTitle}</h1>
-      </div>
-
+    <PageLayout className="flex flex-col gap-6 py-6">
       <Tabs
         value={tab}
         onValueChange={(v) => setTab(v as "topics" | "users")}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-6"
       >
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="topics">{copy.adminTabTopics}</TabsTrigger>
           <TabsTrigger value="users">{copy.adminTabUsers}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="topics" className="mt-0 flex flex-col gap-4">
-          <AdminUserPicker initData={initData} value={filterUser} onChange={setFilterUser} />
-          <Field>
-            <FieldLabel>{copy.adminSearchTopics}</FieldLabel>
-            <Input
-              value={topicQuery}
-              onChange={(e) => setTopicQuery(e.target.value)}
-              placeholder={copy.adminSearchTopics}
-              aria-label={copy.adminSearchTopics}
-            />
-          </Field>
+        <TabsContent value="topics" className="mt-0 flex flex-col gap-6">
+          <Card size="sm">
+            <CardHeader className="pb-0">
+              <CardTitle>{copy.adminFiltersTitle}</CardTitle>
+              <CardDescription>{copy.adminSubtitle}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup>
+                <AdminUserPicker initData={initData} value={filterUser} onChange={setFilterUser} />
+                <Field>
+                  <FieldLabel htmlFor="admin-topic-search">{copy.adminSearchTopics}</FieldLabel>
+                  <Input
+                    id="admin-topic-search"
+                    value={topicQuery}
+                    onChange={(e) => setTopicQuery(e.target.value)}
+                    placeholder={copy.adminSearchTopics}
+                  />
+                </Field>
+              </FieldGroup>
+            </CardContent>
+          </Card>
+
+          {!topicsLoading && topics.length > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {topicsTotal} {copy.adminTopicsFound}
+            </p>
+          ) : null}
 
           {topicsLoading && topics.length === 0 ? (
             <div className="flex flex-col gap-4">
@@ -264,8 +280,24 @@ export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
               <Skeleton className="h-48 w-full rounded-2xl" />
             </div>
           ) : null}
+
           {!topicsLoading && topics.length === 0 ? (
-            <Empty className="py-8">{copy.adminEmptyTopics}</Empty>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Inbox aria-hidden />
+                </EmptyMedia>
+                <EmptyTitle>{copy.adminEmptyTopics}</EmptyTitle>
+                <EmptyDescription>
+                  {filterUser || debouncedTopicQ ? copy.adminEmptyTopicsHint : copy.onboardingTagline}
+                </EmptyDescription>
+              </EmptyHeader>
+              {filterUser ? (
+                <Button type="button" variant="secondary" onClick={() => setFilterUser(null)}>
+                  {copy.adminFilterUserClear}
+                </Button>
+              ) : null}
+            </Empty>
           ) : null}
 
           <div className="flex flex-col gap-4">
@@ -291,6 +323,7 @@ export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
             <Button
               type="button"
               variant="outline"
+              className="min-h-11 w-full"
               disabled={topicsLoading}
               onClick={() => void loadTopics(topics.length, true)}
             >
@@ -300,40 +333,63 @@ export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="users" className="mt-0 flex flex-col gap-4">
-          <Field>
-            <FieldLabel>{copy.adminSearchUsers}</FieldLabel>
-            <Input
-              value={userQuery}
-              onChange={(e) => setUserQuery(e.target.value)}
-              placeholder={copy.adminSearchUsers}
-              aria-label={copy.adminSearchUsers}
-            />
-          </Field>
+        <TabsContent value="users" className="mt-0 flex flex-col gap-6">
+          <Card size="sm">
+            <CardHeader className="pb-0">
+              <CardTitle>{copy.adminSearchUsers}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Field>
+                <FieldLabel htmlFor="admin-user-search" className="sr-only">
+                  {copy.adminSearchUsers}
+                </FieldLabel>
+                <Input
+                  id="admin-user-search"
+                  value={userQuery}
+                  onChange={(e) => setUserQuery(e.target.value)}
+                  placeholder={copy.adminSearchUsers}
+                />
+              </Field>
+            </CardContent>
+          </Card>
+
+          {!usersLoading && users.length > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {usersTotal} {copy.adminTopicsFound}
+            </p>
+          ) : null}
 
           {usersLoading && users.length === 0 ? (
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-28 w-full rounded-xl" />
-              <Skeleton className="h-28 w-full rounded-xl" />
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-32 w-full rounded-2xl" />
+              <Skeleton className="h-32 w-full rounded-2xl" />
             </div>
           ) : null}
+
           {!usersLoading && users.length === 0 ? (
-            <Empty className="py-8">{copy.adminEmptyUsers}</Empty>
+            <Empty className="border border-dashed">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Search aria-hidden />
+                </EmptyMedia>
+                <EmptyTitle>{copy.adminEmptyUsers}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
           ) : null}
 
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {users.map((user) => (
               <Card key={user.id}>
                 <CardHeader className="flex flex-row items-start gap-3 space-y-0">
-                  <Avatar className="size-11">
+                  <Avatar className="size-11 shrink-0">
                     {user.photo_url ? <AvatarImage src={user.photo_url} alt="" /> : null}
                     <AvatarFallback>{displayNameFromParts(user).slice(0, 2)}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{displayNameFromParts(user)}</p>
-                    <p className="text-sm tabular-nums text-muted-foreground">
+                    <CardTitle className="truncate">{displayNameFromParts(user)}</CardTitle>
+                    <CardDescription className="tabular-nums">
                       Telegram ID {user.telegram_id}
-                    </p>
+                    </CardDescription>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Badge variant="secondary">
                         {user.topic_count} {copy.adminUserTopics}
@@ -347,13 +403,13 @@ export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
                   </div>
                 </CardHeader>
                 <CardFooter className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" onClick={() => showUserTopics(user)}>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => showUserTopics(user)}>
                     <Users data-icon="inline-start" className={iconMonoClass} />
                     {copy.adminTabTopics}
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button type="button" size="sm" variant="destructive">
+                      <Button type="button" size="sm" variant="outline">
                         <Trash2 data-icon="inline-start" className={iconMonoClass} />
                         {copy.adminDeleteUserShort}
                       </Button>
@@ -383,6 +439,7 @@ export function AdminPage({ initData, canAccessAdmin, onBack }: Props) {
             <Button
               type="button"
               variant="outline"
+              className="min-h-11 w-full"
               disabled={usersLoading}
               onClick={() => void loadUsers(users.length, true)}
             >

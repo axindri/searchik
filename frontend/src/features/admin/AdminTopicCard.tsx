@@ -125,8 +125,8 @@ export function AdminTopicCard({
     <Card className="gap-2">
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
         <div className="min-w-0 flex-1">
-          <Badge variant="outline" className="mb-2 max-w-full font-normal">
-            <span className="truncate">{ownerLabel}</span>
+          <Badge variant="secondary" className="mb-2 max-w-full truncate font-normal">
+            {ownerLabel}
           </Badge>
           {promptIsLong ? (
             <Accordion type="single" collapsible className="w-full">
