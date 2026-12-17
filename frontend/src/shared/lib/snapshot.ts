@@ -18,6 +18,19 @@ const DATE_BRACKET_RE = /^\[([^\]]+)\]\s*/;
 const SOURCE_RE = /\s+[—\-–]\s*источник\s*:\s*(.+)$/i;
 const URL_RE = /https?:\/\/[^\s<>\]]+/i;
 const CONCLUSION_RE = /(?:^|[.!?]\s+|;\s+)Вывод:\s*(.+)$/i;
+const INLINE_BOLD_RE = /\*\*(.+?)\*\*/g;
+
+function stripInlineBold(text: string): string {
+  let out = text;
+  for (let i = 0; i < 8; i += 1) {
+    const next = out.replace(INLINE_BOLD_RE, "$1");
+    if (next === out) {
+      break;
+    }
+    out = next;
+  }
+  return out.replace(/\*\*/g, "");
+}
 const SNAPSHOT_DATE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/;
 
 function parseItemDate(value: string | null): number | null {
@@ -72,9 +85,10 @@ export function splitConclusion(fact: string): {
   if (!match || match.index === undefined) {
     return { fact: text, conclusion: null };
   }
+  const rawConclusion = match[1]?.trim() || null;
   return {
     fact: text.slice(0, match.index).replace(/[ .;:]+$/, ""),
-    conclusion: match[1]?.trim() || null,
+    conclusion: rawConclusion ? stripInlineBold(rawConclusion) : null,
   };
 }
 

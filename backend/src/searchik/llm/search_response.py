@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from searchik.llm.prompts import NO_NEWS_EXACT
+from searchik.topics.snapshot import strip_inline_bold
 
 _JSON_FENCE_RE = re.compile(r"^```(?:json)?\s*", re.IGNORECASE)
 _JSON_FENCE_TAIL_RE = re.compile(r"\s*```\s*$")
@@ -122,6 +123,8 @@ def render_search_json_to_snapshot(
         date_part = f"[{item.date}] " if item.date else ""
         body = item.title
         summary = (item.summary or "").strip()
+        if with_conclusions:
+            summary = strip_inline_bold(summary)
         if summary and summary.lower() not in body.lower():
             if with_conclusions:
                 body = f"{body}. Вывод: {summary}"

@@ -6,7 +6,7 @@ import httpx
 
 from searchik.logging import get_logger
 from searchik.config import get_settings
-from searchik.topics.snapshot import parse_snapshot
+from searchik.topics.snapshot import parse_snapshot, strip_inline_bold
 
 logger = get_logger(__name__)
 
@@ -97,7 +97,7 @@ def _normalize_conclusion_text(text: str) -> str:
 
 
 def _blockquote(text: str) -> str:
-    content = _normalize_conclusion_text(text)
+    content = strip_inline_bold(_normalize_conclusion_text(text))
     if not content:
         return ""
     return f">{escape_md(content)}"
@@ -108,7 +108,7 @@ def _format_item_source(item) -> str | None:
         return None
     label = _source_link_label(item.source_label, item.source_url)
     link = _inline_link(label, item.source_url)
-    return f"_{escape_md('→ ')}{link}_"
+    return f"_{link}_"
 
 
 def _format_item_block(item) -> str:

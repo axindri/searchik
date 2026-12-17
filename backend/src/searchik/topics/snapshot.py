@@ -18,6 +18,18 @@ _CONCLUSION_RE = re.compile(
     r"(?:^|[.!?]\s+|;\s+)Вывод:\s*(.+)$",
     re.IGNORECASE,
 )
+_INLINE_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+
+
+def strip_inline_bold(text: str) -> str:
+    """Remove **markers**; used for conclusions shown as plain blockquotes."""
+    out = text
+    while True:
+        replaced = _INLINE_BOLD_RE.sub(r"\1", out)
+        if replaced == out:
+            break
+        out = replaced
+    return out.replace("**", "")
 
 
 @dataclass(frozen=True)
@@ -73,9 +85,12 @@ def split_conclusion(fact: str) -> tuple[str, str | None]:
     conclusion_match = _CONCLUSION_RE.search(text)
     if not conclusion_match:
         return text, None
-    conclusion = conclusion_match.group(1).strip() or None
+    raw_conclusion = conclusion_match.group(1).strip() or None
+    conclusion = (
+        strip_inline_bold(raw_conclusion) if raw_conclusion else None
+    )
     body = text[: conclusion_match.start()].rstrip(" .;:")
-    return body, conclusion
+    return body, conclusion or None
 
 
 def parse_snapshot(text: str) -> ParsedSnapshot:

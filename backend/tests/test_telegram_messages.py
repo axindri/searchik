@@ -38,7 +38,6 @@ def test_format_body_shows_source_like_conclusion() -> None:
     assert "*one*" in out
     assert "Extra detail" in out.replace("\\", "")
     assert "important" in out.replace("\\", "")
-    assert "→" in out.replace("\\", "")
     assert "[kinopoisk\\.ru](https://www.kinopoisk.ru/film/1)" in out
     assert "[news\\.test](https://news.test/x)" in out
     first_block, second_block = out.split("\n\n", 1)
@@ -46,6 +45,14 @@ def test_format_body_shows_source_like_conclusion() -> None:
     assert "*one*" in first_block
     assert "_05\\.03\\.2026_" in first_block
     assert ">important" in second_block.replace("\\", "") or ">important" in second_block
+
+
+def test_blockquote_strips_bold_in_conclusion() -> None:
+    body = "• Headline. Вывод: тренд **BTC** держится — источник: https://x.com/a"
+    out = format_result_body(body)
+    assert "BTC" in out.replace("\\", "")
+    assert "**" not in out
+    assert r"\*\*" not in out
 
 
 def test_message_found_uses_markdownv2_heading() -> None:
@@ -57,7 +64,6 @@ def test_message_found_uses_markdownv2_heading() -> None:
     assert text.startswith("🔎 *Что нашлось*")
     assert r"_topic\!_" in text
     assert "*item*" in text
-    assert "→" in text.replace("\\", "")
     assert "[a\\.com](https://a.com/path)" in text
 
 
@@ -69,7 +75,6 @@ def test_message_update_same_body_format() -> None:
     )
     assert "✨ *Есть новое*" in text
     assert "*New*" in text
-    assert "→" in text.replace("\\", "")
     assert "[b\\.com](https://b.com/story)" in text
 
 

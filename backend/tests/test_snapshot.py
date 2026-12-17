@@ -26,6 +26,15 @@ def test_parse_inline_bold_and_conclusion() -> None:
     assert item.source_label == "КиноПоиск"
 
 
+def test_conclusion_strips_bold_markers() -> None:
+    parsed = parse_snapshot(
+        "• Факт. Вывод: рост **IMOEX** на **1,2%** — источник: https://rbc.ru/x"
+    )
+    item = parsed.items[0]
+    assert item.conclusion == "рост IMOEX на 1,2%"
+    assert "**" not in (item.conclusion or "")
+
+
 def test_sort_items_newest_first() -> None:
     parsed = parse_snapshot(
         "• [01.01.2026] Старая\n"
