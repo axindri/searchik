@@ -88,7 +88,6 @@ export const copy = {
   deleteConfirmAction: "Удалить",
   cancel: "Отмена",
   latestAnswer: "Последний ответ",
-  latestAnswerWithTime: (when: string) => `Последний ответ (${when})`,
   sources: "Источники",
   sourcePrefix: "Источник:",
   answerDateDelimiter: "·",

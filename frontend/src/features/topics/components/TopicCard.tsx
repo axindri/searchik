@@ -127,10 +127,6 @@ function TopicCardInner({
   const busyLabel = topicSearchBusyLabel(topic);
   const answer = topic.last_snapshot?.trim() ?? "";
   const answerUpdatedAt = formatMoscowDateTime(topic.last_run_at);
-  const answerSectionTitle =
-    answer && answerUpdatedAt
-      ? copy.latestAnswerWithTime(answerUpdatedAt)
-      : copy.latestAnswer;
   const showBusy = checking || searchBusy;
   const answerContentKey = showBusy
     ? "checking"
@@ -205,7 +201,7 @@ function TopicCardInner({
         >
           <AccordionItem value="answer">
             <AccordionTrigger className="text-base leading-snug font-medium">
-              <AccordionSectionLabel icon={Newspaper}>{answerSectionTitle}</AccordionSectionLabel>
+              <AccordionSectionLabel icon={Newspaper}>{copy.latestAnswer}</AccordionSectionLabel>
             </AccordionTrigger>
             <AccordionContent dynamic>
               <div
@@ -227,7 +223,14 @@ function TopicCardInner({
                     ) : null}
                   </div>
                 ) : answer ? (
-                  <TopicAnswer text={answer} withSources={topic.with_sources} />
+                  <>
+                    <TopicAnswer text={answer} withSources={topic.with_sources} />
+                    {answerUpdatedAt ? (
+                      <p className="m-0 text-xs tabular-nums text-muted-foreground">
+                        {answerUpdatedAt}
+                      </p>
+                    ) : null}
+                  </>
                 ) : searchFailed ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-sm text-destructive">
