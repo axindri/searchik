@@ -8,9 +8,10 @@ type Props = {
   user: UserProfile;
   initData: string;
   onUserUpdate: (user: UserProfile) => void;
+  showAdminLink?: boolean;
 };
 
-export function AppHeader({ user, initData, onUserUpdate }: Props) {
+export function AppHeader({ user, initData, onUserUpdate, showAdminLink }: Props) {
   const navigate = useNavigate();
 
   return (
@@ -31,7 +32,12 @@ export function AppHeader({ user, initData, onUserUpdate }: Props) {
             draggable={false}
           />
         </button>
-        <ProfileSheet user={user} initData={initData} onUserUpdate={onUserUpdate} />
+        <ProfileSheet
+          user={user}
+          initData={initData}
+          onUserUpdate={onUserUpdate}
+          showAdminLink={showAdminLink}
+        />
       </div>
       <Separator />
     </header>

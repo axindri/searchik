@@ -1,9 +1,10 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { OnboardingPage } from "@/features/onboarding/OnboardingPage";
 import { AppHeader } from "@/features/layout/AppHeader";
 import { useSession } from "@/features/session/useSession";
 import { FeedbackPage } from "@/features/feedback/FeedbackPage";
 import { FeedbackProvider } from "@/features/feedback/feedback-context";
+import { AdminPage } from "@/features/admin/AdminPage";
 import { TopicsPage } from "@/features/topics/TopicsPage";
 import { TELEGRAM_BOT_URL } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
@@ -12,8 +13,61 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 
+function canAccessAdmin(user: NonNullable<ReturnType<typeof useSession>["user"]>) {
+  return Boolean(user.is_admin) || user.username?.toLowerCase() === "debug_user";
+}
+
+function AppRoutes() {
+  const { user, setUser, initData } = useSession();
+  const navigate = useNavigate();
+
+  if (!user) {
+    return null;
+  }
+
+  const adminAccess = canAccessAdmin(user);
+
+  return (
+    <>
+      <AppHeader
+        user={user}
+        initData={initData}
+        onUserUpdate={setUser}
+        showAdminLink={adminAccess}
+      />
+      <main>
+        <Routes>
+          <Route path="/" element={<OnboardingPage />} />
+          <Route
+            path="/topics"
+            element={
+              <TopicsPage
+                initData={initData}
+                isAdmin={Boolean(user.is_admin)}
+                isDebugUser={user.username?.toLowerCase() === "debug_user"}
+              />
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminPage
+                initData={initData}
+                canAccessAdmin={adminAccess}
+                onBack={() => navigate("/topics")}
+              />
+            }
+          />
+          <Route path="/feedback" element={<FeedbackPage initData={initData} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
+
 export function App() {
-  const { status, user, setUser, initData } = useSession();
+  const { status, user, initData } = useSession();
 
   if (status === "loading") {
     return (
@@ -48,24 +102,7 @@ export function App() {
   return (
     <FeedbackProvider initData={initData}>
       <div className="min-h-screen bg-background">
-        <AppHeader user={user} initData={initData} onUserUpdate={setUser} />
-        <main>
-          <Routes>
-            <Route path="/" element={<OnboardingPage />} />
-            <Route
-              path="/topics"
-              element={
-                <TopicsPage
-                  initData={initData}
-                  isAdmin={Boolean(user.is_admin)}
-                  isDebugUser={user.username?.toLowerCase() === "debug_user"}
-                />
-              }
-            />
-            <Route path="/feedback" element={<FeedbackPage initData={initData} />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
+        <AppRoutes />
       </div>
     </FeedbackProvider>
   );

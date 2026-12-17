@@ -36,3 +36,8 @@ def can_manual_topic_check(user: User, settings: Settings | None = None) -> bool
 def require_admin_user(user: User, settings: Settings | None = None) -> None:
     if not can_manual_topic_check(user, settings):
         raise ForbiddenError("Manual check is available for admins only")
+
+
+def require_admin_api(user: User, settings: Settings | None = None) -> None:
+    if not can_manual_topic_check(user, settings):
+        raise ForbiddenError("Admin access required")

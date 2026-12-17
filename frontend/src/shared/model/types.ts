@@ -86,3 +86,36 @@ export type UserNotificationSettingsPayload = {
   quiet_hours_start?: number;
   quiet_hours_end?: number;
 };
+
+export type AdminUser = {
+  id: number;
+  telegram_id: number;
+  username: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  photo_url: string | null;
+  is_premium: boolean;
+  quiet_hours_enabled: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+  topic_count: number;
+  active_topic_count: number;
+};
+
+export type AdminUserList = {
+  items: AdminUser[];
+  total: number;
+};
+
+export type AdminTopic = Topic & {
+  user_id: number;
+  user_telegram_id: number;
+  user_username: string | null;
+  user_first_name: string | null;
+  user_last_name: string | null;
+};
+
+export type AdminTopicList = {
+  items: AdminTopic[];
+  total: number;
+};

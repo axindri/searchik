@@ -1,5 +1,9 @@
 import { API_PATHS, DEBUG_INIT_DATA } from "@/shared/config/constants";
 import type {
+  AdminTopic,
+  AdminTopicList,
+  AdminUser,
+  AdminUserList,
   Feedback,
   FeedbackCreatePayload,
   FeedbackPreset,
@@ -117,6 +121,104 @@ export async function listFeedbackPresets(initData?: string): Promise<FeedbackPr
   return apiRequest<FeedbackPreset[]>(`${API_PATHS.feedback}/presets`, {
     initData,
     fallbackError: "Feedback presets failed",
+  });
+}
+
+export type AdminListParams = {
+  q?: string;
+  offset?: number;
+  limit?: number;
+  user_id?: number;
+};
+
+export async function adminListUsers(
+  params: AdminListParams = {},
+  initData?: string,
+): Promise<AdminUserList> {
+  const search = new URLSearchParams();
+  if (params.q?.trim()) {
+    search.set("q", params.q.trim());
+  }
+  if (params.offset != null) {
+    search.set("offset", String(params.offset));
+  }
+  if (params.limit != null) {
+    search.set("limit", String(params.limit));
+  }
+  const qs = search.toString();
+  return apiRequest<AdminUserList>(`${API_PATHS.adminUsers}${qs ? `?${qs}` : ""}`, {
+    initData,
+    fallbackError: "Admin users failed",
+  });
+}
+
+export async function adminGetUser(userId: number, initData?: string): Promise<AdminUser> {
+  return apiRequest<AdminUser>(`${API_PATHS.adminUsers}/${userId}`, {
+    initData,
+    fallbackError: "Admin user failed",
+  });
+}
+
+export async function adminDeleteUser(userId: number, initData?: string): Promise<void> {
+  await apiRequest<void>(`${API_PATHS.adminUsers}/${userId}`, {
+    method: "DELETE",
+    initData,
+    expectJson: false,
+    fallbackError: "Delete user failed",
+  });
+}
+
+export async function adminListTopics(
+  params: AdminListParams = {},
+  initData?: string,
+): Promise<AdminTopicList> {
+  const search = new URLSearchParams();
+  if (params.q?.trim()) {
+    search.set("q", params.q.trim());
+  }
+  if (params.user_id != null) {
+    search.set("user_id", String(params.user_id));
+  }
+  if (params.offset != null) {
+    search.set("offset", String(params.offset));
+  }
+  if (params.limit != null) {
+    search.set("limit", String(params.limit));
+  }
+  const qs = search.toString();
+  return apiRequest<AdminTopicList>(`${API_PATHS.adminTopics}${qs ? `?${qs}` : ""}`, {
+    initData,
+    fallbackError: "Admin topics failed",
+  });
+}
+
+export async function adminUpdateTopic(
+  topicId: number,
+  payload: TopicUpdatePayload,
+  initData?: string,
+): Promise<AdminTopic> {
+  return apiRequest<AdminTopic>(`${API_PATHS.adminTopics}/${topicId}`, {
+    method: "PATCH",
+    body: payload,
+    initData,
+    fallbackError: "Admin update topic failed",
+  });
+}
+
+export async function adminDeleteTopic(topicId: number, initData?: string): Promise<void> {
+  await apiRequest<void>(`${API_PATHS.adminTopics}/${topicId}`, {
+    method: "DELETE",
+    initData,
+    expectJson: false,
+    fallbackError: "Admin delete topic failed",
+  });
+}
+
+export async function adminRunTopicNow(topicId: number, initData?: string): Promise<AdminTopic> {
+  return apiRequest<AdminTopic>(`${API_PATHS.adminTopics}/${topicId}/run-now`, {
+    method: "POST",
+    initData,
+    fallbackError: "Admin run now failed",
   });
 }
 

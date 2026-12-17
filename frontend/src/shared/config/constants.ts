@@ -7,6 +7,8 @@ export const API_PATHS = {
   meNotificationSettings: "/api/me/notification-settings",
   topics: "/api/topics",
   feedback: "/api/feedback",
+  adminUsers: "/api/admin/users",
+  adminTopics: "/api/admin/topics",
 } as const;
 
 export const TELEGRAM_INIT_DATA_HEADER = "X-Telegram-Init-Data";
