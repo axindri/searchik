@@ -31,8 +31,8 @@ from searchik.topics.limits import ensure_topic_quota
 
 logger = get_logger(__name__)
 
-FormatFound = Callable[[str, str], str]
-FormatUpdate = Callable[[str, str], str]
+FormatFound = Callable[..., str]
+FormatUpdate = Callable[..., str]
 
 
 def _log_llm_topic_prompt(
@@ -151,7 +151,7 @@ async def create_topic(
             notifier=notifier,
             clock=clock,
             chat_id=user.telegram_id,
-            text=format_found(topic.prompt, snapshot),
+            text=format_found(topic.prompt, snapshot, topic.category_tag),
         )
     return topic
 
@@ -238,7 +238,10 @@ async def send_topic_snapshot(
     snapshot = (topic.last_snapshot or "").strip()
     if not snapshot:
         raise ConflictError("Snapshot is empty — run a check first")
-    sent = await notifier.send(user.telegram_id, format_found(topic.prompt, snapshot))
+    sent = await notifier.send(
+        user.telegram_id,
+        format_found(topic.prompt, snapshot, topic.category_tag),
+    )
     if not sent:
         raise NotifyError("Failed to send Telegram message")
     return topic
@@ -410,7 +413,9 @@ async def process_topic(
                         notifier=notifier,
                         clock=clock,
                         chat_id=chat_id,
-                        text=format_found(topic.prompt, usable),
+                        text=format_found(
+                            topic.prompt, usable, topic.category_tag
+                        ),
                     )
                     if not sent:
                         logger.warning(
@@ -468,7 +473,9 @@ async def process_topic(
                     notifier=notifier,
                     clock=clock,
                     chat_id=chat_id,
-                    text=format_update(topic.prompt, delta.summary),
+                    text=format_update(
+                        topic.prompt, delta.summary, topic.category_tag
+                    ),
                 )
                 if not sent:
                     logger.warning(

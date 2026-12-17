@@ -78,6 +78,16 @@ def test_message_found_uses_markdownv2_heading() -> None:
     assert "[a\\.com](https://a.com/path)" in text
 
 
+def test_message_includes_category_hashtag() -> None:
+    text = message_found(
+        "тема",
+        "• пункт — источник: https://a.com/x",
+        "it",
+        bot_username="",
+    )
+    assert r"\#IT" in text or "#IT" in text.replace("\\", "")
+
+
 def test_message_update_same_body_format() -> None:
     text = message_update(
         "t",

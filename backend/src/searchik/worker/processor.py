@@ -17,8 +17,8 @@ from searchik.topics.repository import SqlAlchemyTopicRepository
 
 logger = get_logger(__name__)
 
-FormatFound = Callable[[str, str], str]
-FormatUpdate = Callable[[str, str], str]
+FormatFound = Callable[..., str]
+FormatUpdate = Callable[..., str]
 
 
 async def process_claimed_topics(

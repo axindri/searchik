@@ -3,6 +3,24 @@ from __future__ import annotations
 from searchik.topics.constants import TOPIC_CATEGORY_TAGS
 
 # Keep labels in sync with frontend `topicCategories.ts` (hashtag field).
+# Hashtag labels for Telegram search — keep in sync with frontend `topicCategories.ts` (`hashtag`).
+TOPIC_CATEGORY_HASHTAGS: dict[str, str] = {
+    "sport": "Спорт",
+    "politics": "Политика",
+    "it": "IT",
+    "finance": "Финансы",
+    "travel": "Путешествия",
+    "food": "Еда",
+    "music": "Музыка",
+    "cinema": "Кино",
+    "health": "Здоровье",
+    "education": "Образование",
+    "business": "Бизнес",
+    "science": "Наука",
+    "games": "Игры",
+    "auto": "Авто",
+}
+
 TOPIC_CATEGORY_LABELS: dict[str, str] = {
     "sport": "Спорт",
     "politics": "Политика",
@@ -104,6 +122,13 @@ def _lens_for_search(lens: str) -> str:
         vyvod = f"«Вывод: {vyvod}" if vyvod else ""
     parts = [p for p in (angle, vyvod) if p]
     return " ".join(parts)
+
+
+def category_telegram_hashtag(category_tag: str | None) -> str | None:
+    """Label for #hashtag in Telegram digests (searchable in chat history)."""
+    if not category_tag or category_tag not in TOPIC_CATEGORY_TAGS:
+        return None
+    return TOPIC_CATEGORY_HASHTAGS.get(category_tag)
 
 
 def category_prompt_block(category_tag: str | None, *, for_search: bool = False) -> str:

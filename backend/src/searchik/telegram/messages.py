@@ -6,6 +6,7 @@ import httpx
 
 from searchik.logging import get_logger
 from searchik.config import get_settings
+from searchik.topics.category_lens import category_telegram_hashtag
 from searchik.topics.snapshot import parse_snapshot, strip_inline_bold
 
 logger = get_logger(__name__)
@@ -176,6 +177,13 @@ def _clip_body(body_md: str, budget: int) -> str:
     return "\n".join(kept) + "\n" + marker
 
 
+def _category_hashtag_md(category_tag: str | None) -> str:
+    label = category_telegram_hashtag(category_tag)
+    if not label:
+        return ""
+    return f"\n\n\\#{escape_md(label)}"
+
+
 def _bot_tag(bot_username: str | None = None) -> str:
     username = (bot_username or get_settings().bot_username).lstrip("@").strip()
     if not username:
@@ -187,9 +195,10 @@ def _compose(
     header: str,
     body: str,
     *,
+    category_tag: str | None = None,
     bot_username: str | None = None,
 ) -> str:
-    footer = _bot_tag(bot_username)
+    footer = _category_hashtag_md(category_tag) + _bot_tag(bot_username)
     body_md = format_result_body(body)
     reserved = len(header) + len(footer)
     budget = max(0, TELEGRAM_MESSAGE_MAX - reserved)
@@ -199,16 +208,20 @@ def _compose(
 def message_found(
     prompt: str,
     body: str,
+    category_tag: str | None = None,
     *,
     bot_username: str | None = None,
 ) -> str:
     title = escape_md(truncate_title(prompt))
     header = f"🔎 *Что нашлось*\n_{title}_\n\n"
-    return _compose(header, body, bot_username=bot_username)
+    return _compose(
+        header, body, category_tag=category_tag, bot_username=bot_username
+    )
 
 
 def message_watching(
     prompt: str,
+    category_tag: str | None = None,
     *,
     bot_username: str | None = None,
 ) -> str:
@@ -217,6 +230,7 @@ def message_watching(
         "👀 *Следим*\n"
         "Напишу, когда появится новое\\.\n\n"
         f"_{title}_"
+        f"{_category_hashtag_md(category_tag)}"
         f"{_bot_tag(bot_username)}"
     )
     if len(text) <= TELEGRAM_MESSAGE_MAX:
@@ -227,12 +241,15 @@ def message_watching(
 def message_update(
     prompt: str,
     summary: str,
+    category_tag: str | None = None,
     *,
     bot_username: str | None = None,
 ) -> str:
     title = escape_md(truncate_title(prompt))
     header = f"✨ *Есть новое*\n_{title}_\n\n"
-    return _compose(header, summary, bot_username=bot_username)
+    return _compose(
+        header, summary, category_tag=category_tag, bot_username=bot_username
+    )
 
 
 async def send_telegram_plain_message(
