@@ -181,24 +181,35 @@ def _category_hashtag_md(category_tag: str | None) -> str:
     label = category_telegram_hashtag(category_tag)
     if not label:
         return ""
-    return f"\n\n\\#{escape_md(label)}"
+    return f"\\#{escape_md(label)}"
 
 
-def _bot_tag(bot_username: str | None = None) -> str:
+def _digest_header(heading: str, prompt: str, category_tag: str | None) -> str:
+    """Heading, topic line, optional hashtag on the next line, then a blank line before body."""
+    title = escape_md(truncate_title(prompt))
+    lines = [heading, f"_{title}_"]
+    tag = _category_hashtag_md(category_tag)
+    if tag:
+        lines.append(tag)
+    return "\n".join(lines) + "\n\n"
+
+
+def _message_footer(bot_username: str | None = None) -> str:
     username = (bot_username or get_settings().bot_username).lstrip("@").strip()
     if not username:
         return ""
-    return f"\n\n@{escape_md(username)}"
+    prefix = escape_md("Ищи новости по своей теме в ")
+    bot = f"@{escape_md(username)}"
+    return f"\n\n{prefix}{bot}"
 
 
 def _compose(
     header: str,
     body: str,
     *,
-    category_tag: str | None = None,
     bot_username: str | None = None,
 ) -> str:
-    footer = _category_hashtag_md(category_tag) + _bot_tag(bot_username)
+    footer = _message_footer(bot_username)
     body_md = format_result_body(body)
     reserved = len(header) + len(footer)
     budget = max(0, TELEGRAM_MESSAGE_MAX - reserved)
@@ -212,11 +223,8 @@ def message_found(
     *,
     bot_username: str | None = None,
 ) -> str:
-    title = escape_md(truncate_title(prompt))
-    header = f"🔎 *Что нашлось*\n_{title}_\n\n"
-    return _compose(
-        header, body, category_tag=category_tag, bot_username=bot_username
-    )
+    header = _digest_header("🔎 *Что нашлось*", prompt, category_tag)
+    return _compose(header, body, bot_username=bot_username)
 
 
 def message_watching(
@@ -226,13 +234,15 @@ def message_watching(
     bot_username: str | None = None,
 ) -> str:
     title = escape_md(truncate_title(prompt))
-    text = (
-        "👀 *Следим*\n"
-        "Напишу, когда появится новое\\.\n\n"
-        f"_{title}_"
-        f"{_category_hashtag_md(category_tag)}"
-        f"{_bot_tag(bot_username)}"
-    )
+    watch_lines = [
+        "👀 *Следим*",
+        escape_md("Напишу, когда появится новое."),
+        f"_{title}_",
+    ]
+    tag = _category_hashtag_md(category_tag)
+    if tag:
+        watch_lines.append(tag)
+    text = "\n".join(watch_lines) + _message_footer(bot_username)
     if len(text) <= TELEGRAM_MESSAGE_MAX:
         return text
     return text[:TELEGRAM_MESSAGE_MAX]
@@ -245,11 +255,8 @@ def message_update(
     *,
     bot_username: str | None = None,
 ) -> str:
-    title = escape_md(truncate_title(prompt))
-    header = f"✨ *Есть новое*\n_{title}_\n\n"
-    return _compose(
-        header, summary, category_tag=category_tag, bot_username=bot_username
-    )
+    header = _digest_header("✨ *Есть новое*", prompt, category_tag)
+    return _compose(header, summary, bot_username=bot_username)
 
 
 async def send_telegram_plain_message(

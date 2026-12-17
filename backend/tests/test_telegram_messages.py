@@ -78,7 +78,7 @@ def test_message_found_uses_markdownv2_heading() -> None:
     assert "[a\\.com](https://a.com/path)" in text
 
 
-def test_message_includes_category_hashtag() -> None:
+def test_message_hashtag_right_after_topic_line() -> None:
     text = message_found(
         "тема",
         "• пункт — источник: https://a.com/x",
@@ -86,6 +86,20 @@ def test_message_includes_category_hashtag() -> None:
         bot_username="",
     )
     assert r"\#IT" in text or "#IT" in text.replace("\\", "")
+    topic_block = text.split("•", 1)[0]
+    assert "_тема_" in topic_block
+    assert r"\#IT" in topic_block
+    assert "\n\n\\#IT" not in text and "\n\n#IT" not in text.replace("\\", "")
+
+
+def test_message_footer_invites_to_bot() -> None:
+    text = message_found(
+        "t",
+        "• x — источник: https://a.com",
+        bot_username="my_bot",
+    )
+    assert "Ищи новости по своей теме в" in text.replace("\\", "")
+    assert "@my\\_bot" in text or "@my_bot" in text
 
 
 def test_message_update_same_body_format() -> None:
