@@ -19,6 +19,7 @@ class SearchNewsItem:
     date: str | None
     url: str | None
     summary: str | None
+    emoji: str | None = None
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,14 @@ def _strip_json_fences(text: str) -> str:
     stripped = _JSON_FENCE_RE.sub("", stripped)
     stripped = _JSON_FENCE_TAIL_RE.sub("", stripped)
     return stripped.strip()
+
+
+def _coerce_news_emoji(raw: Any) -> str | None:
+    text = _coerce_str(raw)
+    if not text:
+        return None
+    token = text.split()[0]
+    return token or None
 
 
 def _coerce_str(value: Any) -> str:
@@ -63,6 +72,7 @@ def _parse_news_item(raw: Any) -> SearchNewsItem | None:
         url=_coerce_str(raw.get("url") or raw.get("link") or raw.get("source_url"))
         or None,
         summary=_coerce_str(raw.get("summary") or raw.get("description")) or None,
+        emoji=_coerce_news_emoji(raw.get("emoji")),
     )
 
 
@@ -124,11 +134,18 @@ def _coerce_title_and_summary(title: str, summary: str | None) -> tuple[str, str
     return head, tail
 
 
+def _bullet_prefix(emoji: str | None, *, with_emojis: bool) -> str:
+    if with_emojis and emoji:
+        return f"• {emoji} "
+    return "• "
+
+
 def render_search_json_to_snapshot(
     result: SearchJsonResult,
     *,
     with_sources: bool = False,
     with_conclusions: bool = False,
+    with_emojis: bool = False,
 ) -> str:
     if result.refused:
         return "Эта тема недоступна: нельзя следить за запрещённым контентом."
@@ -137,7 +154,7 @@ def render_search_json_to_snapshot(
 
     lines: list[str] = []
     for item in result.news[:5]:
-        prefix = "• "
+        prefix = _bullet_prefix(item.emoji, with_emojis=with_emojis)
         date_part = f"[{item.date}] " if item.date else ""
         body, summary = _coerce_title_and_summary(item.title, item.summary)
         if with_conclusions:
@@ -161,6 +178,7 @@ def normalize_search_llm_output(
     *,
     with_sources: bool = False,
     with_conclusions: bool = False,
+    with_emojis: bool = False,
 ) -> str:
     """Convert JSON search responses to legacy markdown snapshots; pass through bullets."""
     parsed = try_parse_search_json(text)
@@ -169,5 +187,6 @@ def normalize_search_llm_output(
             parsed,
             with_sources=with_sources,
             with_conclusions=with_conclusions,
+            with_emojis=with_emojis,
         )
     return text.strip()

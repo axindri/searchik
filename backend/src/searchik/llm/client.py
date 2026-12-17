@@ -120,6 +120,7 @@ def search_topic(
         text,
         with_sources=with_sources,
         with_conclusions=with_conclusions,
+        with_emojis=with_emojis,
     )
     return _clip(_normalize_no_news(text))
 

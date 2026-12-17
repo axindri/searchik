@@ -21,7 +21,8 @@ _SEARCH_JSON_SCHEMA = """ФОРМАТ ОТВЕТА (ОБЯЗАТЕЛЬНО):
       "source": "<издание или сайт, можно пустую строку>",
       "date": "<ДД.ММ.ГГГГ из источника или пустая строка>",
       "url": "<https://... или пустая строка>",
-      "summary": "<1–2 предложения сути>"
+      "summary": "<1–2 предложения сути>",
+      "emoji": "<один смайл по смыслу пункта или пустая строка>"
     }
   ],
   "refused": false
@@ -77,6 +78,12 @@ _EMOJIS_ON = """- после «• » поставь один уместный �
 - не больше одного эмодзи на пункт; не ставь эмодзи в «Вывод:» и в блоке источника"""
 _EMOJIS_OFF = """- НЕ используй эмодзи и смайлики"""
 
+_JSON_EMOJIS_ON = """JSON И ЭМОДЗИ (обязательно при этом режиме):
+- в каждом элементе news заполняй "emoji": ровно один уместный смайл (релиз → 🚀, рост → 📈, спорт → ⚽, игры → 🎮)
+- не ставь эмодзи в title, summary и «Вывод:» — только в поле emoji"""
+_JSON_EMOJIS_OFF = """JSON И ЭМОДЗИ:
+- поле "emoji" в news всегда оставляй пустой строкой ""; без смайликов в title и summary"""
+
 _EXAMPLE_BASE = (
     "• [18.12.2025] **IMOEX** вырос на **1,2%** после отчётности нефтегазовых компаний."
 )
@@ -98,6 +105,7 @@ def result_format(
     parts.append(_CONCLUSIONS_ON if with_conclusions else _CONCLUSIONS_OFF)
     parts.append(_SOURCES_ON if with_sources else _SOURCES_OFF)
     parts.append(_EMOJIS_ON if with_emojis else _EMOJIS_OFF)
+    parts.append(_JSON_EMOJIS_ON if with_emojis else _JSON_EMOJIS_OFF)
     example_body = _EXAMPLE_BASE
     if with_conclusions:
         example_body += _EXAMPLE_CONCLUSION

@@ -29,6 +29,8 @@ def test_search_prompt_emojis_toggle() -> None:
     assert "эмодзи" in on
     assert "НЕ используй эмодзи" not in on
     assert "📈" in on
+    assert '"emoji"' in on
+    assert "JSON И ЭМОДЗИ" in on
 
 
 def test_search_prompt_sources_toggle() -> None:

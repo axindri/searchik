@@ -60,6 +60,26 @@ def test_legacy_bullet_passthrough() -> None:
     assert normalize_search_llm_output(legacy) == legacy
 
 
+def test_render_json_includes_emoji_prefix() -> None:
+    payload = {
+        "topic": "games",
+        "news": [
+            {
+                "title": "Patch **1.2**",
+                "date": "01.12.2026",
+                "emoji": "🎮",
+                "summary": "Balance changes.",
+            }
+        ],
+        "refused": False,
+    }
+    parsed = try_parse_search_json(json.dumps(payload, ensure_ascii=False))
+    assert parsed is not None
+    md = render_search_json_to_snapshot(parsed, with_emojis=True)
+    assert "🎮" in md
+    assert md.startswith("• 🎮")
+
+
 def test_render_keeps_summary_when_title_phrase_in_summary() -> None:
     payload = {
         "topic": "python",
