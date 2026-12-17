@@ -33,7 +33,7 @@ function AppRoutes() {
         user={user}
         initData={initData}
         onUserUpdate={setUser}
-        showAdminLink={adminAccess}
+        showAdminButton={adminAccess}
       />
       <main>
         <Routes>

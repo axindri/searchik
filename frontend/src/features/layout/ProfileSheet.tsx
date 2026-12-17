@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ChevronDown, MessageCircle, Monitor, Moon, Shield, Sun } from "lucide-react";
+import { ChevronDown, MessageCircle, Monitor, Moon, Sun } from "lucide-react";
 import { ProfileQuietHours } from "@/features/layout/ProfileQuietHours";
 import { useFeedback } from "@/features/feedback/feedback-context";
 import { useTheme } from "next-themes";
@@ -27,7 +26,6 @@ type Props = {
   user: UserProfile;
   initData: string;
   onUserUpdate: (user: UserProfile) => void;
-  showAdminLink?: boolean;
 };
 
 function ProfileThemeSwitch() {
@@ -86,7 +84,7 @@ function ProfileThemeSwitch() {
   );
 }
 
-export function ProfileSheet({ user, initData, onUserUpdate, showAdminLink }: Props) {
+export function ProfileSheet({ user, initData, onUserUpdate }: Props) {
   const subtitle = profileSubtitle(user);
   const { openFeedback } = useFeedback();
   const releaseTime = formatAppReleaseTime();
@@ -122,25 +120,6 @@ export function ProfileSheet({ user, initData, onUserUpdate, showAdminLink }: Pr
             <ProfileThemeSwitch />
           </Field>
           <ProfileQuietHours user={user} initData={initData} onUserUpdate={onUserUpdate} />
-          {showAdminLink ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="h-auto w-full items-center justify-start gap-3 px-4 py-4 text-left whitespace-normal"
-              asChild
-            >
-              <Link to="/admin">
-                <Shield className="size-6 shrink-0 text-primary" aria-hidden />
-                <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                  <span className="text-sm font-medium">{copy.profileAdmin}</span>
-                  <span className="text-xs leading-normal font-normal text-muted-foreground">
-                    {copy.profileAdminHint}
-                  </span>
-                </span>
-              </Link>
-            </Button>
-          ) : null}
           <Button
             type="button"
             variant="outline"

@@ -192,6 +192,13 @@ export async function adminListTopics(
   });
 }
 
+export async function adminFetchTopic(topicId: number, initData?: string): Promise<AdminTopic> {
+  return apiRequest<AdminTopic>(`${API_PATHS.adminTopics}/${topicId}`, {
+    initData,
+    fallbackError: "Admin topic failed",
+  });
+}
+
 export async function adminUpdateTopic(
   topicId: number,
   payload: TopicUpdatePayload,

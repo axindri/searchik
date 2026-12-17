@@ -1,18 +1,23 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Shield } from "lucide-react";
 import { ProfileSheet } from "@/features/layout/ProfileSheet";
 import { Separator } from "@/shared/ui/separator";
+import { Button } from "@/shared/ui/button";
 import { copy } from "@/shared/config/copy";
 import type { UserProfile } from "@/shared/model/types";
+import { iconMonoClass } from "@/shared/ui/app-icon";
 
 type Props = {
   user: UserProfile;
   initData: string;
   onUserUpdate: (user: UserProfile) => void;
-  showAdminLink?: boolean;
+  showAdminButton?: boolean;
 };
 
-export function AppHeader({ user, initData, onUserUpdate, showAdminLink }: Props) {
+export function AppHeader({ user, initData, onUserUpdate, showAdminButton }: Props) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const onAdminPage = location.pathname.startsWith("/admin");
 
   return (
     <header className="sticky top-0 z-30 bg-background">
@@ -32,12 +37,21 @@ export function AppHeader({ user, initData, onUserUpdate, showAdminLink }: Props
             draggable={false}
           />
         </button>
-        <ProfileSheet
-          user={user}
-          initData={initData}
-          onUserUpdate={onUserUpdate}
-          showAdminLink={showAdminLink}
-        />
+        <div className="flex items-center gap-1">
+          {showAdminButton && !onAdminPage ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-10 shrink-0"
+              aria-label={copy.adminHeaderButton}
+              onClick={() => navigate("/admin")}
+            >
+              <Shield className={iconMonoClass} aria-hidden />
+            </Button>
+          ) : null}
+          <ProfileSheet user={user} initData={initData} onUserUpdate={onUserUpdate} />
+        </div>
       </div>
       <Separator />
     </header>

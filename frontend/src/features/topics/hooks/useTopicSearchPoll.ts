@@ -19,10 +19,17 @@ type Options = {
   topic: Topic;
   initData: string;
   onUpdated: (topic: Topic) => void;
+  /** Override for admin or tests (default: user fetchTopic). */
+  loadTopic?: (topicId: number, initData?: string) => Promise<Topic>;
 };
 
 /** Poll one topic while search is queued or running (no full-list refresh). */
-export function useTopicSearchPoll({ topic, initData, onUpdated }: Options): void {
+export function useTopicSearchPoll({
+  topic,
+  initData,
+  onUpdated,
+  loadTopic = fetchTopic,
+}: Options): void {
   const onUpdatedRef = useRef(onUpdated);
   onUpdatedRef.current = onUpdated;
   const lastTokenRef = useRef(topicSyncToken(topic));
@@ -40,7 +47,7 @@ export function useTopicSearchPoll({ topic, initData, onUpdated }: Options): voi
 
     async function poll() {
       try {
-        const fresh = await fetchTopic(topic.id, initData);
+        const fresh = await loadTopic(topic.id, initData);
         if (cancelled) {
           return;
         }
@@ -61,5 +68,5 @@ export function useTopicSearchPoll({ topic, initData, onUpdated }: Options): voi
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [topic.id, topic.search_status, initData]);
+  }, [topic.id, topic.search_status, initData, loadTopic]);
 }
