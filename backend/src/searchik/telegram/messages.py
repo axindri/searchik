@@ -13,6 +13,7 @@ logger = get_logger(__name__)
 TELEGRAM_MESSAGE_MAX = 4096
 TOPIC_TITLE_MAX = 80
 _ELLIPSIS = "…"
+_DATE_HEADLINE_DELIMITER = " · "
 
 _MARKDOWN_SPECIAL = re.compile(r"([_*\[\]()~`>#+\-=|{}.!])")
 _BOLD_SEG_RE = re.compile(r"\*\*(.+?)\*\*")
@@ -111,14 +112,22 @@ def _format_item_source(item) -> str | None:
     return f"_{link}_"
 
 
-def _format_item_block(item) -> str:
-    """Media-style card: headline, date, blockquote conclusion, italic source."""
-    lines: list[str] = []
+def _format_headline_line(item) -> str:
     headline = _headline_md(item.fact or "")
-    if headline:
-        lines.append(headline)
+    if not headline:
+        return ""
     if item.date:
-        lines.append(f"_{escape_md(item.date)}_")
+        delim = escape_md(_DATE_HEADLINE_DELIMITER)
+        return f"_{escape_md(item.date)}_{delim}{headline}"
+    return headline
+
+
+def _format_item_block(item) -> str:
+    """Media-style card: date · headline, blockquote conclusion, italic source."""
+    lines: list[str] = []
+    headline_line = _format_headline_line(item)
+    if headline_line:
+        lines.append(headline_line)
 
     if item.conclusion and item.conclusion.strip():
         if _should_show_conclusion(item.fact or "", item.conclusion):

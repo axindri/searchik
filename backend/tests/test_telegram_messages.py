@@ -41,9 +41,10 @@ def test_format_body_shows_source_like_conclusion() -> None:
     assert "[kinopoisk\\.ru](https://www.kinopoisk.ru/film/1)" in out
     assert "[news\\.test](https://news.test/x)" in out
     first_block, second_block = out.split("\n\n", 1)
-    assert first_block.startswith("*") or "Fact" in first_block.replace("\\", "")
     assert "*one*" in first_block
     assert "_05\\.03\\.2026_" in first_block
+    assert r"\·" in first_block or "·" in first_block.replace("\\", "")
+    assert first_block.index("_05") < first_block.index("*one*")
     assert ">important" in second_block.replace("\\", "") or ">important" in second_block
 
 

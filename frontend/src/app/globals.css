@@ -168,8 +168,16 @@
     line-height: 1.45;
   }
 
+  .topic-answer-lead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0;
+  }
+
   .topic-answer-date {
     line-height: 1.25rem;
+    flex-shrink: 0;
   }
 
   .topic-answer-conclusion {

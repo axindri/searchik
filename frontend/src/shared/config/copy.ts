@@ -90,6 +90,7 @@ export const copy = {
   latestAnswer: "Последний ответ",
   sources: "Источники",
   sourcePrefix: "Источник:",
+  answerDateDelimiter: "·",
   sourceFallback: "источник",
   noAnswerYet: "Пока нет ответа — нажмите «Проверить сейчас»",
   themesTab: "Темы",

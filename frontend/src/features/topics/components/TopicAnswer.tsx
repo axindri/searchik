@@ -22,13 +22,22 @@ export function TopicAnswer({ text, withSources = false }: Props) {
           key={`${index}-${item.fact.slice(0, 24)}`}
           className="topic-answer-item text-sm"
         >
-          {item.date ? (
-            <span className="topic-answer-date text-xs text-muted-foreground tabular-nums">
-              {item.date}
-            </span>
-          ) : null}
-          {item.fact ? (
-            <InlineMd text={item.fact} className="topic-answer-fact leading-relaxed font-medium" />
+          {item.date || item.fact ? (
+            <p className="topic-answer-lead m-0 text-sm leading-relaxed">
+              {item.date ? (
+                <span className="topic-answer-date text-xs text-muted-foreground tabular-nums">
+                  {item.date}
+                </span>
+              ) : null}
+              {item.date && item.fact ? (
+                <span className="px-1 text-muted-foreground" aria-hidden>
+                  {copy.answerDateDelimiter}
+                </span>
+              ) : null}
+              {item.fact ? (
+                <InlineMd text={item.fact} className="topic-answer-fact font-medium" />
+              ) : null}
+            </p>
           ) : null}
           {item.conclusion ? (
             <p className="topic-answer-conclusion text-sm leading-normal text-muted-foreground">
