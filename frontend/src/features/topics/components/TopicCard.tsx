@@ -200,10 +200,15 @@ function TopicCardInner({
           className="w-full"
         >
           <AccordionItem value="answer">
-            <AccordionTrigger className="text-base leading-snug font-medium">
+            <AccordionTrigger className="pb-1 text-base leading-snug font-medium">
               <AccordionSectionLabel icon={Newspaper}>{copy.latestAnswer}</AccordionSectionLabel>
             </AccordionTrigger>
-            <AccordionContent dynamic>
+            {answer && answerUpdatedAt ? (
+              <p className="topic-card-answer-at m-0 text-xs tabular-nums text-muted-foreground">
+                {answerUpdatedAt}
+              </p>
+            ) : null}
+            <AccordionContent dynamic className={answer && answerUpdatedAt ? "mt-0" : undefined}>
               <div
                 key={answerContentKey}
                 className="flex flex-col gap-3"
@@ -249,11 +254,6 @@ function TopicCardInner({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-        {answer && answerUpdatedAt ? (
-          <p className="m-0 text-xs tabular-nums text-muted-foreground">
-            {answerUpdatedAt}
-          </p>
-        ) : null}
       </CardContent>
 
       <CardFooter className="justify-between gap-2">

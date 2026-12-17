@@ -6,13 +6,14 @@ import httpx
 
 from searchik.logging import get_logger
 from searchik.config import get_settings
-from searchik.topics.category_lens import category_telegram_hashtag
+from searchik.topics.category_lens import category_telegram_emoji, category_telegram_hashtag
 from searchik.topics.snapshot import parse_snapshot, strip_inline_bold
 
 logger = get_logger(__name__)
 
 TELEGRAM_MESSAGE_MAX = 4096
 TOPIC_TITLE_MAX = 80
+_MINI_APP_LINK_LABEL = "Поисковичке"
 _ELLIPSIS = "…"
 _DATE_HEADLINE_DELIMITER = " · "
 
@@ -44,6 +45,12 @@ def truncate_title(prompt: str, max_len: int = TOPIC_TITLE_MAX) -> str:
     if max_len <= 1:
         return _ELLIPSIS
     return text[: max_len - 1].rstrip(" .,;:—-") + _ELLIPSIS
+
+
+def _topic_title_md(prompt: str) -> str:
+    """Full user topic in digest headers (topic prompts are capped in API)."""
+    text = " ".join((prompt or "").split())
+    return escape_md(text)
 
 
 def _escape_link_url(url: str) -> str:
@@ -181,12 +188,14 @@ def _category_hashtag_md(category_tag: str | None) -> str:
     label = category_telegram_hashtag(category_tag)
     if not label:
         return ""
-    return f"\\#{escape_md(label)}"
+    emoji = category_telegram_emoji(category_tag)
+    prefix = f"{emoji} " if emoji else ""
+    return f"{escape_md(prefix)}\\#{escape_md(label)}"
 
 
 def _digest_header(heading: str, prompt: str, category_tag: str | None) -> str:
     """Heading, topic line, optional hashtag on the next line, then a blank line before body."""
-    title = escape_md(truncate_title(prompt))
+    title = _topic_title_md(prompt)
     lines = [heading, f"_{title}_"]
     tag = _category_hashtag_md(category_tag)
     if tag:
@@ -194,13 +203,18 @@ def _digest_header(heading: str, prompt: str, category_tag: str | None) -> str:
     return "\n".join(lines) + "\n\n"
 
 
+def _bot_startapp_url(bot_username: str) -> str:
+    user = bot_username.lstrip("@").strip()
+    return f"https://t.me/{user}?startapp"
+
+
 def _message_footer(bot_username: str | None = None) -> str:
     username = (bot_username or get_settings().bot_username).lstrip("@").strip()
     if not username:
         return ""
-    prefix = escape_md("Ищи новости по своей теме в ")
-    bot = f"@{escape_md(username)}"
-    return f"\n\n{prefix}{bot}"
+    prefix = escape_md("ищи новости по своей теме в ")
+    link = _inline_link(_MINI_APP_LINK_LABEL, _bot_startapp_url(username))
+    return f"\n\n{prefix}{link}"
 
 
 def _compose(
@@ -233,7 +247,7 @@ def message_watching(
     *,
     bot_username: str | None = None,
 ) -> str:
-    title = escape_md(truncate_title(prompt))
+    title = _topic_title_md(prompt)
     watch_lines = [
         "👀 *Следим*",
         escape_md("Напишу, когда появится новое."),

@@ -4,6 +4,24 @@ from searchik.topics.constants import TOPIC_CATEGORY_TAGS
 
 # Keep labels in sync with frontend `topicCategories.ts` (hashtag field).
 # Hashtag labels for Telegram search — keep in sync with frontend `topicCategories.ts` (`hashtag`).
+# Chip emojis — keep in sync with frontend `topicCategories.ts` (`emoji`).
+TOPIC_CATEGORY_EMOJIS: dict[str, str] = {
+    "sport": "⚽",
+    "politics": "🏛️",
+    "it": "💻",
+    "finance": "💰",
+    "travel": "✈️",
+    "food": "🍳",
+    "music": "🎵",
+    "cinema": "🎬",
+    "health": "🩺",
+    "education": "📚",
+    "business": "💼",
+    "science": "🔬",
+    "games": "🎮",
+    "auto": "🚗",
+}
+
 TOPIC_CATEGORY_HASHTAGS: dict[str, str] = {
     "sport": "Спорт",
     "politics": "Политика",
@@ -129,6 +147,12 @@ def category_telegram_hashtag(category_tag: str | None) -> str | None:
     if not category_tag or category_tag not in TOPIC_CATEGORY_TAGS:
         return None
     return TOPIC_CATEGORY_HASHTAGS.get(category_tag)
+
+
+def category_telegram_emoji(category_tag: str | None) -> str | None:
+    if not category_tag or category_tag not in TOPIC_CATEGORY_TAGS:
+        return None
+    return TOPIC_CATEGORY_EMOJIS.get(category_tag)
 
 
 def category_prompt_block(category_tag: str | None, *, for_search: bool = False) -> str:

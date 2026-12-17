@@ -66,6 +66,14 @@ def test_blockquote_strips_bold_in_conclusion() -> None:
     assert r"\*\*" not in out
 
 
+def test_digest_shows_full_topic_prompt() -> None:
+    long_prompt = "уникальная " + "очень длинная " * 25 + "концовка"
+    text = message_found(long_prompt, "• пункт", bot_username="")
+    plain = text.replace("\\", "")
+    assert "концовка" in plain
+    assert "уникальная" in plain
+
+
 def test_message_found_uses_markdownv2_heading() -> None:
     text = message_found(
         "topic!",
@@ -89,17 +97,20 @@ def test_message_hashtag_right_after_topic_line() -> None:
     topic_block = text.split("•", 1)[0]
     assert "_тема_" in topic_block
     assert r"\#IT" in topic_block
+    assert "💻" in topic_block
     assert "\n\n\\#IT" not in text and "\n\n#IT" not in text.replace("\\", "")
 
 
-def test_message_footer_invites_to_bot() -> None:
+def test_message_footer_links_to_mini_app() -> None:
     text = message_found(
         "t",
         "• x — источник: https://a.com",
         bot_username="my_bot",
     )
-    assert "Ищи новости по своей теме в" in text.replace("\\", "")
-    assert "@my\\_bot" in text or "@my_bot" in text
+    plain = text.replace("\\", "")
+    assert "ищи новости по своей теме в" in plain
+    assert "Поисковичке" in plain
+    assert "https://t.me/my_bot?startapp" in text
 
 
 def test_message_update_same_body_format() -> None:
@@ -113,7 +124,7 @@ def test_message_update_same_body_format() -> None:
     assert "[b\\.com](https://b.com/story)" in text
 
 
-def test_message_fits_telegram_limit_and_truncates_title() -> None:
+def test_message_fits_telegram_limit() -> None:
     title = "тема " + ("длинная " * 40)
     bullets = "\n".join(
         f"• пункт {i} про детали — источник: https://example.com/item/{i}"
@@ -121,4 +132,4 @@ def test_message_fits_telegram_limit_and_truncates_title() -> None:
     )
     text = message_found(title, bullets, bot_username="bot")
     assert len(text) <= TELEGRAM_MESSAGE_MAX
-    assert "…" in text
+    assert "длинная длинная" in text.replace("\\", "")
