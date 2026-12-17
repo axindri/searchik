@@ -72,7 +72,7 @@ export function useTopics(initData: string) {
 
   function onCategoryChange(next: TopicCategoryTag | null) {
     setCategoryTag(next);
-    if (next) {
+    if (next && !prompt.trim()) {
       const draft = topicCategoryDefaultPrompt(next);
       if (draft) {
         setPrompt(draft);

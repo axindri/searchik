@@ -77,7 +77,7 @@ export function TopicEditSheet({ topic, open, saving, onOpenChange, onSave }: Pr
 
   function onCategoryChange(next: TopicCategoryTag | null) {
     setCategoryTag(next);
-    if (next) {
+    if (next && !prompt.trim()) {
       const draft = topicCategoryDefaultPrompt(next);
       if (draft) {
         setPrompt(draft);
