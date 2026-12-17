@@ -223,14 +223,7 @@ function TopicCardInner({
                     ) : null}
                   </div>
                 ) : answer ? (
-                  <>
-                    <TopicAnswer text={answer} withSources={topic.with_sources} />
-                    {answerUpdatedAt ? (
-                      <p className="m-0 text-xs tabular-nums text-muted-foreground">
-                        {answerUpdatedAt}
-                      </p>
-                    ) : null}
-                  </>
+                  <TopicAnswer text={answer} withSources={topic.with_sources} />
                 ) : searchFailed ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-sm text-destructive">
@@ -256,6 +249,11 @@ function TopicCardInner({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+        {answer && answerUpdatedAt ? (
+          <p className="m-0 text-xs tabular-nums text-muted-foreground">
+            {answerUpdatedAt}
+          </p>
+        ) : null}
       </CardContent>
 
       <CardFooter className="justify-between gap-2">
