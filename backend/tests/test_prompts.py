@@ -43,6 +43,8 @@ def test_search_prompt_highlights_terms_not_whole_sentence() -> None:
     prompt = search_system_prompt()
     assert '"news"' in prompt
     assert "title" in prompt
+    assert "**" in prompt
+    assert "жирн" in prompt.lower()
 
 
 def test_search_prompt_includes_request_date() -> None:

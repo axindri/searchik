@@ -91,7 +91,6 @@ export const copy = {
   sources: "Источники",
   sourcePrefix: "Источник:",
   sourceFallback: "источник",
-  conclusionPrefix: "Вывод:",
   noAnswerYet: "Пока нет ответа — нажмите «Проверить сейчас»",
   themesTab: "Темы",
   newTab: "Новая",

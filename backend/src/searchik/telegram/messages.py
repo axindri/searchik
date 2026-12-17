@@ -65,24 +65,67 @@ def _source_link_label(label: str | None, url: str) -> str:
         return url
 
 
+def _should_show_conclusion(fact: str, conclusion: str | None) -> bool:
+    if not conclusion or not conclusion.strip():
+        return False
+    fact_norm = " ".join(fact.lower().split())
+    concl_norm = " ".join(conclusion.lower().split())
+    if not concl_norm:
+        return False
+    if concl_norm in fact_norm or fact_norm in concl_norm:
+        return False
+    return True
+
+
+def _headline_md(fact: str) -> str:
+    text = fact.strip()
+    if not text:
+        return ""
+    if "**" in text:
+        return format_inline_md(text)
+    return f"*{escape_md(text)}*"
+
+
+_VYVOD_PREFIX_RE = re.compile(r"^вывод\s*:\s*", re.IGNORECASE)
+
+
+def _normalize_conclusion_text(text: str) -> str:
+    stripped = text.strip()
+    if not stripped:
+        return ""
+    return _VYVOD_PREFIX_RE.sub("", stripped).strip()
+
+
+def _blockquote(text: str) -> str:
+    content = _normalize_conclusion_text(text)
+    if not content:
+        return ""
+    return f">{escape_md(content)}"
+
+
 def _format_item_source(item) -> str | None:
     if not item.source_url:
         return None
     label = _source_link_label(item.source_label, item.source_url)
-    return f"_{escape_md('Источник:')}_ {_inline_link(label, item.source_url)}"
+    link = _inline_link(label, item.source_url)
+    return f"_{escape_md('→ ')}{link}_"
 
 
 def _format_item_block(item) -> str:
+    """Media-style card: headline, date, blockquote conclusion, italic source."""
     lines: list[str] = []
+    headline = _headline_md(item.fact or "")
+    if headline:
+        lines.append(headline)
     if item.date:
         lines.append(f"_{escape_md(item.date)}_")
-    head = "•"
-    if item.fact:
-        head += f" {format_inline_md(item.fact)}"
-    lines.append(head)
-    if item.conclusion:
-        conclusion_line = f"💡 {escape_md('Вывод: ' + item.conclusion)}"
-        lines.append(f">{conclusion_line}")
+
+    if item.conclusion and item.conclusion.strip():
+        if _should_show_conclusion(item.fact or "", item.conclusion):
+            quote = _blockquote(item.conclusion)
+            if quote:
+                lines.append(quote)
+
     source_line = _format_item_source(item)
     if source_line:
         lines.append(source_line)
@@ -148,7 +191,7 @@ def message_found(
     bot_username: str | None = None,
 ) -> str:
     title = escape_md(truncate_title(prompt))
-    header = f"🔎 *Вот что нашлось*\n_{title}_\n\n"
+    header = f"🔎 *Что нашлось*\n_{title}_\n\n"
     return _compose(header, body, bot_username=bot_username)
 
 

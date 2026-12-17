@@ -37,15 +37,15 @@ def test_format_body_shows_source_like_conclusion() -> None:
     out = format_result_body(body)
     assert "*one*" in out
     assert "Extra detail" in out.replace("\\", "")
-    assert "Вывод: important" in out.replace("\\", "")
-    assert "Источник:" in out.replace("\\", "")
+    assert "important" in out.replace("\\", "")
+    assert "→" in out.replace("\\", "")
     assert "[kinopoisk\\.ru](https://www.kinopoisk.ru/film/1)" in out
     assert "[news\\.test](https://news.test/x)" in out
     first_block, second_block = out.split("\n\n", 1)
-    assert first_block.startswith("_05\\.03\\.2026_")
-    assert "• Fact" in first_block or "*one*" in first_block
-    assert ">💡" in second_block
-    assert "Вывод: important" in second_block.replace("\\", "")
+    assert first_block.startswith("*") or "Fact" in first_block.replace("\\", "")
+    assert "*one*" in first_block
+    assert "_05\\.03\\.2026_" in first_block
+    assert ">important" in second_block.replace("\\", "") or ">important" in second_block
 
 
 def test_message_found_uses_markdownv2_heading() -> None:
@@ -54,11 +54,10 @@ def test_message_found_uses_markdownv2_heading() -> None:
         "• **item** news — источник: https://a.com/path",
         bot_username="my_bot",
     )
-    assert text.startswith("🔎 *Вот что нашлось*")
+    assert text.startswith("🔎 *Что нашлось*")
     assert r"_topic\!_" in text
-    assert "• " in text
     assert "*item*" in text
-    assert "Источник:" in text.replace("\\", "")
+    assert "→" in text.replace("\\", "")
     assert "[a\\.com](https://a.com/path)" in text
 
 
@@ -70,7 +69,7 @@ def test_message_update_same_body_format() -> None:
     )
     assert "✨ *Есть новое*" in text
     assert "*New*" in text
-    assert "Источник:" in text.replace("\\", "")
+    assert "→" in text.replace("\\", "")
     assert "[b\\.com](https://b.com/story)" in text
 
 
