@@ -40,6 +40,7 @@ import {
 } from "@/shared/config/topicCategories";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
+import { formatMoscowDateTime } from "@/shared/lib/datetime";
 import { formatIntervalHours } from "@/shared/lib/interval";
 import { topicPromptEllipsis, topicPromptPreview } from "@/shared/lib/topicPrompt";
 import { getTopicProgress } from "@/shared/lib/topicProgress";
@@ -125,6 +126,11 @@ function TopicCardInner({
   const searchFailed = isTopicSearchFailed(topic);
   const busyLabel = topicSearchBusyLabel(topic);
   const answer = topic.last_snapshot?.trim() ?? "";
+  const answerUpdatedAt = formatMoscowDateTime(topic.last_run_at);
+  const answerSectionTitle =
+    answer && answerUpdatedAt
+      ? copy.latestAnswerWithTime(answerUpdatedAt)
+      : copy.latestAnswer;
   const showBusy = checking || searchBusy;
   const answerContentKey = showBusy
     ? "checking"
@@ -199,7 +205,7 @@ function TopicCardInner({
         >
           <AccordionItem value="answer">
             <AccordionTrigger className="text-base leading-snug font-medium">
-              <AccordionSectionLabel icon={Newspaper}>{copy.latestAnswer}</AccordionSectionLabel>
+              <AccordionSectionLabel icon={Newspaper}>{answerSectionTitle}</AccordionSectionLabel>
             </AccordionTrigger>
             <AccordionContent dynamic>
               <div
