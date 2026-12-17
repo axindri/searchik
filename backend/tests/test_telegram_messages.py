@@ -108,7 +108,7 @@ def test_message_footer_links_to_mini_app() -> None:
         bot_username="my_bot",
     )
     plain = text.replace("\\", "")
-    assert "ищи новости по своей теме в" in plain
+    assert "Ищи новости по своей теме в" in plain
     assert "Поисковичке" in plain
     assert "https://t.me/my_bot?startapp" in text
 

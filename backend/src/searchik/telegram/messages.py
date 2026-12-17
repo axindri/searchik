@@ -212,7 +212,7 @@ def _message_footer(bot_username: str | None = None) -> str:
     username = (bot_username or get_settings().bot_username).lstrip("@").strip()
     if not username:
         return ""
-    prefix = escape_md("ищи новости по своей теме в ")
+    prefix = escape_md("Ищи новости по своей теме в ")
     link = _inline_link(_MINI_APP_LINK_LABEL, _bot_startapp_url(username))
     return f"\n\n{prefix}{link}"
 
