@@ -18,6 +18,7 @@ _CONCLUSION_RE = re.compile(
     r"(?:^|[.!?]\s+|;\s+)Вывод:\s*(.+)$",
     re.IGNORECASE,
 )
+_LEDE_AFTER_TITLE_RE = re.compile(r"^(.+?)\.\s+(\S.{29,})$", re.DOTALL)
 _INLINE_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 
 
@@ -93,6 +94,21 @@ def split_conclusion(fact: str) -> tuple[str, str | None]:
     return body, conclusion or None
 
 
+def split_fact_lede(fact: str) -> tuple[str, str | None]:
+    """Headline + following sentence when stored without «Вывод:»."""
+    text = fact.strip()
+    if not text:
+        return "", None
+    match = _LEDE_AFTER_TITLE_RE.match(text)
+    if not match:
+        return text, None
+    head = match.group(1).strip()
+    tail = match.group(2).strip()
+    if head and tail:
+        return head, tail
+    return text, None
+
+
 def parse_snapshot(text: str) -> ParsedSnapshot:
     raw = (text or "").strip()
     if not raw:
@@ -140,6 +156,9 @@ def parse_snapshot(text: str) -> ParsedSnapshot:
 
         fact_text = fact or (source_label or source_url or "")
         body, conclusion = split_conclusion(fact_text)
+        if conclusion is None and body:
+            body, lede = split_fact_lede(body)
+            conclusion = lede
         items.append(
             SnapshotItem(
                 fact=body or fact_text,

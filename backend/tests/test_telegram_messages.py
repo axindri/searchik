@@ -48,6 +48,16 @@ def test_format_body_shows_source_like_conclusion() -> None:
     assert ">important" in second_block.replace("\\", "") or ">important" in second_block
 
 
+def test_blockquote_when_headline_words_repeat_in_conclusion() -> None:
+    body = (
+        "• [08.12.2026] Релиз Python 3.15.3. "
+        "Вывод: Опубликован стабильный релиз Python 3.15.3, содержащий исправления. "
+        "— источник: https://python.org/x"
+    )
+    out = format_result_body(body)
+    assert ">Опубликован" in out.replace("\\", "")
+
+
 def test_blockquote_strips_bold_in_conclusion() -> None:
     body = "• Headline. Вывод: тренд **BTC** держится — источник: https://x.com/a"
     out = format_result_body(body)

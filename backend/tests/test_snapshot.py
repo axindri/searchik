@@ -26,6 +26,17 @@ def test_parse_inline_bold_and_conclusion() -> None:
     assert item.source_label == "КиноПоиск"
 
 
+def test_split_lede_without_vyvod_label() -> None:
+    parsed = parse_snapshot(
+        "• [08.12.2026] Релиз Python 3.15.3. "
+        "Опубликован стабильный релиз с исправлениями — источник: https://python.org/x"
+    )
+    item = parsed.items[0]
+    assert item.fact == "Релиз Python 3.15.3"
+    assert item.conclusion is not None
+    assert item.conclusion.startswith("Опубликован")
+
+
 def test_conclusion_strips_bold_markers() -> None:
     parsed = parse_snapshot(
         "• Факт. Вывод: рост **IMOEX** на **1,2%** — источник: https://rbc.ru/x"

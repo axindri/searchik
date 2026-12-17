@@ -73,7 +73,10 @@ def _should_show_conclusion(fact: str, conclusion: str | None) -> bool:
     concl_norm = " ".join(conclusion.lower().split())
     if not concl_norm:
         return False
-    if concl_norm in fact_norm or fact_norm in concl_norm:
+    if concl_norm == fact_norm:
+        return False
+    # Hide only when the headline already contains the full conclusion text.
+    if concl_norm in fact_norm:
         return False
     return True
 

@@ -60,6 +60,25 @@ def test_legacy_bullet_passthrough() -> None:
     assert normalize_search_llm_output(legacy) == legacy
 
 
+def test_render_keeps_summary_when_title_phrase_in_summary() -> None:
+    payload = {
+        "topic": "python",
+        "news": [
+            {
+                "title": "Релиз Python 3.15.3",
+                "date": "08.12.2026",
+                "summary": "Опубликован стабильный релиз Python 3.15.3 с исправлениями.",
+            }
+        ],
+        "refused": False,
+    }
+    parsed = try_parse_search_json(json.dumps(payload, ensure_ascii=False))
+    assert parsed is not None
+    md = render_search_json_to_snapshot(parsed, with_conclusions=True)
+    assert "Вывод:" in md
+    assert "Опубликован стабильный" in md
+
+
 def test_json_with_fences() -> None:
     inner = '{"topic":"t","news":[{"title":"A","summary":"B"}],"refused":false}'
     raw = f"```json\n{inner}\n```"

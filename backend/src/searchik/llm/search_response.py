@@ -106,6 +106,24 @@ def try_parse_search_json(text: str) -> SearchJsonResult | None:
     return SearchJsonResult(topic=topic, news=tuple(items), refused=refused)
 
 
+def _normalized_line(text: str) -> str:
+    return " ".join(strip_inline_bold(text).lower().split())
+
+
+def _coerce_title_and_summary(title: str, summary: str | None) -> tuple[str, str]:
+    head = (title or "").strip()
+    tail = (summary or "").strip()
+    if tail:
+        return head, tail
+    if ". " in head:
+        first, rest = head.split(". ", 1)
+        first = first.strip()
+        rest = rest.strip()
+        if first and rest and len(first) <= 200:
+            return first, rest
+    return head, tail
+
+
 def render_search_json_to_snapshot(
     result: SearchJsonResult,
     *,
@@ -121,11 +139,10 @@ def render_search_json_to_snapshot(
     for item in result.news[:5]:
         prefix = "• "
         date_part = f"[{item.date}] " if item.date else ""
-        body = item.title
-        summary = (item.summary or "").strip()
+        body, summary = _coerce_title_and_summary(item.title, item.summary)
         if with_conclusions:
             summary = strip_inline_bold(summary)
-        if summary and summary.lower() not in body.lower():
+        if summary and _normalized_line(summary) != _normalized_line(body):
             if with_conclusions:
                 body = f"{body}. Вывод: {summary}"
             else:

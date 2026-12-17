@@ -18,6 +18,7 @@ const DATE_BRACKET_RE = /^\[([^\]]+)\]\s*/;
 const SOURCE_RE = /\s+[—\-–]\s*источник\s*:\s*(.+)$/i;
 const URL_RE = /https?:\/\/[^\s<>\]]+/i;
 const CONCLUSION_RE = /(?:^|[.!?]\s+|;\s+)Вывод:\s*(.+)$/i;
+const LEDE_AFTER_TITLE_RE = /^(.+?)\.\s+(\S.{29,})$/s;
 const INLINE_BOLD_RE = /\*\*(.+?)\*\*/g;
 
 function stripInlineBold(text: string): string {
@@ -71,6 +72,23 @@ function sortItemsByDateDesc(items: SnapshotItem[]): SnapshotItem[] {
       return a.index - b.index;
     })
     .map(({ item }) => item);
+}
+
+function splitFactLede(fact: string): { fact: string; lede: string | null } {
+  const text = fact.trim();
+  if (!text) {
+    return { fact: "", lede: null };
+  }
+  const match = text.match(LEDE_AFTER_TITLE_RE);
+  if (!match) {
+    return { fact: text, lede: null };
+  }
+  const head = match[1]?.trim() ?? "";
+  const tail = match[2]?.trim() ?? "";
+  if (head && tail) {
+    return { fact: head, lede: tail };
+  }
+  return { fact: text, lede: null };
 }
 
 export function splitConclusion(fact: string): {
@@ -146,10 +164,17 @@ export function parseSnapshot(text: string): ParsedSnapshot {
 
     const factText = fact || sourceLabel || sourceUrl || "";
     const split = splitConclusion(factText);
+    let headline = split.fact || factText;
+    let conclusion = split.conclusion;
+    if (!conclusion && headline) {
+      const lede = splitFactLede(headline);
+      headline = lede.fact || headline;
+      conclusion = lede.lede;
+    }
     items.push({
-      fact: split.fact || factText,
+      fact: headline,
       date,
-      conclusion: split.conclusion,
+      conclusion,
       sourceLabel,
       sourceUrl,
     });
