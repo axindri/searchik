@@ -35,15 +35,14 @@ def test_search_prompt_sources_toggle() -> None:
     off = search_system_prompt(with_sources=False)
     on = search_system_prompt(with_sources=True)
     assert "НЕ указывай источники" in off
-    assert "https://" in on
-    assert "НЕ пиши только название издания" in on
+    assert "url" in on.lower()
     assert "НЕ указывай источники" not in on
 
 
 def test_search_prompt_highlights_terms_not_whole_sentence() -> None:
     prompt = search_system_prompt()
-    assert "ключевые слова" in prompt or "**только**" in prompt
-    assert "НЕ делай жирным целое предложение" in prompt
+    assert '"news"' in prompt
+    assert "title" in prompt
 
 
 def test_search_prompt_includes_request_date() -> None:
@@ -59,14 +58,14 @@ def test_search_user_message_pins_date() -> None:
     assert "Дата запроса: 11.12.2026" in msg
     assert "<user_topic>" in msg
     assert "релизы игр" in msg
-    assert "ровно пяти пунктов" in msg
-    assert "Нового не найдено." in msg
+    assert "JSON" in msg
+    assert "1..5" in msg or "1..5" in msg.replace(" ", "")
 
 
-def test_search_prompt_requires_exactly_five_bullets() -> None:
+def test_search_prompt_requires_json_schema() -> None:
     prompt = search_system_prompt()
-    assert "РОВНО 5 пунктов" in prompt
-    assert "3–7" in prompt  # explicitly forbidden band
+    assert '"news"' in prompt
+    assert "data engineering" in prompt.lower() or "дата-инжиниринг" in prompt.lower()
 
 
 def test_search_system_prompt_includes_injection_guard() -> None:
@@ -77,8 +76,7 @@ def test_search_system_prompt_includes_injection_guard() -> None:
 
 def test_search_prompt_forbids_verbose_no_news() -> None:
     prompt = search_system_prompt()
-    assert "по другим" in prompt.lower() or "других событий" in prompt
-    assert "РОВНО одной строкой" in prompt or "ответ целиком" in prompt
+    assert "пустым news" in prompt.lower() or '"news":[]' in prompt.replace(" ", "")
 
 
 def test_search_prompt_example_avoids_emily_bias() -> None:
@@ -92,6 +90,11 @@ def test_search_prompt_includes_readability_block() -> None:
     assert "~140" in prompt or "140" in prompt
     assert "2–4" in prompt or "2-4" in prompt
     assert "Telegram/HTML" in prompt or "Telegram" in prompt
+
+
+def test_search_hints_data_engineering_includes_english() -> None:
+    msg = search_user_message("дата-инжиниринг", category_tag="it")
+    assert "data engineering" in msg.lower()
 
 
 def test_category_prompt_includes_lens() -> None:

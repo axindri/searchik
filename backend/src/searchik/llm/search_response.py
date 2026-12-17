@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from searchik.llm.prompts import NO_NEWS_EXACT
+
+_JSON_FENCE_RE = re.compile(r"^```(?:json)?\s*", re.IGNORECASE)
+_JSON_FENCE_TAIL_RE = re.compile(r"\s*```\s*$")
+
+
+@dataclass(frozen=True)
+class SearchNewsItem:
+    title: str
+    source: str | None
+    date: str | None
+    url: str | None
+    summary: str | None
+
+
+@dataclass(frozen=True)
+class SearchJsonResult:
+    topic: str
+    news: tuple[SearchNewsItem, ...]
+    refused: bool = False
+
+
+def _strip_json_fences(text: str) -> str:
+    stripped = text.strip()
+    stripped = _JSON_FENCE_RE.sub("", stripped)
+    stripped = _JSON_FENCE_TAIL_RE.sub("", stripped)
+    return stripped.strip()
+
+
+def _coerce_str(value: Any) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _parse_news_item(raw: Any) -> SearchNewsItem | None:
+    if not isinstance(raw, dict):
+        return None
+    title = _coerce_str(
+        raw.get("title")
+        or raw.get("headline")
+        or raw.get("fact")
+        or raw.get("заголовок")
+    )
+    if not title:
+        summary = _coerce_str(raw.get("summary") or raw.get("description"))
+        if summary:
+            title = summary[:160].rstrip()
+        else:
+            return None
+    return SearchNewsItem(
+        title=title,
+        source=_coerce_str(raw.get("source") or raw.get("источник")) or None,
+        date=_coerce_str(raw.get("date") or raw.get("published_at")) or None,
+        url=_coerce_str(raw.get("url") or raw.get("link") or raw.get("source_url"))
+        or None,
+        summary=_coerce_str(raw.get("summary") or raw.get("description")) or None,
+    )
+
+
+def try_parse_search_json(text: str) -> SearchJsonResult | None:
+    """Parse LLM JSON search payload; return None if text is not JSON."""
+    raw = _strip_json_fences(text)
+    if not raw.startswith("{"):
+        return None
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if not match:
+            return None
+        try:
+            data = json.loads(match.group(0))
+        except json.JSONDecodeError:
+            return None
+    if not isinstance(data, dict):
+        return None
+
+    status = _coerce_str(data.get("status")).lower()
+    refused = bool(
+        data.get("refused")
+        or data.get("forbidden")
+        or status in ("forbidden", "refused")
+    )
+    topic = _coerce_str(data.get("topic") or data.get("query"))
+    news_raw = data.get("news") or data.get("items") or data.get("articles") or []
+    if status == "no_news" and not news_raw:
+        news_raw = []
+    if not isinstance(news_raw, list):
+        news_raw = []
+
+    items: list[SearchNewsItem] = []
+    for entry in news_raw:
+        item = _parse_news_item(entry)
+        if item is not None:
+            items.append(item)
+
+    return SearchJsonResult(topic=topic, news=tuple(items), refused=refused)
+
+
+def render_search_json_to_snapshot(
+    result: SearchJsonResult,
+    *,
+    with_sources: bool = False,
+    with_conclusions: bool = False,
+) -> str:
+    if result.refused:
+        return "Эта тема недоступна: нельзя следить за запрещённым контентом."
+    if not result.news:
+        return NO_NEWS_EXACT
+
+    lines: list[str] = []
+    for item in result.news[:5]:
+        prefix = "• "
+        date_part = f"[{item.date}] " if item.date else ""
+        body = item.title
+        summary = (item.summary or "").strip()
+        if summary and summary.lower() not in body.lower():
+            if with_conclusions:
+                body = f"{body}. Вывод: {summary}"
+            else:
+                body = f"{body}. {summary}"
+        line = f"{prefix}{date_part}{body}"
+        if with_sources and item.url:
+            line += f" — источник: {item.url}"
+        elif with_sources and item.source:
+            line += f" — источник: {item.source}"
+        lines.append(line.strip())
+    return "\n".join(lines)
+
+
+def normalize_search_llm_output(
+    text: str,
+    *,
+    with_sources: bool = False,
+    with_conclusions: bool = False,
+) -> str:
+    """Convert JSON search responses to legacy markdown snapshots; pass through bullets."""
+    parsed = try_parse_search_json(text)
+    if parsed is not None:
+        return render_search_json_to_snapshot(
+            parsed,
+            with_sources=with_sources,
+            with_conclusions=with_conclusions,
+        )
+    return text.strip()

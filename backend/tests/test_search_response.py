@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+import json
+
+from searchik.llm.prompts import NO_NEWS_EXACT
+from searchik.llm.search_response import (
+    normalize_search_llm_output,
+    render_search_json_to_snapshot,
+    try_parse_search_json,
+)
+
+
+def test_parse_json_news_items() -> None:
+    payload = {
+        "topic": "дата-инжиниринг",
+        "news": [
+            {
+                "title": "Snowflake обновил пайплайны",
+                "source": "TechCrunch",
+                "date": "10.12.2026",
+                "url": "https://example.com/a",
+                "summary": "Новые ETL-инструменты.",
+            }
+        ],
+        "refused": False,
+    }
+    raw = json.dumps(payload, ensure_ascii=False)
+    parsed = try_parse_search_json(raw)
+    assert parsed is not None
+    assert len(parsed.news) == 1
+    assert parsed.news[0].title.startswith("Snowflake")
+
+
+def test_render_json_to_legacy_bullets() -> None:
+    payload = {
+        "topic": "дата-инжиниринг",
+        "news": [
+            {
+                "title": "Apache Airflow 3",
+                "date": "01.12.2026",
+                "summary": "Релиз для data pipelines.",
+            }
+        ],
+        "refused": False,
+    }
+    parsed = try_parse_search_json(json.dumps(payload))
+    assert parsed is not None
+    md = render_search_json_to_snapshot(parsed)
+    assert md.startswith("•")
+    assert "Airflow" in md
+
+
+def test_empty_news_becomes_no_news_exact() -> None:
+    raw = '{"topic":"x","news":[],"refused":false}'
+    assert normalize_search_llm_output(raw) == NO_NEWS_EXACT
+
+
+def test_legacy_bullet_passthrough() -> None:
+    legacy = "• [12.12.2026] **Test** headline."
+    assert normalize_search_llm_output(legacy) == legacy
+
+
+def test_json_with_fences() -> None:
+    inner = '{"topic":"t","news":[{"title":"A","summary":"B"}],"refused":false}'
+    raw = f"```json\n{inner}\n```"
+    md = normalize_search_llm_output(raw)
+    assert "A" in md

@@ -15,6 +15,7 @@ from searchik.llm.prompts import (
     delta_user_message,
     search_user_message,
 )
+from searchik.llm.search_response import normalize_search_llm_output
 
 
 def _client(settings: Settings) -> OpenAI:
@@ -113,7 +114,12 @@ def search_topic(
         client,
         model=settings.llm_chat_model,
         messages=_chat_messages(system=system, user=user),
-        max_tokens=900,
+        max_tokens=1400,
+    )
+    text = normalize_search_llm_output(
+        text,
+        with_sources=with_sources,
+        with_conclusions=with_conclusions,
     )
     return _clip(_normalize_no_news(text))
 
