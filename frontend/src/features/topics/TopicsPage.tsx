@@ -1,5 +1,8 @@
 import { ListPlus, Rows3 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { TopicListPager } from "@/features/topics/components/TopicListPager";
+import { TOPICS_LIST_PAGE_SIZE } from "@/shared/config/constants";
+import { clampPage, slicePage, totalPages } from "@/shared/lib/paginate";
 import { TopicCategorySelect } from "@/features/topics/components/TopicCategorySelect";
 import { Field, FieldLabel } from "@/shared/ui/field";
 import { TopicCreateForm } from "@/features/topics/components/TopicCreateForm";
@@ -29,6 +32,7 @@ export function TopicsPage({
   const topics = useTopics(initData);
   const canRunNow = isAdmin || isDebugUser || initData === DEBUG_INIT_DATA;
   const [categoryFilter, setCategoryFilter] = useState<TopicCategoryTag | null>(null);
+  const [listPage, setListPage] = useState(1);
 
   const categoryCounts = useMemo(() => {
     const counts: Partial<Record<TopicCategoryTag, number>> = {};
@@ -59,6 +63,18 @@ export function TopicsPage({
     }
     return topics.topics.filter((topic) => topic.category_tag === categoryFilter);
   }, [topics.topics, categoryFilter]);
+
+  const listPageCount = totalPages(visibleTopics.length, TOPICS_LIST_PAGE_SIZE);
+  const listPageSafe = clampPage(listPage, listPageCount);
+  const pagedTopics = slicePage(visibleTopics, listPageSafe, TOPICS_LIST_PAGE_SIZE);
+
+  useEffect(() => {
+    setListPage(1);
+  }, [categoryFilter]);
+
+  useEffect(() => {
+    setListPage((prev) => clampPage(prev, listPageCount));
+  }, [listPageCount]);
 
   const bottomNav = topics.showTabbar;
 
@@ -91,7 +107,7 @@ export function TopicsPage({
           ) : null}
           <TopicList
             loading={topics.loading}
-            topics={visibleTopics}
+            topics={pagedTopics}
             categoryFilterActive={categoryFilter !== null}
             onClearCategoryFilter={() => setCategoryFilter(null)}
             nowMs={topics.nowMs}
@@ -107,6 +123,13 @@ export function TopicsPage({
             initData={topics.authInitData}
             onTopicPatch={topics.patchTopic}
           />
+          {!topics.loading && visibleTopics.length > 0 ? (
+            <TopicListPager
+              page={listPageSafe}
+              totalItems={visibleTopics.length}
+              onPageChange={setListPage}
+            />
+          ) : null}
           <TopicEditSheet
             topic={topics.editingTopic}
             open={topics.editOpen}

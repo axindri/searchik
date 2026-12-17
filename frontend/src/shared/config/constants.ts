@@ -32,6 +32,9 @@ export const DAY_INTERVAL = {
 } as const;
 
 /** Keep in sync with backend `topics/constants.py`. */
+/** Topics list pagination (user topics + admin topics tab). */
+export const TOPICS_LIST_PAGE_SIZE = 5;
+
 export const TOPIC_PROMPT_MIN_LENGTH = 3;
 export const TOPIC_PROMPT_MAX_LENGTH = 400;
 /** Collapsed topic title in cards, delete confirm, feedback select. */

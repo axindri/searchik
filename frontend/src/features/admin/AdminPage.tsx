@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { Inbox, Search, Trash2, Users } from "lucide-react";
 import { AdminTopicCard } from "@/features/admin/AdminTopicCard";
+import { TopicListPager } from "@/features/topics/components/TopicListPager";
 import { AdminUserPicker } from "@/features/admin/AdminUserPicker";
 import { adminTopicToTopic } from "@/features/admin/adminTopic";
 import {
@@ -16,7 +17,9 @@ import {
   adminRunTopicNow,
   adminUpdateTopic,
 } from "@/shared/api/client";
+import { TOPICS_LIST_PAGE_SIZE } from "@/shared/config/constants";
 import { copy } from "@/shared/config/copy";
+import { clampPage, totalPages } from "@/shared/lib/paginate";
 import { displayNameFromParts } from "@/shared/lib/userDisplay";
 import { appToast } from "@/shared/lib/toast";
 import type { AdminTopic, AdminUser } from "@/shared/model/types";
@@ -57,7 +60,7 @@ import { Spinner } from "@/shared/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { iconMonoClass } from "@/shared/ui/app-icon";
 
-const PAGE_SIZE = 20;
+const ADMIN_USERS_PAGE_SIZE = 20;
 
 type Props = {
   initData: string;
@@ -75,6 +78,7 @@ export function AdminPage({ initData, canAccessAdmin }: Props) {
   const [topics, setTopics] = useState<AdminTopic[]>([]);
   const [topicsTotal, setTopicsTotal] = useState(0);
   const [topicsLoading, setTopicsLoading] = useState(true);
+  const [topicsPage, setTopicsPage] = useState(1);
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
@@ -100,21 +104,28 @@ export function AdminPage({ initData, canAccessAdmin }: Props) {
     return () => window.clearTimeout(t);
   }, [userQuery]);
 
+  const topicsPageCount = totalPages(topicsTotal, TOPICS_LIST_PAGE_SIZE);
+  const topicsPageSafe = clampPage(topicsPage, topicsPageCount);
+
   const loadTopics = useCallback(
-    async (offset: number, append: boolean) => {
+    async (page: number) => {
       setTopicsLoading(true);
       try {
         const data = await adminListTopics(
           {
             q: debouncedTopicQ || undefined,
             user_id: filterUser?.id,
-            offset,
-            limit: PAGE_SIZE,
+            offset: (page - 1) * TOPICS_LIST_PAGE_SIZE,
+            limit: TOPICS_LIST_PAGE_SIZE,
           },
           initData,
         );
-        setTopics((prev) => (append ? [...prev, ...data.items] : data.items));
+        setTopics(data.items);
         setTopicsTotal(data.total);
+        const lastPage = totalPages(data.total, TOPICS_LIST_PAGE_SIZE);
+        if (page > lastPage && lastPage >= 1) {
+          setTopicsPage(lastPage);
+        }
       } catch {
         appToast.error(copy.adminLoadError);
       } finally {
@@ -129,7 +140,7 @@ export function AdminPage({ initData, canAccessAdmin }: Props) {
       setUsersLoading(true);
       try {
         const data = await adminListUsers(
-          { q: debouncedUserQ || undefined, offset, limit: PAGE_SIZE },
+          { q: debouncedUserQ || undefined, offset, limit: ADMIN_USERS_PAGE_SIZE },
           initData,
         );
         setUsers((prev) => (append ? [...prev, ...data.items] : data.items));
@@ -144,8 +155,16 @@ export function AdminPage({ initData, canAccessAdmin }: Props) {
   );
 
   useEffect(() => {
-    void loadTopics(0, false);
-  }, [loadTopics]);
+    setTopicsPage(1);
+    void loadTopics(1);
+  }, [debouncedTopicQ, filterUser?.id, loadTopics]);
+
+  useEffect(() => {
+    if (topicsPage <= 1) {
+      return;
+    }
+    void loadTopics(topicsPage);
+  }, [topicsPage, loadTopics]);
 
   useEffect(() => {
     if (tab === "users") {
@@ -211,6 +230,7 @@ export function AdminPage({ initData, canAccessAdmin }: Props) {
       if (editTopic?.id === topic.id) {
         setEditTopic(null);
       }
+      void loadTopics(topicsPage);
     } catch {
       appToast.error(copy.deleteFailed);
     }
@@ -319,17 +339,13 @@ export function AdminPage({ initData, canAccessAdmin }: Props) {
             ))}
           </div>
 
-          {topics.length < topicsTotal ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full"
+          {!topicsLoading && topicsTotal > 0 ? (
+            <TopicListPager
+              page={topicsPageSafe}
+              totalItems={topicsTotal}
+              onPageChange={setTopicsPage}
               disabled={topicsLoading}
-              onClick={() => void loadTopics(topics.length, true)}
-            >
-              {topicsLoading ? <Spinner data-icon="inline-start" /> : null}
-              {copy.adminLoadMore}
-            </Button>
+            />
           ) : null}
         </TabsContent>
 
